@@ -5783,8 +5783,9 @@ msgid "Input parameters"
 msgstr "输入参数"
 
 #: src/ui/match/video/ffmpeg/ffmpeg-install-button.tsx
+#: src/ui/settings/video/video-settings.tsx
 msgid "Installing FFmpeg…"
-msgstr "正在安装FFmpeg…"
+msgstr "正在下载配置 FFmpeg…"
 
 #: src/ui/match/video/ffmpeg/ffmpeg-install-button.tsx
 msgid "FFmpeg has been installed"
@@ -9211,6 +9212,10 @@ msgid "Select obs64.exe"
 msgstr "选择 obs64.exe"
 
 #: src/ui/settings/video/video-settings.tsx
+msgid "Download OBS Studio"
+msgstr "下载 OBS Studio"
+
+#: src/ui/settings/video/video-settings.tsx
 msgid "WebSocket host"
 msgstr "WebSocket 地址"
 
@@ -9305,6 +9310,18 @@ msgstr "请选择 ffmpeg.exe 路径"
 #: src/ui/settings/video/video-settings.tsx
 msgid "Select ffmpeg.exe"
 msgstr "选择 ffmpeg.exe"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg installed and configured automatically."
+msgstr "FFmpeg 已自动下载并配置完成！"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
+msgstr "FFmpeg 下载失败，请检查网络连接或手动选择本地 ffmpeg.exe。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Download & configure FFmpeg"
+msgstr "一键下载并配置 FFmpeg"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "4. Recording & export folders"

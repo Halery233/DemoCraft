@@ -37,6 +37,8 @@ export function VideoSettings() {
   const [obsResult, setObsResult] = useState<StudioTestObsResult>();
   const [calibratingObs, setCalibratingObs] = useState(false);
   const [calibrateResult, setCalibrateResult] = useState<StudioCalibrateObsResult>();
+  const [installingFfmpeg, setInstallingFfmpeg] = useState(false);
+  const [ffmpegNotice, setFfmpegNotice] = useState<{ ok: boolean; message: React.ReactNode }>();
   const [error, setError] = useState<React.ReactNode>();
 
   const loadAll = useCallback(async () => {
@@ -270,6 +272,11 @@ export function VideoSettings() {
               >
                 <Trans>Browse</Trans>
               </Button>
+              {!env?.obsConfigured && (
+                <Button onClick={() => window.open('https://obsproject.com/download', '_blank')}>
+                  <Trans>Download OBS Studio</Trans>
+                </Button>
+              )}
             </div>
           </label>
 
@@ -471,8 +478,48 @@ export function VideoSettings() {
             >
               <Trans>Browse</Trans>
             </Button>
+            <Button
+              variant={ButtonVariant.Primary}
+              isDisabled={installingFfmpeg || saving}
+              onClick={() => {
+                void (async () => {
+                  setInstallingFfmpeg(true);
+                  setFfmpegNotice(undefined);
+                  try {
+                    await client.send({ name: RendererClientMessageName.InstallFfmpeg });
+                    const installedPath = await window.csdm.getFfmpegExecutablePath();
+                    const nextConfig = { ...config, ffmpegPath: installedPath };
+                    setConfig(nextConfig);
+                    await persistConfig(nextConfig);
+                    setFfmpegNotice({
+                      ok: true,
+                      message: <Trans>FFmpeg installed and configured automatically.</Trans>,
+                    });
+                  } catch {
+                    setFfmpegNotice({
+                      ok: false,
+                      message: <Trans>FFmpeg download failed. Check your network or select ffmpeg.exe manually.</Trans>,
+                    });
+                  } finally {
+                    setInstallingFfmpeg(false);
+                  }
+                })();
+              }}
+            >
+              {installingFfmpeg ? <Trans>Installing FFmpeg…</Trans> : <Trans>Download & configure FFmpeg</Trans>}
+            </Button>
           </div>
         </label>
+        {ffmpegNotice && (
+          <div
+            className={clsx(
+              'rounded-8 p-10 text-caption',
+              ffmpegNotice.ok ? 'bg-green-400/15 text-green-700' : 'bg-red-500/12 text-red-700',
+            )}
+          >
+            {ffmpegNotice.message}
+          </div>
+        )}
       </section>
 
       <section className="flex flex-col gap-12 rounded-12 bg-gray-100/80 p-16">
