@@ -1,0 +1,1405 @@
+import React, { memo, useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useSearchParams } from 'react-router';
+import { Plural, Trans } from '@lingui/react/macro';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import clsx from 'clsx';
+import { Game } from 'csdm/common/types/counter-strike';
+import type {
+  LibraryJob,
+  StudioClip,
+  StudioEnvCheck,
+  StudioVisualOverrides,
+} from 'csdm/server/handlers/renderer-process/video/studio-handler';
+import type { StudioControl } from 'csdm/server/studio-session';
+import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
+import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
+import { Checkbox } from 'csdm/ui/components/inputs/checkbox';
+import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
+import { useGetMapThumbnailSrc } from 'csdm/ui/maps/use-get-map-thumbnail-src';
+import { RoutePath } from 'csdm/ui/routes-paths';
+import { useSettingsOverlay } from 'csdm/ui/settings/use-settings-overlay';
+import { SettingsCategory } from 'csdm/ui/settings/settings-category';
+import { DurationLabel, isStudioPhaseActive, isStudioPhaseRetryable, JobStatusBadge } from './studio-shared';
+
+type ParamsDraft = {
+  overrides: StudioVisualOverrides;
+  dirty?: boolean;
+};
+
+function buildInitialDraft(job: LibraryJob): ParamsDraft {
+  const saved = job.settings ?? {};
+  return {
+    dirty: false,
+    overrides: {
+      skybox: saved.skybox ?? 'default',
+      material: saved.material ?? 'default',
+      weather: saved.weather ?? 'default',
+      hud: saved.hud ?? 'clean',
+      keys: saved.keys ?? false,
+      keys_position: saved.keys_position ?? 'bottom_center',
+      keys_audio: saved.keys_audio ?? false,
+      stats: saved.stats ?? false,
+      radar: saved.radar ?? false,
+      radar_mode: saved.radar_mode ?? 0,
+      teamcounter_numeric: saved.teamcounter_numeric ?? false,
+      xray: saved.xray ?? false,
+      trajectory: saved.trajectory ?? false,
+      hide_clan_tags: saved.hide_clan_tags ?? true,
+      tv_nochat: saved.tv_nochat ?? true,
+      persistent_killfeed: saved.persistent_killfeed ?? false,
+      resolution: saved.resolution ?? 'native',
+      voice: saved.voice ?? 'mute',
+      flash: saved.flash ?? 1,
+      fov: saved.fov ?? 0,
+      viewmodel_fov_68: saved.viewmodel_fov_68 ?? false,
+      third_person: saved.third_person ?? false,
+      before: saved.before ?? 3,
+      after: saved.after ?? 2,
+    },
+  };
+}
+
+function PillRow<T extends string | number>({
+  label,
+  value,
+  options,
+  disabled,
+  onChange,
+}: {
+  label: React.ReactNode;
+  value: T;
+  options: readonly { value: T; label: React.ReactNode }[];
+  disabled: boolean;
+  onChange: (next: T) => void;
+}) {
+  return (
+    <div className="flex flex-col gap-4">
+      <span className="text-caption text-gray-600">{label}</span>
+      <div className="flex flex-wrap gap-4">
+        {options.map((opt) => (
+          <button
+            key={String(opt.value)}
+            type="button"
+            disabled={disabled}
+            onClick={() => onChange(opt.value)}
+            className={clsx(
+              'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+              value === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+            )}
+          >
+            {opt.label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+const JobQueueItem = memo(function JobQueueItem({
+  job,
+  isSelected,
+  onSelect,
+}: {
+  job: LibraryJob;
+  isSelected: boolean;
+  onSelect: (id: string) => void;
+}) {
+  const getMapThumbnailSrc = useGetMapThumbnailSrc();
+  const { completed, total, seconds, segments } = job;
+  const title = job.maps?.join(' · ') || job.id.slice(0, 8);
+  const primaryMap = job.maps?.[0];
+
+  return (
+    <button
+      type="button"
+      aria-pressed={isSelected}
+      onClick={() => onSelect(job.id)}
+      className={clsx(
+        'flex w-full cursor-pointer flex-col gap-8 rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600',
+        isSelected ? 'bg-blue-600/12' : 'bg-gray-100/80 hover:bg-gray-200/70',
+      )}
+    >
+      <div className="flex w-full items-center gap-10">
+        {primaryMap && (
+          <img
+            src={getMapThumbnailSrc(primaryMap, Game.CS2)}
+            alt={primaryMap}
+            className="h-40 shrink-0 rounded-6 object-cover"
+            style={{ width: 64 }}
+          />
+        )}
+        <span className="flex min-w-0 flex-1 flex-col gap-4">
+          <span className="flex items-center justify-between gap-8">
+            <span className="truncate text-body-strong text-gray-900" title={title}>
+              {title}
+            </span>
+            <JobStatusBadge phase={job.phase} />
+          </span>
+          <span className="flex flex-wrap items-center gap-4 text-caption text-gray-600">
+            <span className="truncate">{job.player ?? job.steamId}</span>
+            <span>·</span>
+            <span className="tabular-nums">
+              <Trans>{segments} segments</Trans>
+            </span>
+          </span>
+        </span>
+      </div>
+
+      <div className="flex w-full flex-col gap-4">
+        <progress className="h-4 w-full accent-blue-600" value={completed} max={Math.max(1, total)} />
+        <span className="text-caption text-gray-600 tabular-nums">
+          <Trans>
+            {completed}/{total} tasks
+          </Trans>{' '}
+          · <DurationLabel seconds={seconds} />
+        </span>
+      </div>
+    </button>
+  );
+});
+
+function VirtualClipList({
+  clips,
+  remaining,
+  canRemove,
+  busy,
+  onRemove,
+}: {
+  clips: StudioClip[];
+  remaining: string[];
+  canRemove: boolean;
+  busy: boolean;
+  onRemove: (requestId: string) => void;
+}) {
+  const parentRef = useRef<HTMLDivElement>(null);
+  const remainingSet = useMemo(() => new Set(remaining), [remaining]);
+  // oxlint-disable-next-line react/incompatible-library -- TanStack Virtual is not compatible with the React Compiler
+  const virtualizer = useVirtualizer({
+    count: clips.length,
+    getScrollElement: () => parentRef.current,
+    estimateSize: () => 68,
+    gap: 8,
+    overscan: 8,
+  });
+
+  if (clips.length === 0) {
+    return (
+      <p className="py-16 text-caption text-gray-600">
+        <Trans>No clip schedule metadata found for this task.</Trans>
+      </p>
+    );
+  }
+
+  return (
+    <div ref={parentRef} className="min-h-0 flex-1 overflow-y-auto pr-4">
+      <div className="relative w-full" style={{ height: `${virtualizer.getTotalSize()}px` }}>
+        {virtualizer.getVirtualItems().map((virtualRow) => {
+          const clip = clips[virtualRow.index];
+          const { round, headshots, kills } = clip;
+          const isPending = remainingSet.has(clip.requestId);
+          const victimsText = clip.victims.join(' · ');
+          return (
+            <div
+              key={`${clip.requestId}-${virtualRow.index}`}
+              className="absolute top-0 left-0 flex w-full items-center justify-between gap-12 rounded-8 bg-gray-100/80 px-12 py-8"
+              style={{ height: `${virtualRow.size}px`, transform: `translateY(${virtualRow.start}px)` }}
+            >
+              <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <div className="flex min-w-0 items-center gap-8">
+                  <span className="shrink-0 text-body-strong text-gray-900">
+                    <Trans>Round {round}</Trans>
+                  </span>
+                  {kills >= 3 ? (
+                    <span className="shrink-0 rounded-4 bg-orange-400/20 px-8 py-px text-caption font-semibold text-orange-700 tabular-nums">
+                      <Trans>{kills}K highlight</Trans>
+                    </span>
+                  ) : (
+                    <span className="shrink-0 rounded-4 bg-blue-600/12 px-8 py-px text-caption text-blue-700 tabular-nums">
+                      <Plural value={kills} one="# kill" other="# kills" />
+                    </span>
+                  )}
+                  {clip.mapName && (
+                    <span className="shrink-0 rounded-4 bg-gray-200 px-8 py-px text-caption text-gray-800">
+                      {clip.mapName}
+                    </span>
+                  )}
+                  {clip.playerName && <span className="truncate text-caption text-gray-600">{clip.playerName}</span>}
+                  <span className="shrink-0 rounded-4 bg-gray-75 px-8 py-px text-caption text-gray-700">
+                    {clip.perspective === 'victim' ? <Trans>Victim POV</Trans> : <Trans>Player POV</Trans>}
+                  </span>
+                </div>
+
+                <div className="flex min-w-0 items-center gap-8 text-caption text-gray-600">
+                  {clip.weapons.length > 0 && (
+                    <span className="shrink-0 rounded-4 bg-gray-75 px-8 py-px text-gray-800">
+                      {clip.weapons.join(' / ')}
+                    </span>
+                  )}
+                  {headshots > 0 && (
+                    <span className="shrink-0 rounded-4 bg-red-500/12 px-8 py-px text-red-600 tabular-nums">
+                      <Trans>{headshots} HS</Trans>
+                    </span>
+                  )}
+                  {victimsText && (
+                    <span className="truncate text-gray-500" title={victimsText}>
+                      <Trans>Kills: {victimsText}</Trans>
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex shrink-0 items-center gap-8 tabular-nums">
+                <span className="text-caption text-gray-700">
+                  <DurationLabel seconds={clip.seconds} />
+                </span>
+                <span
+                  className={clsx(
+                    'rounded-6 px-8 py-2 text-caption',
+                    isPending ? 'bg-gray-200 text-gray-700' : 'bg-green-400/15 text-green-700',
+                  )}
+                >
+                  {isPending ? <Trans>Pending</Trans> : <Trans>Recorded</Trans>}
+                </span>
+                {canRemove && isPending && (
+                  <button
+                    type="button"
+                    disabled={busy}
+                    onClick={() => onRemove(clip.requestId)}
+                    className="cursor-pointer rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-700 transition-colors hover:bg-red-500/15 hover:text-red-600 disabled:opacity-50"
+                  >
+                    <Trans>Remove</Trans>
+                  </button>
+                )}
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}
+
+function RecordingConfigPanel({
+  draft,
+  editable,
+  busy,
+  savedNotice,
+  onChange,
+  onSave,
+}: {
+  draft: ParamsDraft;
+  editable: boolean;
+  busy: boolean;
+  savedNotice: boolean;
+  onChange: (next: ParamsDraft) => void;
+  onSave: () => Promise<void>;
+}) {
+  const { overrides, dirty } = draft;
+  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const hud = overrides.hud ?? 'clean';
+  const flashPercent = Math.round((hud === 'pov' ? 1 : (overrides.flash ?? 1)) * 100);
+  const statsEligible = hud === 'pov' || Boolean(overrides.keys) || (overrides.voice ?? 'mute') !== 'mute';
+  const disabled = !editable || busy;
+  const activeAdvancedCount =
+    Number(Boolean(overrides.keys)) +
+    Number(Boolean(overrides.stats && statsEligible)) +
+    Number(Boolean(overrides.xray)) +
+    Number(Boolean(overrides.trajectory)) +
+    Number(Boolean(overrides.persistent_killfeed)) +
+    Number(Boolean(overrides.teamcounter_numeric)) +
+    Number(Boolean(overrides.viewmodel_fov_68)) +
+    Number(Boolean(overrides.third_person)) +
+    Number((overrides.voice ?? 'mute') !== 'mute') +
+    Number((overrides.fov ?? 0) > 0) +
+    Number(hud !== 'pov' && (overrides.flash ?? 1) < 1);
+
+  const patch = (partial: Partial<StudioVisualOverrides>) => {
+    onChange({
+      dirty: true,
+      overrides: { ...overrides, ...partial },
+    });
+  };
+
+  return (
+    <aside className="flex min-h-0 flex-col gap-12 rounded-12 bg-gray-75 p-12">
+      <div className="flex items-center justify-between gap-8 px-4">
+        <div className="flex items-center gap-8">
+          <h2 className="text-body-strong text-gray-900">
+            <Trans>Recording settings</Trans>
+          </h2>
+          {savedNotice && !dirty && (
+            <span className="text-caption text-green-700">
+              <Trans>Saved</Trans>
+            </span>
+          )}
+          {dirty && (
+            <span className="text-caption text-orange-700">
+              <Trans>Unsaved</Trans>
+            </span>
+          )}
+        </div>
+        {editable && (
+          <Button variant={dirty ? ButtonVariant.Primary : undefined} isDisabled={busy} onClick={() => void onSave()}>
+            <Trans>Save parameters</Trans>
+          </Button>
+        )}
+      </div>
+
+      <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto pr-4">
+        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
+          <div className="flex flex-col gap-2">
+            <h3 className="text-body-strong text-gray-900">
+              <Trans>Visual effects</Trans>
+            </h3>
+            <p className="text-caption text-gray-600">
+              <Trans>Independently combine skybox, ground material, and weather effects.</Trans>
+            </p>
+          </div>
+
+          <PillRow
+            label={<Trans>Skybox</Trans>}
+            value={overrides.skybox ?? 'default'}
+            disabled={disabled}
+            onChange={(value) => patch({ skybox: value })}
+            options={[
+              { value: 'default', label: <Trans>Default</Trans> },
+              { value: 'cartoon1', label: <Trans>Aurora skybox</Trans> },
+            ]}
+          />
+
+          <PillRow
+            label={<Trans>Map material</Trans>}
+            value={overrides.material ?? 'default'}
+            disabled={disabled}
+            onChange={(value) => patch({ material: value })}
+            options={[
+              { value: 'default', label: <Trans>Default</Trans> },
+              { value: 'waxed_reflection', label: <Trans>Reflections</Trans> },
+              { value: 'snow_ground', label: <Trans>Snow ground</Trans> },
+            ]}
+          />
+
+          <PillRow
+            label={<Trans>Weather effect</Trans>}
+            value={overrides.weather ?? 'default'}
+            disabled={disabled}
+            onChange={(value) => patch({ weather: value })}
+            options={[
+              { value: 'default', label: <Trans>Default</Trans> },
+              { value: 'rain', label: <Trans>Rain</Trans> },
+              { value: 'snow', label: <Trans>Snow</Trans> },
+              { value: 'night_storm', label: <Trans>Night storm</Trans> },
+            ]}
+          />
+        </section>
+
+        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
+          <h3 className="text-body-strong text-gray-900">
+            <Trans>In-game HUD mode</Trans>
+          </h3>
+          <div className="flex flex-col gap-4">
+            {(
+              [
+                {
+                  value: 'clean',
+                  title: <Trans>Deathnotices only</Trans>,
+                  desc: <Trans>Hides all HUD except top-right killfeed for clean fragmovies.</Trans>,
+                },
+                {
+                  value: 'spectator',
+                  title: <Trans>Spectator HUD</Trans>,
+                  desc: <Trans>Keeps standard CS2 GOTV spectator interface for review.</Trans>,
+                },
+                {
+                  value: 'pov',
+                  title: <Trans>First-person POV HUD</Trans>,
+                  desc: <Trans>Rebuilds real match POV HUD with radar, live keystrokes, and combat stats.</Trans>,
+                },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.value}
+                type="button"
+                disabled={disabled}
+                onClick={() =>
+                  patch({
+                    hud: opt.value,
+                    ...(opt.value === 'pov' ? { flash: 1, radar: true, radar_mode: 0, keys: false, stats: false } : {}),
+                  })
+                }
+                className={clsx(
+                  'flex cursor-pointer flex-col gap-2 rounded-8 px-10 py-8 text-left transition-colors duration-85 disabled:opacity-50',
+                  hud === opt.value ? 'bg-blue-600/15 text-blue-600' : 'bg-gray-75 text-gray-900 hover:bg-gray-200',
+                )}
+              >
+                <span className="text-caption font-semibold">{opt.title}</span>
+                <span className="text-caption text-gray-600">{opt.desc}</span>
+              </button>
+            ))}
+          </div>
+
+          <div className="flex flex-col gap-4">
+            <div className="flex items-center justify-between gap-8 rounded-8 bg-gray-75 p-10">
+              <Checkbox
+                label={<Trans>Radar</Trans>}
+                isDisabled={disabled}
+                isChecked={Boolean(overrides.radar)}
+                onChange={(e) => patch({ radar: e.target.checked, radar_mode: e.target.checked ? 0 : -1 })}
+              />
+              {overrides.radar && (
+                <div className="flex items-center gap-4">
+                  {(
+                    [
+                      { value: 0, label: <Trans>Match default</Trans> },
+                      { value: 1, label: <Trans>Always expanded</Trans> },
+                    ] as const
+                  ).map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => patch({ radar_mode: opt.value })}
+                      className={clsx(
+                        'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                        (overrides.radar_mode ?? 0) === opt.value
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+                      )}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </div>
+          </div>
+        </section>
+
+        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
+          <h3 className="text-body-strong text-gray-900">
+            <Trans>Resolution & timing</Trans>
+          </h3>
+
+          <div className="flex flex-col gap-4">
+            <span className="text-caption text-gray-600">
+              <Trans>Resolution</Trans>
+            </span>
+            {(() => {
+              const currentRes = overrides.resolution ?? 'native';
+              const presetResolutions = ['1280x960', '1440x1080', '1920x1080'] as const;
+              const isCustom =
+                currentRes !== 'native' &&
+                !presetResolutions.includes(currentRes as (typeof presetResolutions)[number]);
+              const [customW, customH] = isCustom
+                ? currentRes.split('x').map((part) => Number(part) || 0)
+                : [1920, 1080];
+              return (
+                <>
+                  <div className="grid grid-cols-3 gap-4">
+                    {(
+                      [
+                        { value: '1280x960', label: '1280×960' },
+                        { value: '1440x1080', label: '1440×1080' },
+                        { value: '1920x1080', label: '1920×1080' },
+                      ] as const
+                    ).map((opt) => (
+                      <button
+                        key={opt.value}
+                        type="button"
+                        disabled={disabled}
+                        onClick={() => patch({ resolution: opt.value })}
+                        className={clsx(
+                          'cursor-pointer rounded-6 px-8 py-4 text-center text-caption tabular-nums transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                          currentRes === opt.value
+                            ? 'bg-blue-600 text-white'
+                            : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                        )}
+                      >
+                        {opt.label}
+                      </button>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-2 gap-4">
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => patch({ resolution: 'native' })}
+                      className={clsx(
+                        'cursor-pointer rounded-6 px-8 py-4 text-center text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                        currentRes === 'native'
+                          ? 'bg-blue-600 text-white'
+                          : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                      )}
+                    >
+                      <Trans>Native</Trans>
+                    </button>
+                    <button
+                      type="button"
+                      disabled={disabled}
+                      onClick={() => {
+                        if (!isCustom) {
+                          patch({ resolution: '2560x1440' });
+                        }
+                      }}
+                      className={clsx(
+                        'cursor-pointer rounded-6 px-8 py-4 text-center text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                        isCustom ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                      )}
+                    >
+                      <Trans>Custom</Trans>
+                    </button>
+                  </div>
+                  {isCustom && (
+                    <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-8">
+                      <label className="flex items-center gap-4 rounded-6 bg-gray-75 px-8 py-4">
+                        <span className="shrink-0 text-caption text-gray-500">
+                          <Trans>W</Trans>
+                        </span>
+                        <input
+                          type="number"
+                          min={640}
+                          max={7680}
+                          step={1}
+                          disabled={disabled}
+                          value={customW || ''}
+                          onChange={(e) => {
+                            const nextW = Math.min(7680, Math.max(640, Number(e.target.value) || 640));
+                            patch({ resolution: `${nextW}x${customH || 1080}` });
+                          }}
+                          className="w-full min-w-0 bg-transparent text-caption text-gray-900 tabular-nums outline-hidden"
+                        />
+                      </label>
+                      <span className="text-caption text-gray-500">×</span>
+                      <label className="flex items-center gap-4 rounded-6 bg-gray-75 px-8 py-4">
+                        <span className="shrink-0 text-caption text-gray-500">
+                          <Trans>H</Trans>
+                        </span>
+                        <input
+                          type="number"
+                          min={480}
+                          max={4320}
+                          step={1}
+                          disabled={disabled}
+                          value={customH || ''}
+                          onChange={(e) => {
+                            const nextH = Math.min(4320, Math.max(480, Number(e.target.value) || 480));
+                            patch({ resolution: `${customW || 1920}x${nextH}` });
+                          }}
+                          className="w-full min-w-0 bg-transparent text-caption text-gray-900 tabular-nums outline-hidden"
+                        />
+                      </label>
+                    </div>
+                  )}
+                </>
+              );
+            })()}
+          </div>
+
+          {(() => {
+            const beforeSec = overrides.before ?? 3;
+            const afterSec = overrides.after ?? 2;
+            return (
+              <div className="grid grid-cols-2 gap-12">
+                <label className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between gap-4 text-caption">
+                    <span className="text-gray-600">
+                      <Trans>Pre-kill padding</Trans>
+                    </span>
+                    <span className="text-gray-900 tabular-nums">
+                      <Trans>{beforeSec}s</Trans>
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0}
+                    max={5}
+                    step={0.5}
+                    disabled={disabled}
+                    value={beforeSec}
+                    onChange={(e) => patch({ before: Number(e.target.value) })}
+                    className="w-full accent-blue-600"
+                  />
+                </label>
+
+                <label className="flex flex-col gap-4">
+                  <div className="flex items-center justify-between gap-4 text-caption">
+                    <span className="text-gray-600">
+                      <Trans>Post-kill padding</Trans>
+                    </span>
+                    <span className="text-gray-900 tabular-nums">
+                      <Trans>{afterSec}s</Trans>
+                    </span>
+                  </div>
+                  <input
+                    type="range"
+                    min={0.5}
+                    max={10}
+                    step={0.5}
+                    disabled={disabled}
+                    value={afterSec}
+                    onChange={(e) => patch({ after: Number(e.target.value) })}
+                    className="w-full accent-blue-600"
+                  />
+                </label>
+              </div>
+            );
+          })()}
+        </section>
+
+        <section className="flex flex-col rounded-8 bg-gray-100/80">
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((prev) => !prev)}
+            className="flex w-full cursor-pointer items-center justify-between gap-8 rounded-8 p-12 text-left transition-colors duration-85 hover:bg-gray-200/70 focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <div className="flex items-center gap-8">
+              <h3 className="text-body-strong text-gray-900">
+                <Trans>Advanced options</Trans>
+              </h3>
+              {activeAdvancedCount > 0 && (
+                <span className="rounded-6 bg-blue-600/15 px-8 py-2 text-caption text-blue-600 tabular-nums">
+                  <Trans>{activeAdvancedCount} active</Trans>
+                </span>
+              )}
+            </div>
+            <svg
+              className={clsx(
+                'size-16 shrink-0 text-gray-600 transition-transform duration-85',
+                advancedOpen && 'rotate-180',
+              )}
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 6L8 10L12 6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          {advancedOpen && (
+            <div className="flex flex-col gap-10 border-t border-t-gray-200 p-12">
+              <div className="grid grid-cols-2 gap-8 rounded-8 bg-gray-75 p-10">
+                <Checkbox
+                  label={<Trans>Keystrokes HUD</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.keys)}
+                  onChange={(e) => patch({ keys: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Combat stats HUD</Trans>}
+                  isDisabled={disabled || !statsEligible}
+                  isChecked={Boolean(overrides.stats && statsEligible)}
+                  onChange={(e) => patch({ stats: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Numeric team counter</Trans>}
+                  isDisabled={disabled || hud !== 'pov'}
+                  isChecked={Boolean(overrides.teamcounter_numeric)}
+                  onChange={(e) => patch({ teamcounter_numeric: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>X-Ray</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.xray)}
+                  onChange={(e) => patch({ xray: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Grenade trajectory</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.trajectory)}
+                  onChange={(e) => patch({ trajectory: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Hide clan tags</Trans>}
+                  isDisabled={disabled}
+                  isChecked={overrides.hide_clan_tags !== false}
+                  onChange={(e) => patch({ hide_clan_tags: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Hide in-game chat</Trans>}
+                  isDisabled={disabled}
+                  isChecked={overrides.tv_nochat !== false}
+                  onChange={(e) => patch({ tv_nochat: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Persistent killfeed</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.persistent_killfeed)}
+                  onChange={(e) => patch({ persistent_killfeed: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Viewmodel FOV 68</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.viewmodel_fov_68)}
+                  onChange={(e) => patch({ viewmodel_fov_68: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Third-person camera</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.third_person)}
+                  onChange={(e) => patch({ third_person: e.target.checked })}
+                />
+                {overrides.keys && (
+                  <Checkbox
+                    label={<Trans>Keystroke audio</Trans>}
+                    isDisabled={disabled}
+                    isChecked={Boolean(overrides.keys_audio)}
+                    onChange={(e) => patch({ keys_audio: e.target.checked })}
+                  />
+                )}
+              </div>
+
+              {overrides.keys && (
+                <PillRow
+                  label={<Trans>Keystrokes position</Trans>}
+                  value={overrides.keys_position ?? 'bottom_center'}
+                  disabled={disabled}
+                  onChange={(value) => patch({ keys_position: value })}
+                  options={[
+                    { value: 'bottom_center', label: <Trans>Bottom center</Trans> },
+                    { value: 'minimap_below', label: <Trans>Below radar</Trans> },
+                    { value: 'weapon_right', label: <Trans>Right of weapon</Trans> },
+                  ]}
+                />
+              )}
+
+              <PillRow
+                label={<Trans>Voice audio</Trans>}
+                value={overrides.voice ?? 'mute'}
+                disabled={disabled}
+                onChange={(value) => patch({ voice: value })}
+                options={[
+                  { value: 'mute', label: <Trans>Muted</Trans> },
+                  { value: 'team', label: <Trans>Team only</Trans> },
+                  { value: 'enemy', label: <Trans>Enemy only</Trans> },
+                  { value: 'all', label: <Trans>All players</Trans> },
+                ]}
+              />
+
+              <PillRow
+                label={<Trans>Camera FOV</Trans>}
+                value={overrides.fov ?? 0}
+                disabled={disabled}
+                onChange={(value) => patch({ fov: value })}
+                options={[
+                  { value: 0, label: <Trans>Game default</Trans> },
+                  { value: 90, label: '90°' },
+                  { value: 100, label: '100°' },
+                  { value: 110, label: '110°' },
+                ]}
+              />
+
+              <div className="flex flex-col gap-4">
+                <span className="text-caption text-gray-600 tabular-nums">
+                  <Trans>Flash opacity ({flashPercent}%)</Trans>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  disabled={disabled || hud === 'pov'}
+                  value={hud === 'pov' ? 1 : (overrides.flash ?? 1)}
+                  onChange={(e) => patch({ flash: Number(e.target.value) })}
+                  className="accent-blue-600"
+                />
+              </div>
+            </div>
+          )}
+        </section>
+      </div>
+    </aside>
+  );
+}
+
+let cachedStudioJobs: LibraryJob[] | undefined;
+let cachedStudioEnv: StudioEnvCheck | undefined;
+
+export function Studio() {
+  const client = useWebSocketClient();
+  const { openSettings } = useSettingsOverlay();
+  const getMapThumbnailSrc = useGetMapThumbnailSrc();
+  const [params, setParams] = useSearchParams();
+  const [jobs, setJobs] = useState<LibraryJob[] | undefined>(cachedStudioJobs);
+  const [env, setEnv] = useState<StudioEnvCheck | undefined>(cachedStudioEnv);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<React.ReactNode>();
+  const [savedNotice, setSavedNotice] = useState(false);
+  const [draftsByJob, setDraftsByJob] = useState<Record<string, ParamsDraft>>({});
+  const request = useRef(0);
+
+  const filteredJobs = useMemo(
+    () => (jobs ?? []).filter((job) => job.phase !== 'completed' && job.phase !== 'cancelled'),
+    [jobs],
+  );
+  const completedJobs = useMemo(() => (jobs ?? []).filter((job) => job.phase === 'completed'), [jobs]);
+
+  const selected = filteredJobs.find((job) => job.id === params.get('job')) ?? filteredJobs[0];
+  const activeJobIds = useMemo(
+    () => (jobs ?? []).filter((job) => isStudioPhaseActive(job.phase)).map((job) => job.id),
+    [jobs],
+  );
+
+  const refreshEnv = useCallback(async () => {
+    try {
+      const result = await client.send({ name: RendererClientMessageName.StudioEnvCheck });
+      cachedStudioEnv = result;
+      setEnv(result);
+    } catch {
+      // Ignore transient env check errors.
+    }
+  }, [client]);
+
+  const refreshLibrary = useCallback(async () => {
+    const version = ++request.current;
+    try {
+      const result = await client.send({ name: RendererClientMessageName.StudioLibrary });
+      if (version === request.current) {
+        cachedStudioJobs = result;
+        setJobs(result);
+      }
+    } catch {
+      if (version === request.current) {
+        setError(<Trans>Could not load the recording library.</Trans>);
+      }
+    }
+  }, [client]);
+
+  useEffect(() => {
+    const scheduled = setTimeout(() => {
+      void refreshLibrary();
+      void refreshEnv();
+    }, 0);
+    return () => clearTimeout(scheduled);
+  }, [refreshLibrary, refreshEnv]);
+
+  useEffect(() => {
+    if (activeJobIds.length === 0) return;
+    let cancelled = false;
+    const pollActiveJobs = async () => {
+      if (document.hidden || cancelled) return;
+      let shouldRefreshLibrary = false;
+      const updates = await Promise.all(
+        activeJobIds.map(async (id) => {
+          try {
+            return await client.send({ name: RendererClientMessageName.StudioStatus, payload: id });
+          } catch {
+            return undefined;
+          }
+        }),
+      );
+      if (cancelled) return;
+      setJobs((previous) => {
+        if (!previous) return previous;
+        let changed = false;
+        const byId = new Map(
+          updates.filter((item): item is NonNullable<typeof item> => Boolean(item)).map((item) => [item.id, item]),
+        );
+        const next = previous.map((job) => {
+          const update = byId.get(job.id);
+          if (!update) return job;
+          if (!isStudioPhaseActive(update.phase)) {
+            shouldRefreshLibrary = true;
+          }
+          if (
+            job.phase === update.phase &&
+            job.completed === update.completed &&
+            job.error === update.error &&
+            job.remaining.length === update.remaining.length
+          ) {
+            return job;
+          }
+          changed = true;
+          return { ...job, ...update };
+        });
+        return changed ? next : previous;
+      });
+      if (shouldRefreshLibrary) {
+        void refreshLibrary();
+      }
+    };
+
+    const interval = setInterval(() => {
+      void pollActiveJobs();
+    }, 1500);
+    return () => {
+      cancelled = true;
+      clearInterval(interval);
+    };
+  }, [activeJobIds, client, refreshLibrary]);
+
+  const handleSelect = useCallback(
+    (id: string) => {
+      setSavedNotice(false);
+      setParams({ job: id });
+    },
+    [setParams],
+  );
+
+  const run = useCallback(
+    async (id: string, action: StudioControl['action']) => {
+      if (busy) return;
+      setBusy(true);
+      setError(undefined);
+      try {
+        const result = await client.send({
+          name: RendererClientMessageName.StudioControl,
+          payload: { id, action },
+        });
+        if (!result.accepted) {
+          setError(
+            result.reason === 'busy' ? (
+              <Trans>Another video task is running.</Trans>
+            ) : (
+              <Trans>This action is unavailable for the current task.</Trans>
+            ),
+          );
+        } else {
+          setParams({ job: id });
+        }
+      } catch {
+        setError(<Trans>The recording service could not perform this action.</Trans>);
+      } finally {
+        await refreshLibrary();
+        setBusy(false);
+      }
+    },
+    [busy, client, refreshLibrary, setParams],
+  );
+
+  const normalizeOverrides = (overrides: StudioVisualOverrides): StudioVisualOverrides => {
+    const hud = overrides.hud ?? 'clean';
+    const radar = Boolean(overrides.radar);
+    return {
+      ...overrides,
+      flash: hud === 'pov' ? 1 : (overrides.flash ?? 1),
+      radar,
+      radar_mode: radar ? (overrides.radar_mode ?? 0) : -1,
+      stats: Boolean(overrides.stats && (hud === 'pov' || overrides.keys || overrides.voice !== 'mute')),
+    };
+  };
+
+  const handleSaveDraft = useCallback(
+    async (job: LibraryJob) => {
+      if (busy) return;
+      const draft = draftsByJob[job.id] ?? buildInitialDraft(job);
+      setBusy(true);
+      setError(undefined);
+      setSavedNotice(false);
+      try {
+        const updated = await client.send({
+          name: RendererClientMessageName.StudioUpdateJob,
+          payload: {
+            jobId: job.id,
+            preset: 'clean',
+            visualOverrides: normalizeOverrides(draft.overrides),
+            fast: true,
+          },
+        });
+        if ('error' in updated) {
+          setError(<Trans>Could not update recording parameters.</Trans>);
+        } else {
+          setDraftsByJob((prev) => ({
+            ...prev,
+            [job.id]: { ...draft, dirty: false },
+          }));
+          setSavedNotice(true);
+        }
+      } catch {
+        setError(<Trans>Could not update recording parameters.</Trans>);
+      } finally {
+        await refreshLibrary();
+        setBusy(false);
+      }
+    },
+    [busy, client, draftsByJob, refreshLibrary],
+  );
+
+  const handleStartWithDraft = useCallback(
+    async (job: LibraryJob, action: 'start' | 'resume') => {
+      if (busy) return;
+      const draft = draftsByJob[job.id] ?? buildInitialDraft(job);
+      setBusy(true);
+      setError(undefined);
+      try {
+        const updated = await client.send({
+          name: RendererClientMessageName.StudioUpdateJob,
+          payload: {
+            jobId: job.id,
+            preset: 'clean',
+            visualOverrides: normalizeOverrides(draft.overrides),
+            fast: false,
+          },
+        });
+        if ('error' in updated) {
+          setError(<Trans>Could not update recording parameters.</Trans>);
+          return;
+        }
+        if (updated.errors.length > 0) {
+          setError(updated.errors.join(' · '));
+          return;
+        }
+        setDraftsByJob((prev) => ({
+          ...prev,
+          [job.id]: { ...draft, dirty: false },
+        }));
+        const controlResult = await client.send({
+          name: RendererClientMessageName.StudioControl,
+          payload: { id: job.id, action },
+        });
+        if (!controlResult.accepted) {
+          setError(
+            controlResult.reason === 'busy' ? (
+              <Trans>Another video task is running.</Trans>
+            ) : (
+              <Trans>This action is unavailable for the current task.</Trans>
+            ),
+          );
+        } else {
+          setParams({ job: job.id });
+        }
+      } catch {
+        setError(<Trans>The recording service could not perform this action.</Trans>);
+      } finally {
+        await refreshLibrary();
+        setBusy(false);
+      }
+    },
+    [busy, client, draftsByJob, refreshLibrary, setParams],
+  );
+
+  const handleRemoveClip = useCallback(
+    async (jobId: string, removeRequestId: string) => {
+      if (busy) return;
+      setBusy(true);
+      setError(undefined);
+      try {
+        const result = await client.send({
+          name: RendererClientMessageName.StudioUpdateJob,
+          payload: { jobId, removeRequestId },
+        });
+        if ('error' in result) {
+          setError(<Trans>Could not update recording parameters.</Trans>);
+        }
+      } catch {
+        setError(<Trans>Could not update recording parameters.</Trans>);
+      } finally {
+        await refreshLibrary();
+        setBusy(false);
+      }
+    },
+    [busy, client, refreshLibrary],
+  );
+
+  const queueCount = filteredJobs.length;
+  const envOk = Boolean(env && env.cs2Ready && env.ffmpegReady && env.obsConfigured && env.toolsReady);
+  const selectedDraft = selected ? (draftsByJob[selected.id] ?? buildInitialDraft(selected)) : undefined;
+  const selectedEditable = Boolean(selected && (selected.phase === 'ready' || isStudioPhaseRetryable(selected.phase)));
+  const selectedUniqueRequests = useMemo(
+    () => (selected ? new Set(selected.clips.map((c) => c.requestId)).size : 0),
+    [selected],
+  );
+  const segments = selected?.segments ?? 0;
+  const completed = selected?.completed ?? 0;
+  const total = selected?.total ?? 0;
+  const clipCount = selected?.clips.length ?? 0;
+  const latestCompleted = completedJobs[0];
+
+  return (
+    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-gray-50 p-16">
+      <header className="mb-12 flex flex-wrap items-center justify-between gap-12 rounded-12 bg-gray-75 px-16 py-10">
+        <div className="flex flex-wrap items-center gap-10">
+          <h1 className="text-subtitle text-gray-900">
+            <Trans>Recording queue</Trans>
+          </h1>
+          {env && (
+            <div className="flex items-center gap-8">
+              <span
+                className={clsx(
+                  'inline-flex items-center gap-4 rounded-6 px-8 py-4 text-caption',
+                  envOk ? 'bg-green-400/15 text-green-700' : 'bg-red-500/15 text-red-600',
+                )}
+              >
+                {envOk ? (
+                  <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M3.5 8.5L6.5 11.5L12.5 4.5"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                ) : (
+                  <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                    <path
+                      d="M8 4.5V8.5M8 11.5H8.01M14 8A6 6 0 1 1 2 8a6 6 0 0 1 12 0Z"
+                      stroke="currentColor"
+                      strokeWidth="1.5"
+                      strokeLinecap="round"
+                      strokeLinejoin="round"
+                    />
+                  </svg>
+                )}
+                {envOk ? <Trans>Environment ready</Trans> : <Trans>Environment incomplete</Trans>}
+              </span>
+              <Button onClick={() => openSettings(SettingsCategory.Video)}>
+                <Trans>Configure environment</Trans>
+              </Button>
+            </div>
+          )}
+        </div>
+        <div className="flex items-center gap-8">
+          <span className="rounded-6 bg-gray-100 px-8 py-4 text-caption text-gray-800 tabular-nums">
+            <Trans>Pending queue ({queueCount})</Trans>
+          </span>
+          <Link
+            to={RoutePath.StudioSelect}
+            className="rounded-8 bg-blue-600 px-12 py-8 text-caption text-white no-underline transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <Trans>Add clips</Trans>
+          </Link>
+          <Button
+            onClick={() => {
+              setError(undefined);
+              void refreshLibrary();
+              void refreshEnv();
+            }}
+          >
+            <Trans>Refresh</Trans>
+          </Button>
+        </div>
+      </header>
+
+      {error && (
+        <p role="alert" className="mb-12 text-caption text-red-600">
+          {error}
+        </p>
+      )}
+
+      {jobs ? (
+        filteredJobs.length > 0 ? (
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-12 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_360px]">
+            <aside className="flex min-h-0 flex-col rounded-12 bg-gray-75 p-12" aria-labelledby="studio-queue">
+              <h2 id="studio-queue" className="mb-8 px-4 text-body-strong text-gray-900">
+                <Trans>Recording tasks</Trans>
+              </h2>
+              <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pr-4">
+                {filteredJobs.map((job) => (
+                  <JobQueueItem key={job.id} job={job} isSelected={selected?.id === job.id} onSelect={handleSelect} />
+                ))}
+              </div>
+            </aside>
+
+            {selected && (
+              <section className="flex min-h-0 min-w-0 flex-col gap-12">
+                <div className="flex flex-col gap-12 rounded-12 bg-gray-75 p-16">
+                  <div className="flex flex-wrap items-center justify-between gap-12">
+                    <div className="flex min-w-0 items-center gap-12">
+                      {selected.maps?.[0] && (
+                        <img
+                          src={getMapThumbnailSrc(selected.maps[0], Game.CS2)}
+                          alt={selected.maps[0]}
+                          className="h-48 shrink-0 rounded-8 object-cover"
+                          style={{ width: 84 }}
+                        />
+                      )}
+                      <div className="flex min-w-0 flex-col gap-4">
+                        <div className="flex flex-wrap items-center gap-8">
+                          <h2 className="text-subtitle text-gray-900">
+                            {selected.maps?.join(' · ') || selected.id.slice(0, 8)}
+                          </h2>
+                          <JobStatusBadge phase={selected.phase} />
+                        </div>
+                        <div className="flex flex-wrap items-center gap-8 text-caption text-gray-600 tabular-nums">
+                          <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-900">
+                            {selected.player ?? selected.steamId}
+                          </span>
+                          <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
+                            <Trans>{segments} segments</Trans>
+                          </span>
+                          <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
+                            <DurationLabel seconds={selected.seconds} />
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+
+                    <div className="flex shrink-0 flex-wrap items-center gap-8">
+                      {selected.phase === 'ready' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleStartWithDraft(selected, 'start')}
+                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-blue-600 px-20 py-10 text-body-strong text-white transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        >
+                          <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
+                          </svg>
+                          <Trans>Start recording</Trans>
+                        </button>
+                      )}
+                      {selected.phase === 'recording' && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void run(selected.id, 'pause')}
+                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-gray-200 px-16 py-10 text-body-strong text-gray-900 transition-colors duration-85 hover:bg-gray-300 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        >
+                          <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                            <path
+                              d="M5.5 3.5V12.5M10.5 3.5V12.5"
+                              stroke="currentColor"
+                              strokeWidth="1.5"
+                              strokeLinecap="round"
+                            />
+                          </svg>
+                          <Trans>Pause</Trans>
+                        </button>
+                      )}
+                      {isStudioPhaseRetryable(selected.phase) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void handleStartWithDraft(selected, 'resume')}
+                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-blue-600 px-20 py-10 text-body-strong text-white transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        >
+                          <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
+                            <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
+                          </svg>
+                          {selected.phase === 'failed' ? (
+                            <Trans>Retry recording</Trans>
+                          ) : (
+                            <Trans>Resume recording</Trans>
+                          )}
+                        </button>
+                      )}
+                      {(selected.phase === 'recording' ||
+                        selected.phase === 'ready' ||
+                        isStudioPhaseRetryable(selected.phase)) && (
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => void run(selected.id, 'cancel')}
+                          className="cursor-pointer rounded-8 bg-gray-100 px-12 py-10 text-caption text-gray-600 transition-colors duration-85 hover:bg-red-500/15 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        >
+                          <Trans>Cancel task</Trans>
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-12">
+                    <progress
+                      className="h-8 flex-1 accent-blue-600"
+                      value={selected.completed}
+                      max={Math.max(1, selected.total)}
+                    />
+                    <span className="shrink-0 text-caption text-gray-700 tabular-nums">
+                      <Trans>
+                        {completed} of {total} tasks
+                      </Trans>
+                    </span>
+                  </div>
+
+                  {(selected.error || selected.errors.length > 0) && (
+                    <div role="alert" className="flex flex-col gap-4 rounded-8 bg-red-400/12 p-12 text-red-700">
+                      {selected.error && <p className="text-body-strong">{selected.error}</p>}
+                      {selected.errors.map((item, index) => (
+                        <p key={index} className="text-caption">
+                          {item}
+                        </p>
+                      ))}
+                    </div>
+                  )}
+                </div>
+
+                <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-12 bg-gray-75 p-16">
+                  <h3 className="text-body-strong text-gray-900">
+                    <Trans>Planned clips ({clipCount})</Trans>
+                  </h3>
+                  <VirtualClipList
+                    clips={selected.clips}
+                    remaining={selected.remaining}
+                    canRemove={selectedEditable && selectedUniqueRequests > 1}
+                    busy={busy}
+                    onRemove={(requestId) => void handleRemoveClip(selected.id, requestId)}
+                  />
+                </div>
+              </section>
+            )}
+
+            {selected && selectedDraft && (
+              <RecordingConfigPanel
+                draft={selectedDraft}
+                editable={selectedEditable}
+                busy={busy}
+                savedNotice={savedNotice}
+                onChange={(next) => {
+                  setSavedNotice(false);
+                  setDraftsByJob((prev) => ({ ...prev, [selected.id]: next }));
+                }}
+                onSave={() => handleSaveDraft(selected)}
+              />
+            )}
+          </div>
+        ) : (
+          <div className="flex flex-1 flex-col items-center justify-center gap-16 rounded-12 bg-gray-75 p-24">
+            <div className="flex flex-col items-center gap-8 text-center">
+              <p className="text-subtitle text-gray-900">
+                {latestCompleted ? (
+                  <Trans>All recording tasks completed</Trans>
+                ) : (
+                  <Trans>No recording tasks yet.</Trans>
+                )}
+              </p>
+              {latestCompleted && (
+                <p className="text-caption text-gray-600">
+                  <Trans>
+                    Completed recordings are automatically moved to the Edit workstation for preview and export.
+                  </Trans>
+                </p>
+              )}
+            </div>
+            <div className="flex flex-wrap items-center gap-12">
+              {latestCompleted && (
+                <Link
+                  to={{
+                    pathname: RoutePath.StudioEditor,
+                    search: new URLSearchParams({ job: latestCompleted.id }).toString(),
+                  }}
+                  className="rounded-8 bg-blue-600 px-16 py-8 text-body-strong text-white no-underline hover:bg-blue-700"
+                >
+                  <Trans>Open in edit workstation</Trans>
+                </Link>
+              )}
+              <Link
+                to={RoutePath.StudioSelect}
+                className={clsx(
+                  'rounded-8 px-16 py-8 text-body-strong no-underline',
+                  latestCompleted
+                    ? 'bg-gray-200 text-gray-900 hover:bg-gray-300'
+                    : 'bg-blue-600 text-white hover:bg-blue-700',
+                )}
+              >
+                <Trans>Select clips to record</Trans>
+              </Link>
+            </div>
+          </div>
+        )
+      ) : (
+        !error && (
+          <p role="status" className="text-caption text-gray-600">
+            <Trans>Loading recording tasks…</Trans>
+          </p>
+        )
+      )}
+    </div>
+  );
+}

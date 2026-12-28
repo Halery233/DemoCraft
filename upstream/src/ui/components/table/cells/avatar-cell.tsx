@@ -1,0 +1,27 @@
+import React, { useState } from 'react';
+import type { PlayerColor } from 'csdm/common/types/counter-strike';
+import { getPlayerColorBorderClassName } from 'csdm/ui/styles/get-player-color-border-class-name';
+
+type Props = {
+  avatarUrl: string | null;
+  playerName: string;
+  playerColor?: PlayerColor;
+};
+
+export function AvatarCell({ avatarUrl, playerName, playerColor }: Props) {
+  const [src, setSrc] = useState(avatarUrl || window.csdm.getDefaultPlayerAvatar());
+
+  return (
+    <div className="flex size-full items-center justify-center">
+      <img
+        src={src}
+        className={`size-28 rounded-4 object-cover ${getPlayerColorBorderClassName(playerColor)}`}
+        alt={playerName}
+        title={playerName}
+        onError={() => {
+          setSrc(window.csdm.getDefaultPlayerAvatar());
+        }}
+      />
+    </div>
+  );
+}

@@ -1,0 +1,3 @@
+2026-12-27 14:08:01,186 [app.main] INFO: Backend file logging enabled: C:\Users\hsake\Documents\ChatGPT\CS 2 DEMO Manager\insight\data\logs\backend.log
+2026-12-27 14:08:01,187 [app.main] INFO: Video export logging enabled: C:\Users\hsake\Documents\ChatGPT\CS 2 DEMO Manager\insight\data\logs\backend-video-export.log
+2026-12-27 14:08:01,196 [app.main] WARNING: 未找到前端静态目录（web/ 或 frontend/dist），仅提供 API 服务
