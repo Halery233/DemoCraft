@@ -1,6 +1,7 @@
 import React from 'react';
 import { Trans } from '@lingui/react/macro';
 import { WindowControls } from './window-controls/window-controls';
+import { UpdateAvailableButton } from './update-available-button';
 
 function AppBrand() {
   return (
@@ -36,7 +37,10 @@ export function TitleBar() {
       className="relative z-10 flex h-(--title-bar-height) items-center justify-between overflow-hidden border-b border-b-gray-300 bg-gray-75 text-gray-900 drag"
     >
       <AppBrand />
-      {!window.csdm.isMac && <WindowControls />}
+      <div className="flex h-full items-center">
+        <UpdateAvailableButton />
+        {!window.csdm.isMac && <WindowControls />}
+      </div>
     </div>
   );
 }

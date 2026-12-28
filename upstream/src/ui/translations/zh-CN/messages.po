@@ -7795,6 +7795,114 @@ msgstr "显示日志文件"
 msgid "Reveal PostgreSQL log file"
 msgstr "查看 PostgreSQL 日志文件"
 
+#: src/ui/settings/about/app-update-section.tsx
+msgid "GitHub Direct"
+msgstr "GitHub 直连 / 系统代理"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 1 (gh-proxy)"
+msgstr "国内加速线路 1（gh-proxy）"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 2 (ghfast)"
+msgstr "国内加速线路 2（ghfast）"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 3 (ghproxy.net)"
+msgstr "国内加速线路 3（ghproxy.net）"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Software updates"
+msgstr "软件更新"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Up to date"
+msgstr "已是最新"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "New version v{availableVersion}"
+msgstr "发现新版本 v{availableVersion}"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "v{availableVersion} ready to install"
+msgstr "v{availableVersion} 已下载，等待安装"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Checking for updates..."
+msgstr "正在检查更新…"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Downloading {percent}%"
+msgstr "下载中 {percent}%"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Supports differential updates from GitHub Releases with automatic China mirror fallback."
+msgstr "对接 GitHub Releases，支持差量更新，直连失败时自动切换国内加速线路。"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Restart & install update"
+msgstr "立即重启并安装"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Download v{availableVersion}"
+msgstr "下载更新 v{availableVersion}"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Re-check"
+msgstr "重新检查"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Checking..."
+msgstr "检查中…"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Check for updates"
+msgstr "检查更新"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Release notes"
+msgstr "更新内容"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Open Releases page"
+msgstr "打开发布页手动下载"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Check for updates on startup"
+msgstr "启动时自动检查更新"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Only shows a red dot indicator when an update is found. Never downloads in the background."
+msgstr "发现新版本时仅亮起红点提示，不会在后台偷偷下载。"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Update download route"
+msgstr "更新下载线路"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Automatically switches to China acceleration mirrors if GitHub is unreachable."
+msgstr "直连 GitHub 失败时自动回退到国内加速线路。"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Auto (with CN fallback)"
+msgstr "自动（直连优先 + 国内回退）"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN mirror first"
+msgstr "国内加速优先"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "GitHub direct"
+msgstr "仅 GitHub 直连"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Active route:"
+msgstr "当前线路："
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Last checked:"
+msgstr "上次检查："
+
 #: src/ui/settings/about/clear-logs-button.tsx
 msgid "Log file cleared"
 msgstr "日志文件已清除"
@@ -10626,8 +10734,12 @@ msgid "Forward in history"
 msgstr "下一页"
 
 #: src/ui/title-bar/update-available-button.tsx
-msgid "Update ready!"
-msgstr "更新已准备就绪！"
+msgid "Update v{version} ready to install"
+msgstr "新版本 v{version} 已就绪，点击安装"
+
+#: src/ui/title-bar/update-available-button.tsx
+msgid "New version v{version} available"
+msgstr "发现新版本 v{version}，点击查看"
 
 #: src/ui/videos/remove-all-videos-button.tsx
 msgctxt "Button"

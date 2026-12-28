@@ -11,6 +11,7 @@ import { createTray } from './create-tray';
 import { loadI18n } from './load-i18n';
 import { createTrayMenu } from './create-tray-menu';
 import { registerMainProcessListeners } from './register-main-process-listeners';
+import { initAppUpdater } from './app-updater';
 import { createApplicationMenu } from './create-application-menu';
 import { injectPathVariableIntoProcess } from './inject-path-variable-into-process';
 import { ArgumentName } from 'csdm/common/argument/argument-name';
@@ -32,7 +33,7 @@ process.on('unhandledRejection', logger.error);
 let tray: Tray | undefined;
 
 // To show the correct app name/icon in notifications on Windows.
-app.setAppUserModelId('com.akiver.csdm');
+app.setAppUserModelId('com.democraft.app');
 
 const settings = getSettingsSync();
 if (settings.ui.enableHardwareAcceleration === false) {
@@ -129,6 +130,7 @@ async function start() {
   const client = createWebSocketClient();
   createApplicationMenu(client);
   registerMainProcessListeners();
+  initAppUpdater();
 
   let isOpenedAtLogin = false;
   let shouldStartMinimized = false;

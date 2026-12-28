@@ -7804,6 +7804,114 @@ msgstr "Reveal log file"
 msgid "Reveal PostgreSQL log file"
 msgstr "Reveal PostgreSQL log file"
 
+#: src/ui/settings/about/app-update-section.tsx
+msgid "GitHub Direct"
+msgstr "GitHub Direct"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 1 (gh-proxy)"
+msgstr "CN Acceleration Mirror 1 (gh-proxy)"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 2 (ghfast)"
+msgstr "CN Acceleration Mirror 2 (ghfast)"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN Acceleration Mirror 3 (ghproxy.net)"
+msgstr "CN Acceleration Mirror 3 (ghproxy.net)"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Software updates"
+msgstr "Software updates"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Up to date"
+msgstr "Up to date"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "New version v{availableVersion}"
+msgstr "New version v{availableVersion}"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "v{availableVersion} ready to install"
+msgstr "v{availableVersion} ready to install"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Checking for updates..."
+msgstr "Checking for updates..."
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Downloading {percent}%"
+msgstr "Downloading {percent}%"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Supports differential updates from GitHub Releases with automatic China mirror fallback."
+msgstr "Supports differential updates from GitHub Releases with automatic China mirror fallback."
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Restart & install update"
+msgstr "Restart & install update"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Download v{availableVersion}"
+msgstr "Download v{availableVersion}"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Re-check"
+msgstr "Re-check"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Checking..."
+msgstr "Checking..."
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Check for updates"
+msgstr "Check for updates"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Release notes"
+msgstr "Release notes"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Open Releases page"
+msgstr "Open Releases page"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Check for updates on startup"
+msgstr "Check for updates on startup"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Only shows a red dot indicator when an update is found. Never downloads in the background."
+msgstr "Only shows a red dot indicator when an update is found. Never downloads in the background."
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Update download route"
+msgstr "Update download route"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Automatically switches to China acceleration mirrors if GitHub is unreachable."
+msgstr "Automatically switches to China acceleration mirrors if GitHub is unreachable."
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Auto (with CN fallback)"
+msgstr "Auto (with CN fallback)"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "CN mirror first"
+msgstr "CN mirror first"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "GitHub direct"
+msgstr "GitHub direct"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Active route:"
+msgstr "Active route:"
+
+#: src/ui/settings/about/app-update-section.tsx
+msgid "Last checked:"
+msgstr "Last checked:"
+
 #: src/ui/settings/about/clear-logs-button.tsx
 msgid "Log file cleared"
 msgstr "Log file cleared"
@@ -10635,8 +10743,12 @@ msgid "Forward in history"
 msgstr "Forward in history"
 
 #: src/ui/title-bar/update-available-button.tsx
-msgid "Update ready!"
-msgstr "Update ready!"
+msgid "Update v{version} ready to install"
+msgstr "Update v{version} ready to install"
+
+#: src/ui/title-bar/update-available-button.tsx
+msgid "New version v{version} available"
+msgstr "New version v{version} available"
 
 #: src/ui/videos/remove-all-videos-button.tsx
 msgctxt "Button"

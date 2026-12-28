@@ -8,6 +8,13 @@ const config = {
   appId: 'com.democraft.app',
   copyright: 'Copyright © 2026 DemoCraft',
   productName: 'DemoCraft',
+  publish: [
+    {
+      provider: 'github',
+      owner: 'Halery233',
+      repo: 'DemoCraft',
+    },
+  ],
   fileAssociations: {
     ext: 'dem',
     name: 'DEM',

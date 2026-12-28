@@ -11,6 +11,7 @@ import { RevealCounterStrikeLogFileButton } from './reveal-counter-strike-log-fi
 import { Game } from 'csdm/common/types/counter-strike';
 import { DatabaseMode } from 'csdm/common/types/database-mode';
 import { useDatabaseSettings } from 'csdm/ui/settings/database/use-database-settings';
+import { AppUpdateSection } from './app-update-section';
 
 export function About() {
   const client = useWebSocketClient();
@@ -64,6 +65,8 @@ export function About() {
       <h2 className="text-title">
         <Trans>DemoCraft</Trans>
       </h2>
+
+      <AppUpdateSection />
 
       <section className="flex flex-col">
         <h2 className="text-subtitle">

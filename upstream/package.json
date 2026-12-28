@@ -1,7 +1,7 @@
 {
   "name": "cs-demo-manager",
-  "version": "3.21.1",
-  "description": "Companion application for your Counter-Strike demos.",
+  "version": "3.21.2",
+  "description": "DemoCraft — CS2 demo analyzer and recording studio.",
   "keywords": [
     "CS",
     "CS2",
@@ -11,16 +11,15 @@
     "electron",
     "react"
   ],
-  "homepage": "https://cs-demo-manager.com",
+  "homepage": "https://github.com/Halery233/DemoCraft",
   "bugs": {
-    "url": "https://github.com/akiver/cs-demo-manager/issues"
+    "url": "https://github.com/Halery233/DemoCraft/issues"
   },
   "license": "MIT",
   "author": {
-    "name": "AkiVer",
-    "email": "ys.renaud@gmail.com"
+    "name": "Halery233"
   },
-  "repository": "https://github.com/akiver/cs-demo-manager",
+  "repository": "https://github.com/Halery233/DemoCraft",
   "main": "main.js",
   "scripts": {
     "build": "node ./scripts/build.mjs",
@@ -33,7 +32,7 @@
     "i18n:extract": "lingui extract --config ./lingui.config.ts --clean --overwrite && lingui extract --config ./src/electron-main/lingui.config.ts --clean --overwrite",
     "lint": "vp lint",
     "lint:fix": "vp lint --fix",
-    "package": "electron-builder --config electron-builder.config.mjs",
+    "package": "electron-builder --config electron-builder.config.mjs --publish never",
     "package:dir": "vp run package --dir",
     "postinstall": "electron-builder install-app-deps && node ./scripts/postinstall.mjs && node ./scripts/build-linter-rules.mjs",
     "prepare": "vp config",

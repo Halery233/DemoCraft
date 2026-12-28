@@ -6,6 +6,7 @@ import { DialogProvider } from '../components/dialogs/dialog-provider';
 import { makeElementInert, makeElementNonInert } from 'csdm/ui/shared/inert';
 import { useFocusLastActiveElement } from 'csdm/ui/hooks/use-focus-last-active-element';
 import { APP_ELEMENT_ID, SETTINGS_ELEMENT_ID } from 'csdm/ui/shared/element-ids';
+import { onOpenAppUpdateSettings } from 'csdm/ui/hooks/use-app-update';
 
 export type SettingsOverlay = {
   category: SettingsCategory;
@@ -100,9 +101,11 @@ export function SettingsOverlayProvider({ children }: Props) {
     };
 
     const unListen = window.csdm.onShowAbout(showAbout);
+    const unListenCustom = onOpenAppUpdateSettings(showAbout);
 
     return () => {
       unListen();
+      unListenCustom();
     };
     // https://github.com/reactwg/react-compiler/discussions/18
     // oxlint-disable-next-line react-hooks/exhaustive-deps

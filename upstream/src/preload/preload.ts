@@ -37,6 +37,7 @@ import { getImagesFolderPath } from 'csdm/node/filesystem/get-images-folder-path
 import { onWindowError } from 'csdm/common/on-window-error';
 import { elementToImage } from 'csdm/preload/element-to-image';
 import type { StartupBehavior } from 'csdm/common/types/startup-behavior';
+import type { AppUpdaterPreferences, AppUpdateState } from 'csdm/common/types/app-update';
 import { getAppInformation } from 'csdm/node/get-app-information';
 import { resetSettings } from 'csdm/node/settings/reset-settings';
 import { getDemoAudioData } from 'csdm/preload/get-demo-audio-data';
@@ -363,6 +364,33 @@ const api: PreloadApi = {
 
   toggleAutoDownloadUpdates: async (isEnabled: boolean) => {
     await ipcRenderer.invoke(IPCChannel.ToggleAutoUpdate, isEnabled);
+  },
+
+  getAppUpdateState: (): Promise<AppUpdateState> => {
+    return ipcRenderer.invoke(IPCChannel.GetAppUpdateState);
+  },
+
+  onAppUpdateStateChanged: (callback: (state: AppUpdateState) => void) => {
+    const listener = (_event: IpcRendererEvent, state: AppUpdateState) => {
+      callback(state);
+    };
+    ipcRenderer.addListener(IPCChannel.AppUpdateStateChanged, listener);
+
+    return () => {
+      ipcRenderer.removeListener(IPCChannel.AppUpdateStateChanged, listener);
+    };
+  },
+
+  checkForAppUpdates: (): Promise<AppUpdateState> => {
+    return ipcRenderer.invoke(IPCChannel.CheckForAppUpdates);
+  },
+
+  downloadAppUpdate: async () => {
+    await ipcRenderer.invoke(IPCChannel.DownloadAppUpdate);
+  },
+
+  updateAppUpdaterPreferences: (preferences: Partial<AppUpdaterPreferences>): Promise<AppUpdateState> => {
+    return ipcRenderer.invoke(IPCChannel.UpdateAppUpdaterPreferences, preferences);
   },
 
   shouldShowChangelog: async () => {
