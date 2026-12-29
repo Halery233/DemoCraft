@@ -1,20 +1,3 @@
-export const UpdateSourceMode = {
-  Auto: 'auto',
-  Direct: 'direct',
-  Mirror: 'mirror',
-} as const;
-
-export type UpdateSourceMode = (typeof UpdateSourceMode)[keyof typeof UpdateSourceMode];
-
-export const UpdateSourceId = {
-  Direct: 'direct',
-  MirrorGhProxy: 'mirror-ghproxy',
-  MirrorGhFast: 'mirror-ghfast',
-  MirrorGhProxyNet: 'mirror-ghproxynet',
-} as const;
-
-export type UpdateSourceId = (typeof UpdateSourceId)[keyof typeof UpdateSourceId];
-
 export const AppUpdateStatus = {
   Idle: 'idle',
   Checking: 'checking',
@@ -29,7 +12,6 @@ export type AppUpdateStatus = (typeof AppUpdateStatus)[keyof typeof AppUpdateSta
 
 export type AppUpdaterPreferences = {
   checkOnStartup: boolean;
-  sourceMode: UpdateSourceMode;
 };
 
 export type AppUpdateState = {
@@ -42,10 +24,8 @@ export type AppUpdateState = {
   transferredBytes?: number;
   totalBytes?: number;
   bytesPerSecond?: number;
-  activeSourceId?: UpdateSourceId;
   errorMessage?: string;
   lastCheckedAt?: string;
-  sourceMode: UpdateSourceMode;
   checkOnStartup: boolean;
   isPackaged: boolean;
 };

@@ -3,13 +3,7 @@ import fs from 'fs-extra';
 import { app, ipcMain, net } from 'electron';
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater';
 import { IPCChannel } from 'csdm/common/ipc-channel';
-import {
-  AppUpdateStatus,
-  UpdateSourceId,
-  UpdateSourceMode,
-  type AppUpdaterPreferences,
-  type AppUpdateState,
-} from 'csdm/common/types/app-update';
+import { AppUpdateStatus, type AppUpdaterPreferences, type AppUpdateState } from 'csdm/common/types/app-update';
 import { windowManager } from './window-manager';
 import { getAppFolderPath } from 'csdm/node/filesystem/get-app-folder-path';
 
@@ -20,33 +14,8 @@ const GITHUB_LATEST_API_URL = `https://api.github.com/repos/${GITHUB_OWNER}/${GI
 const PROBE_TIMEOUT_MS = 8000;
 const STARTUP_CHECK_DELAY_MS = 6000;
 
-type FeedCandidate = {
-  id: UpdateSourceId;
-  url: string;
-};
-
-const FEED_CANDIDATES: Record<UpdateSourceId, FeedCandidate> = {
-  [UpdateSourceId.Direct]: {
-    id: UpdateSourceId.Direct,
-    url: GITHUB_LATEST_DOWNLOAD_BASE,
-  },
-  [UpdateSourceId.MirrorGhProxy]: {
-    id: UpdateSourceId.MirrorGhProxy,
-    url: `https://gh-proxy.com/${GITHUB_LATEST_DOWNLOAD_BASE}`,
-  },
-  [UpdateSourceId.MirrorGhFast]: {
-    id: UpdateSourceId.MirrorGhFast,
-    url: `https://ghfast.top/${GITHUB_LATEST_DOWNLOAD_BASE}`,
-  },
-  [UpdateSourceId.MirrorGhProxyNet]: {
-    id: UpdateSourceId.MirrorGhProxyNet,
-    url: `https://ghproxy.net/${GITHUB_LATEST_DOWNLOAD_BASE}`,
-  },
-};
-
 const DEFAULT_PREFERENCES: AppUpdaterPreferences = {
   checkOnStartup: true,
-  sourceMode: UpdateSourceMode.Auto,
 };
 
 function getPreferencesFilePath() {
@@ -60,16 +29,9 @@ function loadPreferencesSync(): AppUpdaterPreferences {
       return { ...DEFAULT_PREFERENCES };
     }
     const parsed = JSON.parse(fs.readFileSync(filePath, 'utf8')) as Partial<AppUpdaterPreferences>;
-    const sourceMode =
-      parsed.sourceMode === UpdateSourceMode.Direct ||
-      parsed.sourceMode === UpdateSourceMode.Mirror ||
-      parsed.sourceMode === UpdateSourceMode.Auto
-        ? parsed.sourceMode
-        : DEFAULT_PREFERENCES.sourceMode;
     return {
       checkOnStartup:
         typeof parsed.checkOnStartup === 'boolean' ? parsed.checkOnStartup : DEFAULT_PREFERENCES.checkOnStartup,
-      sourceMode,
     };
   } catch (error) {
     logger.error('Failed to read updater preferences');
@@ -85,27 +47,6 @@ async function savePreferences(prefs: AppUpdaterPreferences) {
     logger.error('Failed to save updater preferences');
     logger.error(error);
   }
-}
-
-function getOrderedCandidates(sourceMode: UpdateSourceMode): FeedCandidate[] {
-  if (sourceMode === UpdateSourceMode.Direct) {
-    return [FEED_CANDIDATES[UpdateSourceId.Direct]];
-  }
-  if (sourceMode === UpdateSourceMode.Mirror) {
-    return [
-      FEED_CANDIDATES[UpdateSourceId.MirrorGhProxy],
-      FEED_CANDIDATES[UpdateSourceId.MirrorGhFast],
-      FEED_CANDIDATES[UpdateSourceId.MirrorGhProxyNet],
-      FEED_CANDIDATES[UpdateSourceId.Direct],
-    ];
-  }
-  // Auto: try direct (with system proxy) first, then fall back to China-friendly acceleration mirrors.
-  return [
-    FEED_CANDIDATES[UpdateSourceId.Direct],
-    FEED_CANDIDATES[UpdateSourceId.MirrorGhProxy],
-    FEED_CANDIDATES[UpdateSourceId.MirrorGhFast],
-    FEED_CANDIDATES[UpdateSourceId.MirrorGhProxyNet],
-  ];
 }
 
 function compareSemver(a: string, b: string): number {
@@ -152,29 +93,23 @@ async function fetchWithTimeout(url: string, timeoutMs: number): Promise<Respons
   }
 }
 
-async function probeFeedCandidate(
-  candidate: FeedCandidate,
-): Promise<{ candidate: FeedCandidate; version: string; releaseDate?: string } | null> {
-  const probeUrl = `${candidate.url}/latest.yml?t=${Date.now()}`;
+async function probeLatestMetadata(): Promise<{ version: string; releaseDate?: string } | null> {
+  const probeUrl = `${GITHUB_LATEST_DOWNLOAD_BASE}/latest.yml?t=${Date.now()}`;
   try {
     const response = await fetchWithTimeout(probeUrl, PROBE_TIMEOUT_MS);
     if (!response.ok) {
-      logger.warn(`Update probe failed (${response.status}) for ${candidate.id}`);
+      logger.warn(`GitHub update probe failed (${response.status})`);
       return null;
     }
     const text = await response.text();
     const metadata = parseLatestYmlMetadata(text);
     if (!metadata) {
-      logger.warn(`Update probe returned invalid latest.yml for ${candidate.id}`);
+      logger.warn('GitHub update probe returned invalid latest.yml');
       return null;
     }
-    return {
-      candidate,
-      version: metadata.version,
-      releaseDate: metadata.releaseDate,
-    };
+    return metadata;
   } catch (error) {
-    logger.warn(`Update probe error for ${candidate.id}: ${error instanceof Error ? error.message : String(error)}`);
+    logger.warn(`GitHub update probe error: ${error instanceof Error ? error.message : String(error)}`);
     return null;
   }
 }
@@ -213,14 +148,11 @@ class AppUpdaterController {
   private isInitialized = false;
   private isChecking = false;
   private isDownloading = false;
-  private currentFeedIndex = 0;
-  private activeCandidates: FeedCandidate[] = [];
 
   constructor() {
     this.state = {
       status: AppUpdateStatus.Idle,
       currentVersion: app.getVersion(),
-      sourceMode: DEFAULT_PREFERENCES.sourceMode,
       checkOnStartup: DEFAULT_PREFERENCES.checkOnStartup,
       isPackaged: app.isPackaged,
     };
@@ -235,7 +167,6 @@ class AppUpdaterController {
     this.state = {
       ...this.state,
       currentVersion: app.getVersion(),
-      sourceMode: this.preferences.sourceMode,
       checkOnStartup: this.preferences.checkOnStartup,
       isPackaged: app.isPackaged,
     };
@@ -387,12 +318,10 @@ class AppUpdaterController {
     this.preferences = {
       checkOnStartup:
         typeof partial.checkOnStartup === 'boolean' ? partial.checkOnStartup : this.preferences.checkOnStartup,
-      sourceMode: partial.sourceMode ?? this.preferences.sourceMode,
     };
     await savePreferences(this.preferences);
     this.setState({
       checkOnStartup: this.preferences.checkOnStartup,
-      sourceMode: this.preferences.sourceMode,
     });
     return this.state;
   }
@@ -415,38 +344,21 @@ class AppUpdaterController {
     }
 
     try {
-      const candidates = getOrderedCandidates(this.preferences.sourceMode);
-      this.activeCandidates = candidates;
-      let matchedProbe: Awaited<ReturnType<typeof probeFeedCandidate>> = null;
-      let matchedIndex = 0;
-
-      for (let i = 0; i < candidates.length; i++) {
-        const result = await probeFeedCandidate(candidates[i]);
-        if (result !== null) {
-          matchedProbe = result;
-          matchedIndex = i;
-          break;
-        }
-      }
-
+      const matchedProbe = await probeLatestMetadata();
       if (matchedProbe === null) {
         if (silent) {
-          logger.warn('Silent startup update check failed across all update sources');
+          logger.warn('Silent startup update check failed to reach GitHub');
           this.setState({ status: previousStatus });
         } else {
           this.setState({
             status: AppUpdateStatus.Error,
-            errorMessage: 'Unable to reach GitHub or acceleration mirrors. Check your network connection and retry.',
+            errorMessage:
+              'Unable to reach GitHub Releases. Please check your network or proxy, or open the Releases page manually.',
             lastCheckedAt: new Date().toISOString(),
           });
         }
         return this.state;
       }
-
-      this.currentFeedIndex = matchedIndex;
-      this.setState({
-        activeSourceId: matchedProbe.candidate.id,
-      });
 
       if (!app.isPackaged) {
         const isNewer = compareSemver(matchedProbe.version, app.getVersion()) > 0;
@@ -473,7 +385,7 @@ class AppUpdaterController {
 
       autoUpdater.setFeedURL({
         provider: 'generic',
-        url: matchedProbe.candidate.url,
+        url: GITHUB_LATEST_DOWNLOAD_BASE,
       });
       await autoUpdater.checkForUpdates();
       return this.state;
@@ -520,49 +432,17 @@ class AppUpdaterController {
       errorMessage: undefined,
     });
 
-    const candidates =
-      this.activeCandidates.length > 0 ? this.activeCandidates : getOrderedCandidates(this.preferences.sourceMode);
-    let lastError: unknown = null;
-
-    for (let index = this.currentFeedIndex; index < candidates.length; index++) {
-      const candidate = candidates[index];
-      try {
-        if (index > this.currentFeedIndex) {
-          logger.warn(`Retrying update download with fallback source: ${candidate.id}`);
-          const probe = await probeFeedCandidate(candidate);
-          if (probe === null) {
-            continue;
-          }
-          this.setState({
-            activeSourceId: candidate.id,
-            downloadPercent: 0,
-            transferredBytes: 0,
-            bytesPerSecond: undefined,
-          });
-          autoUpdater.setFeedURL({
-            provider: 'generic',
-            url: candidate.url,
-          });
-          await autoUpdater.checkForUpdates();
-        }
-
-        await autoUpdater.downloadUpdate();
-        return;
-      } catch (error) {
-        lastError = error;
-        logger.error(`Update download failed on source ${candidate.id}`);
-        logger.error(error);
-      }
+    try {
+      await autoUpdater.downloadUpdate();
+    } catch (error) {
+      logger.error('Update download failed');
+      logger.error(error);
+      this.isDownloading = false;
+      this.setState({
+        status: AppUpdateStatus.Error,
+        errorMessage: error instanceof Error ? error.message : 'Failed to download update from GitHub Releases.',
+      });
     }
-
-    this.isDownloading = false;
-    this.setState({
-      status: AppUpdateStatus.Error,
-      errorMessage:
-        lastError instanceof Error
-          ? lastError.message
-          : 'Failed to download update across all available update sources.',
-    });
   }
 
   public installUpdate() {

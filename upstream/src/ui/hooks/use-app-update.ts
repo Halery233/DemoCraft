@@ -1,12 +1,11 @@
 import { useSyncExternalStore } from 'react';
-import { AppUpdateStatus, UpdateSourceMode, type AppUpdateState } from 'csdm/common/types/app-update';
+import { AppUpdateStatus, type AppUpdateState } from 'csdm/common/types/app-update';
 
 const OPEN_ABOUT_EVENT = 'democraft:open-about';
 
 const INITIAL_STATE: AppUpdateState = {
   status: AppUpdateStatus.Idle,
   currentVersion: APP_VERSION,
-  sourceMode: UpdateSourceMode.Auto,
   checkOnStartup: true,
   isPackaged: true,
 };

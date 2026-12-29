@@ -1,7 +1,6 @@
 import React from 'react';
-import clsx from 'clsx';
 import { Trans } from '@lingui/react/macro';
-import { AppUpdateStatus, UpdateSourceId, UpdateSourceMode } from 'csdm/common/types/app-update';
+import { AppUpdateStatus } from 'csdm/common/types/app-update';
 import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
 import { Switch } from 'csdm/ui/components/inputs/switch';
 import { useAppUpdate } from 'csdm/ui/hooks/use-app-update';
@@ -30,19 +29,6 @@ function formatSpeed(bytesPerSecond?: number): string {
 }
 /* oxlint-enable lingui/no-unlocalized-strings */
 
-function SourceName({ sourceId }: { sourceId: UpdateSourceId }) {
-  switch (sourceId) {
-    case UpdateSourceId.Direct:
-      return <Trans>GitHub Direct</Trans>;
-    case UpdateSourceId.MirrorGhProxy:
-      return <Trans>CN Acceleration Mirror 1 (gh-proxy)</Trans>;
-    case UpdateSourceId.MirrorGhFast:
-      return <Trans>CN Acceleration Mirror 2 (ghfast)</Trans>;
-    case UpdateSourceId.MirrorGhProxyNet:
-      return <Trans>CN Acceleration Mirror 3 (ghproxy.net)</Trans>;
-  }
-}
-
 export function AppUpdateSection() {
   const { state } = useAppUpdate();
   const isChecking = state.status === AppUpdateStatus.Checking;
@@ -68,10 +54,6 @@ export function AppUpdateSection() {
 
   const onToggleStartupCheck = (checked: boolean) => {
     void window.csdm.updateAppUpdaterPreferences({ checkOnStartup: checked });
-  };
-
-  const onSelectSourceMode = (sourceMode: UpdateSourceMode) => {
-    void window.csdm.updateAppUpdaterPreferences({ sourceMode });
   };
 
   return (
@@ -114,7 +96,7 @@ export function AppUpdateSection() {
             )}
           </div>
           <p className="text-caption text-gray-600">
-            <Trans>Supports differential updates from GitHub Releases with automatic China mirror fallback.</Trans>
+            <Trans>Downloads differential updates directly from GitHub Releases.</Trans>
           </p>
         </div>
 
@@ -157,11 +139,6 @@ export function AppUpdateSection() {
               {percent}% · {formatBytes(state.transferredBytes)} / {formatBytes(state.totalBytes)}
               {state.bytesPerSecond ? ` · ${formatSpeed(state.bytesPerSecond)}` : ''}
             </span>
-            {state.activeSourceId && (
-              <span className="text-gray-600">
-                <SourceName sourceId={state.activeSourceId} />
-              </span>
-            )}
           </div>
         </div>
       )}
@@ -204,53 +181,11 @@ export function AppUpdateSection() {
           <Switch isChecked={state.checkOnStartup} onChange={onToggleStartupCheck} />
         </div>
 
-        <div className="flex flex-wrap items-center justify-between gap-12">
-          <div className="flex flex-col gap-2">
-            <span className="text-body-strong text-gray-900">
-              <Trans>Update download route</Trans>
-            </span>
-            <span className="text-caption text-gray-600">
-              <Trans>Automatically switches to China acceleration mirrors if GitHub is unreachable.</Trans>
-            </span>
-          </div>
-          <div className="flex items-center gap-4 rounded-8 border border-gray-300 bg-gray-100 p-4">
-            {(
-              [
-                { mode: UpdateSourceMode.Auto, label: <Trans>Auto (with CN fallback)</Trans> },
-                { mode: UpdateSourceMode.Mirror, label: <Trans>CN mirror first</Trans> },
-                { mode: UpdateSourceMode.Direct, label: <Trans>GitHub direct</Trans> },
-              ] as const
-            ).map((option) => {
-              const isSelected = state.sourceMode === option.mode;
-              return (
-                <button
-                  key={option.mode}
-                  type="button"
-                  onClick={() => onSelectSourceMode(option.mode)}
-                  className={clsx(
-                    'cursor-pointer rounded-4 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600',
-                    isSelected ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200 hover:text-gray-900',
-                  )}
-                >
-                  {option.label}
-                </button>
-              );
-            })}
-          </div>
-        </div>
-
-        {(state.activeSourceId || state.lastCheckedAt) && (
+        {state.lastCheckedAt && (
           <div className="flex flex-wrap items-center gap-12 text-caption text-gray-600 tabular-nums">
-            {state.activeSourceId && (
-              <span>
-                <Trans>Active route:</Trans> <SourceName sourceId={state.activeSourceId} />
-              </span>
-            )}
-            {state.lastCheckedAt && (
-              <span>
-                <Trans>Last checked:</Trans> {new Date(state.lastCheckedAt).toLocaleString()}
-              </span>
-            )}
+            <span>
+              <Trans>Last checked:</Trans> {new Date(state.lastCheckedAt).toLocaleString()}
+            </span>
           </div>
         )}
       </div>
