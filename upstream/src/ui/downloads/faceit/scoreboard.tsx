@@ -42,13 +42,14 @@ export function Scoreboard({ teamName, teamScore, players, scoreOppositeTeam, fa
     rowSelection: 'single',
     onContextMenu,
     sortedColumn: { id: 'kill-count', direction: 'desc' },
-    fixedColumnsWidth: true,
   });
 
   return (
-    <div className="m-auto flex flex-col">
+    <div className="flex w-full flex-col gap-8">
       <TeamScore teamName={teamName} teamScore={teamScore} scoreOppositeTeam={scoreOppositeTeam} />
-      <Table<FaceitPlayer> table={table} />
+      <div className="overflow-x-auto">
+        <Table<FaceitPlayer> table={table} />
+      </div>
     </div>
   );
 }

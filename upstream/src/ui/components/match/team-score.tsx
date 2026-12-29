@@ -10,9 +10,11 @@ type Props = {
 
 export function TeamScore({ teamName, teamScore, scoreOppositeTeam }: Props) {
   return (
-    <div className="flex items-center">
-      <p className={clsx('text-title', getTeamScoreClassName(teamScore, scoreOppositeTeam))}>{teamScore}</p>
-      <p className="ml-4 text-body-strong">{teamName}</p>
+    <div className="flex items-baseline gap-10">
+      <p className={clsx('text-title tabular-nums', getTeamScoreClassName(teamScore, scoreOppositeTeam))}>
+        {teamScore}
+      </p>
+      <p className="text-body-strong text-gray-900">{teamName}</p>
     </div>
   );
 }

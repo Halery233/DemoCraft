@@ -9,6 +9,7 @@ import type {
 import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
 import { Checkbox } from 'csdm/ui/components/inputs/checkbox';
 import { DurationLabel, PresetLabel } from './studio-shared';
+import { VisualEffectsSection } from './studio-visual-effects';
 
 const PRESET_DEFAULTS: Record<StudioRequest['preset'], StudioVisualOverrides> = {
   clean: {
@@ -252,70 +253,24 @@ export function RecordingParamsModal({ job, startAction, busy, onClose, onSaveOn
                 </button>
               ))}
             </div>
-            <div className="grid grid-cols-1 gap-12 sm:grid-cols-3">
-              <label className="flex flex-col gap-4">
-                <span className="text-caption text-gray-600">
-                  <Trans>Skybox</Trans>
-                </span>
-                <select
-                  value={skybox}
-                  onChange={(e) => setSkybox(e.target.value as NonNullable<StudioVisualOverrides['skybox']>)}
-                  className="rounded-8 bg-gray-75 px-10 py-8 text-caption text-gray-900 outline-hidden"
-                >
-                  <option value="default">
-                    <Trans>Default</Trans>
-                  </option>
-                  <option value="cartoon1">
-                    <Trans>Aurora skybox</Trans>
-                  </option>
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-4">
-                <span className="text-caption text-gray-600">
-                  <Trans>Map material</Trans>
-                </span>
-                <select
-                  value={material}
-                  onChange={(e) => setMaterial(e.target.value as NonNullable<StudioVisualOverrides['material']>)}
-                  className="rounded-8 bg-gray-75 px-10 py-8 text-caption text-gray-900 outline-hidden"
-                >
-                  <option value="default">
-                    <Trans>Default</Trans>
-                  </option>
-                  <option value="waxed_reflection">
-                    <Trans>Reflections</Trans>
-                  </option>
-                  <option value="snow_ground">
-                    <Trans>Snow ground</Trans>
-                  </option>
-                </select>
-              </label>
-
-              <label className="flex flex-col gap-4">
-                <span className="text-caption text-gray-600">
-                  <Trans>Weather effect</Trans>
-                </span>
-                <select
-                  value={weather}
-                  onChange={(e) => setWeather(e.target.value as NonNullable<StudioVisualOverrides['weather']>)}
-                  className="rounded-8 bg-gray-75 px-10 py-8 text-caption text-gray-900 outline-hidden"
-                >
-                  <option value="default">
-                    <Trans>Default</Trans>
-                  </option>
-                  <option value="rain">
-                    <Trans>Rain</Trans>
-                  </option>
-                  <option value="snow">
-                    <Trans>Snow</Trans>
-                  </option>
-                  <option value="night_storm">
-                    <Trans>Night storm</Trans>
-                  </option>
-                </select>
-              </label>
-            </div>
+            <VisualEffectsSection
+              skybox={skybox}
+              material={material}
+              weather={weather}
+              disabled={busy}
+              compact={true}
+              onPatch={(partial) => {
+                if (partial.skybox !== undefined) {
+                  setSkybox(partial.skybox);
+                }
+                if (partial.material !== undefined) {
+                  setMaterial(partial.material);
+                }
+                if (partial.weather !== undefined) {
+                  setWeather(partial.weather);
+                }
+              }}
+            />
           </section>
 
           <section className="flex flex-col gap-12 rounded-12 bg-gray-100/80 p-16">

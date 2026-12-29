@@ -808,6 +808,7 @@ msgstr "您需要安装 <0>Rosetta</0>。"
 #: src/ui/match/grenades/finder/grenades-finder-loader.tsx
 #: src/ui/match/match-loader.tsx
 #: src/ui/match/rounds/round/round-tags.tsx
+#: src/ui/match/rounds/use-edit-round-tags.tsx
 #: src/ui/match/video/update-demo-location.tsx
 #: src/ui/match/viewer-2d/no-positions-found.tsx
 #: src/ui/match/viewer-2d/playback-bar/audio-selector-button.tsx
@@ -2580,12 +2581,16 @@ msgstr "跳跃击杀"
 
 #: src/ui/components/tags/tag.tsx
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/players/table/player-tags-cell.tsx
 msgid "To watch"
 msgstr "待观看"
 
 #: src/ui/components/tags/tag.tsx
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/players/table/player-tags-cell.tsx
 msgid "Watched"
 msgstr "已观看"
@@ -2866,6 +2871,13 @@ msgid "No folders found."
 msgstr "未找到文件夹。"
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/rounds-history.tsx
+#: src/ui/settings/settings-tabs.tsx
+msgid "Tags"
+msgstr "标签"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "Watch"
 msgstr "观看"
 
@@ -3050,10 +3062,17 @@ msgid "Unknown"
 msgstr "未知"
 
 #: src/ui/dialogs/tags-dialog.tsx
-#: src/ui/match/rounds/overview/rounds-history.tsx
-#: src/ui/settings/settings-tabs.tsx
-msgid "Tags"
-msgstr "标签"
+msgid "Create custom tag"
+msgstr "新建自定义标签"
+
+#: src/ui/dialogs/tags-dialog.tsx
+msgid "New tag name…"
+msgstr "输入新标签名称…"
+
+#: src/ui/dialogs/tags-dialog.tsx
+msgctxt "Button"
+msgid "Create & select"
+msgstr "新建并勾选"
 
 #: src/ui/dialogs/update-demo-location-dialog.tsx
 #: src/ui/match/video/update-demo-location.tsx
@@ -3203,6 +3222,18 @@ msgctxt "Button"
 msgid "Download all"
 msgstr "下载全部"
 
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Refreshing in background…"
+msgstr "正在后台刷新…"
+
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Refreshed ({refreshedCount} matches)"
+msgstr "已刷新（{refreshedCount} 场）"
+
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Showing cached matches. Click Refresh to fetch latest matches."
+msgstr "当前显示缓存，点击「刷新」后台更新"
+
 #: src/ui/downloads/downloads-folder-required.tsx
 msgid "A downloads folder is required."
 msgstr "需要下载文件夹"
@@ -3216,24 +3247,6 @@ msgstr "选择下载文件夹"
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "登录 FACEIT 网页"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Refreshing in background…"
-msgstr "正在后台刷新…"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Refreshed ({refreshedCount} matches)"
-msgstr "已刷新（{refreshedCount} 场）"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Showing cached matches. Click Refresh to fetch latest matches."
-msgstr "当前显示缓存，点击「刷新」后台更新"
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgctxt "Button"
@@ -3438,7 +3451,7 @@ msgstr "5EPlay ID"
 #: src/ui/teams/table/use-teams-columns.ts
 msgctxt "Table header kast"
 msgid "KAST"
-msgstr "回合贡献率"
+msgstr "KAST"
 
 #: src/ui/downloads/five-eplay/use-5eplay-scoreboard-columns.ts
 #: src/ui/match/overview/scoreboard/use-scoreboard-columns.ts
@@ -3497,7 +3510,7 @@ msgstr "首杀"
 #: src/ui/match/overview/scoreboard/use-scoreboard-columns.ts
 msgctxt "Table header first death count"
 msgid "FD"
-msgstr "FD"
+msgstr "首死"
 
 #: src/ui/downloads/five-eplay/use-5eplay-scoreboard-columns.ts
 #: src/ui/match/overview/scoreboard/use-scoreboard-columns.ts
@@ -5521,6 +5534,11 @@ msgstr "Eco的种类"
 #: src/ui/studio/studio-select.tsx
 msgid "Round {roundNumber}"
 msgstr "第 {roundNumber} 回合"
+
+#: src/ui/match/rounds/overview/round-entry.tsx
+#: src/ui/match/rounds/overview/rounds-history.tsx
+msgid "Edit tags for round {roundNumber}"
+msgstr "标记第 {roundNumber} 回合标签"
 
 #: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/match/rounds/round/round-top-bar.tsx
@@ -9864,6 +9882,7 @@ msgid "Color adjustments"
 msgstr "画面调节"
 
 #: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Reset"
 msgstr "一键还原"
 
@@ -9893,6 +9912,7 @@ msgstr "尾帧定格时长"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Off"
 msgstr "关闭"
 
@@ -10432,61 +10452,6 @@ msgid "Visual preset & environment"
 msgstr "画面预设与环境特效"
 
 #: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Skybox"
-msgstr "天空盒"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Default"
-msgstr "默认"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Aurora skybox"
-msgstr "极光天空盒"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Map material"
-msgstr "地面材质"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Reflections"
-msgstr "地面反光"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Snow ground"
-msgstr "雪地地面"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Weather effect"
-msgstr "天气特效"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Rain"
-msgstr "雨天效果"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Snow"
-msgstr "雪地效果"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Night storm"
-msgstr "黑夜雷暴"
-
-#: src/ui/studio/recording-params-modal.tsx
 msgid "HUD & overlays"
 msgstr "HUD 与画面叠加"
 
@@ -10814,6 +10779,7 @@ msgid "Blur strength"
 msgstr "动态模糊强度"
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Light"
 msgstr "轻度"
 
@@ -11136,8 +11102,31 @@ msgid "Clean"
 msgstr "纯净画面"
 
 #: src/ui/studio/studio-shared.tsx
+msgid "Aurora skybox"
+msgstr "极光天空盒"
+
+#: src/ui/studio/studio-shared.tsx
 msgid "Tactical review"
 msgstr "战术复盘"
+
+#: src/ui/studio/studio-shared.tsx
+msgid "Reflections"
+msgstr "地面反光"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Rain"
+msgstr "雨天效果"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Snow"
+msgstr "雪地效果"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Night storm"
+msgstr "黑夜雷暴"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "Imported"
@@ -11183,6 +11172,158 @@ msgstr "已完成"
 msgid "Failed"
 msgstr "失败"
 
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Default"
+msgstr "默认"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Green screen sky"
+msgstr "绿幕天空"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blue screen sky"
+msgstr "蓝幕天空"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Aurora sky 1"
+msgstr "极光天空 1"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Stylized sky {index}"
+msgstr "风格天空 {index}"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Light rain"
+msgstr "湿润小雨"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Downpour"
+msgstr "暴雨倾盆"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter snow"
+msgstr "冬日飘雪"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blizzard"
+msgstr "暴雪"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Thunderstorm"
+msgstr "狂风暴雨"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Sleet"
+msgstr "雨夹雪"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Thundersnow"
+msgstr "雷雪交加"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Visual effects"
+msgstr "画面特效"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Freely combine 13 skyboxes, lighting, terrain, reflections, rain, snow, and lightning."
+msgstr "自由组合 13 款天空盒、环境光照、地表材质、地面反光、降雨、降雪与闪电特效。"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Skybox"
+msgstr "天空盒"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Collapse"
+msgstr "收起"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "All 13 skyboxes"
+msgstr "全部 13 款天空盒"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Green screen"
+msgstr "绿幕"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blue screen"
+msgstr "蓝幕"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Map default"
+msgstr "地图原版"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Quick atmosphere"
+msgstr "快捷氛围"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ambient lighting"
+msgstr "环境光照"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Daylight"
+msgstr "默认白天"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Overcast"
+msgstr "阴雨天"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter"
+msgstr "冬日雪天"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ground surface"
+msgstr "地表材质"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Wet rain"
+msgstr "雨水湿润"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Snow cover"
+msgstr "积雪覆盖"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ground reflection"
+msgstr "地面反光"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Waxed"
+msgstr "打蜡反光"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Strong reflection"
+msgstr "强反光"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Heavy"
+msgstr "暴雨"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Lightning"
+msgstr "闪电特效"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Normal"
+msgstr "普通"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Intense"
+msgstr "密集"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Rain + snow active: weapon & gloves prioritize rain droplets."
+msgstr "雨雪同开时，武器与手套优先显示水珠效果。"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter/snow active: weapon & gloves automatically get frost effects."
+msgstr "雪天/降雪/积雪开启时，武器与手套自动启用结霜效果。"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Chroma key skybox uses MapFX chroma map pack for clean keying."
+msgstr "绿/蓝幕天空盒会使用 MapFX 抠像地图包，方便后期抠像。"
+
 #: src/ui/studio/studio.tsx
 msgid "{roundClipCount} rounds"
 msgstr "共 {roundClipCount} 个回合"
@@ -11226,14 +11367,6 @@ msgstr "录制画面与功能设置"
 #: src/ui/studio/studio.tsx
 msgid "Unsaved"
 msgstr "有未保存修改"
-
-#: src/ui/studio/studio.tsx
-msgid "Visual effects"
-msgstr "画面特效"
-
-#: src/ui/studio/studio.tsx
-msgid "Independently combine skybox, ground material, and weather effects."
-msgstr "自由独立组合天空盒、地面材质与天气特效，无需绑定预设。"
 
 #: src/ui/studio/studio.tsx
 msgid "In-game HUD mode"
@@ -11342,6 +11475,30 @@ msgstr "小地图下方"
 #: src/ui/studio/studio.tsx
 msgid "Right of weapon"
 msgstr "武器栏右侧"
+
+#: src/ui/studio/studio.tsx
+msgid "Crosshair preset"
+msgstr "准星预设"
+
+#: src/ui/studio/studio.tsx
+msgid "White"
+msgstr "白色"
+
+#: src/ui/studio/studio.tsx
+msgid "Green"
+msgstr "绿色"
+
+#: src/ui/studio/studio.tsx
+msgid "Cyan"
+msgstr "青色"
+
+#: src/ui/studio/studio.tsx
+msgid "Yellow"
+msgstr "黄色"
+
+#: src/ui/studio/studio.tsx
+msgid "Hidden"
+msgstr "隐藏"
 
 #: src/ui/studio/studio.tsx
 msgid "Custom"

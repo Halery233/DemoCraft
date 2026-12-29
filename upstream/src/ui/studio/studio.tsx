@@ -21,6 +21,7 @@ import { RoutePath } from 'csdm/ui/routes-paths';
 import { useSettingsOverlay } from 'csdm/ui/settings/use-settings-overlay';
 import { SettingsCategory } from 'csdm/ui/settings/settings-category';
 import { DurationLabel, isStudioPhaseActive, isStudioPhaseRetryable, JobStatusBadge } from './studio-shared';
+import { VisualEffectsSection } from './studio-visual-effects';
 
 type ParamsDraft = {
   overrides: StudioVisualOverrides;
@@ -35,6 +36,7 @@ function buildInitialDraft(job: LibraryJob): ParamsDraft {
       skybox: saved.skybox ?? 'default',
       material: saved.material ?? 'default',
       weather: saved.weather ?? 'default',
+      crosshair: saved.crosshair ?? 'default',
       hud: saved.hud ?? 'clean',
       keys: saved.keys ?? false,
       keys_position: saved.keys_position ?? 'bottom_center',
@@ -347,6 +349,7 @@ function RecordingConfigPanel({
     Number(Boolean(overrides.viewmodel_fov_68)) +
     Number(Boolean(overrides.third_person)) +
     Number((overrides.voice ?? 'mute') !== 'mute') +
+    Number((overrides.crosshair ?? 'default') !== 'default') +
     Number((overrides.fov ?? 0) > 0) +
     Number(hud !== 'pov' && (overrides.flash ?? 1) < 1);
 
@@ -383,52 +386,13 @@ function RecordingConfigPanel({
       </div>
 
       <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-y-auto pr-4">
-        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
-          <div className="flex flex-col gap-2">
-            <h3 className="text-body-strong text-gray-900">
-              <Trans>Visual effects</Trans>
-            </h3>
-            <p className="text-caption text-gray-600">
-              <Trans>Independently combine skybox, ground material, and weather effects.</Trans>
-            </p>
-          </div>
-
-          <PillRow
-            label={<Trans>Skybox</Trans>}
-            value={overrides.skybox ?? 'default'}
-            disabled={disabled}
-            onChange={(value) => patch({ skybox: value })}
-            options={[
-              { value: 'default', label: <Trans>Default</Trans> },
-              { value: 'cartoon1', label: <Trans>Aurora skybox</Trans> },
-            ]}
-          />
-
-          <PillRow
-            label={<Trans>Map material</Trans>}
-            value={overrides.material ?? 'default'}
-            disabled={disabled}
-            onChange={(value) => patch({ material: value })}
-            options={[
-              { value: 'default', label: <Trans>Default</Trans> },
-              { value: 'waxed_reflection', label: <Trans>Reflections</Trans> },
-              { value: 'snow_ground', label: <Trans>Snow ground</Trans> },
-            ]}
-          />
-
-          <PillRow
-            label={<Trans>Weather effect</Trans>}
-            value={overrides.weather ?? 'default'}
-            disabled={disabled}
-            onChange={(value) => patch({ weather: value })}
-            options={[
-              { value: 'default', label: <Trans>Default</Trans> },
-              { value: 'rain', label: <Trans>Rain</Trans> },
-              { value: 'snow', label: <Trans>Snow</Trans> },
-              { value: 'night_storm', label: <Trans>Night storm</Trans> },
-            ]}
-          />
-        </section>
+        <VisualEffectsSection
+          skybox={overrides.skybox ?? 'default'}
+          material={overrides.material ?? 'default'}
+          weather={overrides.weather ?? 'default'}
+          disabled={disabled}
+          onPatch={patch}
+        />
 
         <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
           <h3 className="text-body-strong text-gray-900">
@@ -769,6 +733,21 @@ function RecordingConfigPanel({
                   { value: 'team', label: <Trans>Team only</Trans> },
                   { value: 'enemy', label: <Trans>Enemy only</Trans> },
                   { value: 'all', label: <Trans>All players</Trans> },
+                ]}
+              />
+
+              <PillRow
+                label={<Trans>Crosshair preset</Trans>}
+                value={overrides.crosshair ?? 'default'}
+                disabled={disabled}
+                onChange={(value) => patch({ crosshair: value })}
+                options={[
+                  { value: 'default', label: <Trans>Game default</Trans> },
+                  { value: 'white', label: <Trans>White</Trans> },
+                  { value: 'green', label: <Trans>Green</Trans> },
+                  { value: 'cyan', label: <Trans>Cyan</Trans> },
+                  { value: 'yellow', label: <Trans>Yellow</Trans> },
+                  { value: 'none', label: <Trans>Hidden</Trans> },
                 ]}
               />
 

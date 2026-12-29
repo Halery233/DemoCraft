@@ -1,6 +1,5 @@
 import React from 'react';
 import { Trans } from '@lingui/react/macro';
-import { ActionBar as CommonActionBar } from 'csdm/ui/components/action-bar';
 import { Status } from 'csdm/common/types/status';
 import type { SelectOption } from 'csdm/ui/components/inputs/select';
 import { RefreshButton } from 'csdm/ui/components/buttons/refresh-button';
@@ -13,6 +12,7 @@ import { useFaceitStatus } from './use-faceit-status';
 import { useFaceitState } from './use-faceit-state';
 import { Button } from 'csdm/ui/components/buttons/button';
 import { useDownloadFolderPath } from 'csdm/ui/settings/downloads/use-download-folder-path';
+import { DownloadPlatformToolbar } from '../download-platform-toolbar';
 
 function AccountSelect() {
   const status = useFaceitStatus();
@@ -51,31 +51,19 @@ export function ActionBar() {
   const downloadFolderPath = useDownloadFolderPath();
 
   return (
-    <CommonActionBar
-      start={
+    <DownloadPlatformToolbar
+      left={
         <>
-          <RefreshMatchesButton />
+          <AccountSelect />
           <Button onClick={() => void window.csdm.openFaceitBrowser({ downloadFolderPath })}>
             <Trans>Sign in to FACEIT</Trans>
           </Button>
-          <AccountSelect />
         </>
       }
-      end={
-        isRefreshing ? (
-          <span className="rounded-6 bg-blue-600/12 px-10 py-4 text-caption text-blue-600">
-            <Trans>Refreshing in background…</Trans>
-          </span>
-        ) : refreshedCount !== undefined ? (
-          <span className="rounded-6 bg-green-400/15 px-10 py-4 text-caption text-green-700 tabular-nums">
-            <Trans>Refreshed ({refreshedCount} matches)</Trans>
-          </span>
-        ) : isFromCache ? (
-          <span className="rounded-6 bg-gray-100 px-10 py-4 text-caption text-gray-600">
-            <Trans>Showing cached matches. Click Refresh to fetch latest matches.</Trans>
-          </span>
-        ) : undefined
-      }
+      right={<RefreshMatchesButton />}
+      isRefreshing={isRefreshing}
+      isFromCache={isFromCache}
+      refreshedCount={refreshedCount}
     />
   );
 }

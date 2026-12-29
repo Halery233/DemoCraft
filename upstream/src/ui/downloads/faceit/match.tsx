@@ -33,13 +33,13 @@ export function Match({ match }: Props) {
   }, [client, match.id, match.players]);
 
   return (
-    <div className="flex flex-1 flex-col gap-12">
+    <div className="flex flex-col gap-12">
       {match.teams.map((team, index) => {
         const oppositeTeam = index === 0 && match.teams.length > 1 ? match.teams[1] : match.teams[0];
         const players = match.players.filter((player) => player.teamName === team.name);
 
         return (
-          <section key={team.name} className="min-w-0 overflow-x-auto rounded-12 bg-gray-75 p-16">
+          <section key={team.name} className="min-w-0 rounded-12 border border-gray-300/70 bg-gray-75 p-16">
             <Scoreboard
               teamName={team.name}
               teamScore={team.score}

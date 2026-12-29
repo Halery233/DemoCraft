@@ -15,6 +15,7 @@ const FIXED_COLUMN_WIDTHS: Record<string, number> = {
   status: 40,
   avatar: 40,
   rank: 68,
+  'faceit-rank': 92,
   game: 56,
   source: 76,
 };
@@ -26,7 +27,7 @@ function isFixedColumn<DataType extends Data>(
     return true;
   }
   const fixedWidth = FIXED_COLUMN_WIDTHS[column.id];
-  return fixedWidth !== undefined && column.width <= Math.max(fixedWidth, 90);
+  return fixedWidth !== undefined && column.width <= Math.max(fixedWidth, 96);
 }
 
 export function Table<DataType extends Data>({ table }: Props<DataType>) {

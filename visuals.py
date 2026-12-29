@@ -4,12 +4,23 @@ from pathlib import Path
 from typing import Literal
 from pydantic import BaseModel,ConfigDict,Field,field_validator
 import studio
-from app.skybox_vpk import compose_recording_skybox_vpk,read_inline_vpk
+from app.skybox_vpk import CHROMA_SKYBOX_IDS,SKYBOX_IDS,compose_recording_skybox_vpk,read_inline_vpk
 from app.map_material_vpk import compose_recording_map_material_vpk
-from app.weather_effects import visual_layer_console_commands
+from app.mapfx_scene import compose_scene,parse_scene
+from app.weather_effects import normalize_weather_effect_id,visual_layer_console_commands
 
 ROOT=Path(__file__).resolve().parent
 POV=ROOT/'insight/pov'
+_LEGACY_TO_SCENE={
+    'rain':'fx2.rain.wet.100',
+    'snow':'fx2.snow.snow.010',
+    'night_storm':'fx2.night_storm.wet.101',
+    'downpour':'fx2.rain.wet.200',
+    'thunderstorm':'fx2.night_storm.wet.202',
+    'sleet':'fx2.rain.wet.110',
+    'blizzard':'fx2.snow.snow.020',
+    'thundersnow':'fx2.night_storm.wet.222',
+}
 PRESETS={
     'clean':{},
     'aurora':dict(skybox='cartoon1',flash=0.35),
@@ -23,9 +34,10 @@ PRESETS={
 
 class Visual(BaseModel):
     model_config=ConfigDict(extra='forbid',strict=True,allow_inf_nan=False)
-    skybox:Literal['default','cartoon1']='default'
-    material:Literal['default','waxed_reflection','snow_ground']='default'
-    weather:Literal['default','rain','snow','night_storm']='default'
+    skybox:str='default'
+    material:Literal['default','waxed_reflection','waxed_reflection_strong','snow_ground']='default'
+    weather:str='default'
+    crosshair:Literal['default','white','green','cyan','yellow','none']='default'
     hud:Literal['clean','spectator','pov']='clean'
     keys:bool=False
     keys_position:Literal['bottom_center','minimap_below','weapon_right']='bottom_center'
@@ -52,6 +64,19 @@ class Visual(BaseModel):
     victim_post:float=Field(default=1.5,ge=0.5,le=5)
     victim_interleave:bool=False
 
+    @field_validator('skybox')
+    @classmethod
+    def _validate_skybox(cls,value:str)->str:
+        normalized=str(value or 'default').strip().lower()
+        if normalized not in SKYBOX_IDS:
+            raise ValueError(f'Unsupported skybox: {value}')
+        return normalized
+
+    @field_validator('weather')
+    @classmethod
+    def _validate_weather(cls,value:str)->str:
+        return normalize_weather_effect_id(value)
+
     @field_validator('resolution')
     @classmethod
     def _validate_resolution(cls,value:str)->str:
@@ -76,6 +101,9 @@ class Visual(BaseModel):
             hide_clan_tags=self.hide_clan_tags,tv_nochat=self.tv_nochat,
             persistent_killfeed=self.persistent_killfeed,viewmodel_fov_68=self.viewmodel_fov_68,
             third_person_camera=self.third_person)
+        if self.crosshair!='default':
+            warm['anyhud']=dict(version=2,coordinateSpace='travel',enabled=True,
+                defaultVisible=True,crosshairPreset=self.crosshair,components={})
         if self.fov>0:
             warm.update(apply_fov=True,fov_cs_debug=self.fov)
         if self.resolution!='native':
@@ -115,7 +143,8 @@ class Visual(BaseModel):
     def check(self,maps):
         errors=[]
         assets=None
-        if self.material!='default' or self.weather!='default':
+        needs_mapfx=(self.material!='default' or self.weather!='default' or self.skybox in CHROMA_SKYBOX_IDS)
+        if needs_mapfx:
             from app.mapfx_assets import resource_root,MapFxError
             try:
                 path=Path(os.environ['APPDATA'])/'CS2 Insight Agent/data/cs2-insight.config.json'
@@ -132,22 +161,33 @@ class Visual(BaseModel):
         entries={}
         for m in sorted(set(maps)):
             data=base
-            if assets and self.weather!='default':
-                weather=assets/'weather_effects'
-                if self.weather=='rain':
-                    from app.weather_particle_vpk import compose_rain_particle_override_vpk
-                    data=compose_recording_map_material_vpk(assets_dir=assets/'map_materials',material_id='rain_puddles',map_name=m,base_vpk_bytes=data)
-                    data=compose_rain_particle_override_vpk(assets_dir=weather/'rain_particles',map_name=m,base_vpk_bytes=data).vpk_bytes
-                else:
-                    from app.snow_vpk import compose_snow_vpk
-                    from app.night_storm_vpk import compose_night_storm_vpk
-                    build=compose_snow_vpk if self.weather=='snow' else compose_night_storm_vpk
-                    data=build(assets_dir=weather/self.weather,map_name=m,base_vpk_bytes=data)
-            if self.material!='default' and assets:
-                data=compose_recording_map_material_vpk(assets_dir=assets/'map_materials',material_id=self.material,map_name=m,base_vpk_bytes=data)
-            if self.skybox!='default':
-                data=compose_recording_skybox_vpk(builtin_assets_dir=POV/'skyboxes',skybox_id=self.skybox,map_name=m,base_vpk_bytes=data)
-            entries[m]=len(read_inline_vpk(data)) if data else 0
+            try:
+                if assets and self.weather!='default':
+                    weather=assets/'weather_effects'
+                    scene=parse_scene(self.weather)
+                    if scene is not None:
+                        data=compose_scene(weather,scene,m,data)
+                    elif self.weather in _LEGACY_TO_SCENE and (weather/'scene_v2').is_dir():
+                        data=compose_scene(weather,parse_scene(_LEGACY_TO_SCENE[self.weather]),m,data)
+                    elif self.weather=='rain':
+                        from app.weather_particle_vpk import compose_rain_particle_override_vpk
+                        data=compose_recording_map_material_vpk(assets_dir=assets/'map_materials',material_id='rain_puddles',map_name=m,base_vpk_bytes=data)
+                        data=compose_rain_particle_override_vpk(assets_dir=weather/'rain_particles',map_name=m,base_vpk_bytes=data).vpk_bytes
+                    else:
+                        from app.snow_vpk import compose_snow_vpk
+                        from app.night_storm_vpk import compose_night_storm_vpk
+                        build=compose_snow_vpk if self.weather=='snow' else compose_night_storm_vpk
+                        data=build(assets_dir=weather/self.weather,map_name=m,base_vpk_bytes=data)
+                if self.material!='default' and assets:
+                    data=compose_recording_map_material_vpk(assets_dir=assets/'map_materials',material_id=self.material,map_name=m,base_vpk_bytes=data)
+                if self.skybox!='default':
+                    if self.skybox in CHROMA_SKYBOX_IDS and assets:
+                        if not ((assets/'chroma_main_maps').is_dir() and (assets/'chroma_skybox_children').is_dir()):
+                            raise ValueError('MapFX chroma assets missing')
+                    data=compose_recording_skybox_vpk(builtin_assets_dir=POV/'skyboxes',skybox_id=self.skybox,map_name=m,base_vpk_bytes=data)
+                entries[m]=len(read_inline_vpk(data)) if data else 0
+            except Exception as exc:
+                errors.append(f'{m}: {exc}')
         return dict(errors=errors,template_entries=entries,lighting=visual_layer_console_commands(
             map_material_id=self.material,weather_effect_id=self.weather))
 

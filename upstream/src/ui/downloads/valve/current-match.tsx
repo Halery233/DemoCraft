@@ -12,6 +12,7 @@ import { useGetDownloadedDemoPath } from 'csdm/ui/downloads/use-get-downloaded-d
 import { DownloadStatus } from 'csdm/common/types/download-status';
 import { useSelectedPlayer } from './use-selected-player';
 import { CopyDemoLinkButton } from 'csdm/ui/components/buttons/copy-demo-link-button';
+import { DownloadMatchShell } from '../download-match-shell';
 
 export function CurrentMatch() {
   const match = useSelectedMatch();
@@ -29,30 +30,28 @@ export function CurrentMatch() {
   };
 
   return (
-    <div className="flex flex-1 flex-col overflow-auto p-16">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-12">
-        <div className="flex flex-wrap items-center justify-between gap-8 rounded-12 bg-gray-75 px-16 py-10">
-          <div className="flex items-center gap-8">
-            <h2 className="text-subtitle text-gray-900">{match.mapName}</h2>
-            <span className="text-body-strong text-gray-600 tabular-nums">
-              {match.scoreTeamStartedCT} : {match.scoreTeamStartedT}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-8">
-            <MatchDownloadDemoButton />
-            <SeeDemoButton demoFileName={match.name} downloadStatus={match.downloadStatus} />
-            <RevealDemoInExplorerButton demoFileName={match.name} downloadStatus={match.downloadStatus} />
-            {match.demoUrl && <CopyDemoLinkButton link={match.demoUrl} />}
-            <CopyShareCodeButton shareCode={match.sharecode} />
-          </div>
-        </div>
-        <ValveMatchOverview
-          match={match}
-          demoPath={demoPath}
-          selectedPlayer={selectedPlayer}
-          onPlayerSelected={onPlayerSelected}
-        />
-      </div>
-    </div>
+    <DownloadMatchShell
+      mapName={match.mapName}
+      scoreLeft={match.scoreTeamStartedCT}
+      scoreRight={match.scoreTeamStartedT}
+      date={match.date}
+      durationSeconds={match.durationInSeconds}
+      actions={
+        <>
+          <MatchDownloadDemoButton />
+          <SeeDemoButton demoFileName={match.name} downloadStatus={match.downloadStatus} />
+          <RevealDemoInExplorerButton demoFileName={match.name} downloadStatus={match.downloadStatus} />
+          {match.demoUrl && <CopyDemoLinkButton link={match.demoUrl} />}
+          <CopyShareCodeButton shareCode={match.sharecode} />
+        </>
+      }
+    >
+      <ValveMatchOverview
+        match={match}
+        demoPath={demoPath}
+        selectedPlayer={selectedPlayer}
+        onPlayerSelected={onPlayerSelected}
+      />
+    </DownloadMatchShell>
   );
 }

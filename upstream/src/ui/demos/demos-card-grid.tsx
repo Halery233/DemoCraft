@@ -32,6 +32,10 @@ import { getTeamScoreClassName } from 'csdm/ui/styles/get-team-score-class-name'
 import { useTags } from 'csdm/ui/tags/use-tags';
 import { FaceitLogo } from 'csdm/ui/logos/faceit-logo';
 import { ValveLogo } from 'csdm/ui/logos/valve-logo';
+import { TagIcon } from 'csdm/ui/icons/tag-icon';
+import { ChecksumsTagsDialog } from 'csdm/ui/dialogs/checksums-tags-dialog';
+import { useContextMenu } from 'csdm/ui/components/context-menu/use-context-menu';
+import { DemoContextMenu } from './table/demo-context-menu';
 
 function PlatformLogo({ source, label }: { source: DemoSource; label: string }) {
   if (source === DemoSource.FaceIt) {
@@ -124,6 +128,7 @@ export function DemosCardGrid() {
   const processDemosToAnalyze = useProcessDemosToAnalyze();
   const { watchDemo, isKillCsRequired } = useCounterStrike();
   const { showDialog } = useDialog();
+  const { showContextMenu } = useContextMenu();
 
   const matchByChecksum = useMemo(() => {
     const map = new Map<string, (typeof matches)[number]>();
@@ -160,6 +165,7 @@ export function DemosCardGrid() {
   }
 
   const sortedDemos = rows.toSorted((a: Demo, b: Demo) => Date.parse(b.date) - Date.parse(a.date));
+  const siblingDemoPaths = sortedDemos.map((item) => item.filePath);
 
   const onWatchClick = async (event: React.MouseEvent, demo: Demo) => {
     event.stopPropagation();
@@ -197,6 +203,18 @@ export function DemosCardGrid() {
             <article
               key={demo.filePath}
               onClick={() => void (isAnalyzed ? navigateToMatch(demo.checksum) : navigateToDemo(demo.filePath))}
+              onContextMenu={(event) => {
+                event.preventDefault();
+                event.stopPropagation();
+                showContextMenu(
+                  event.nativeEvent,
+                  <DemoContextMenu
+                    demos={[{ ...demo, tagIds: cardTagIds }]}
+                    onCommentClick={() => void navigateToDemo(demo.filePath)}
+                    siblingDemoPaths={siblingDemoPaths}
+                  />,
+                );
+              }}
               className="group flex cursor-pointer flex-col overflow-hidden rounded-12 bg-gray-75 transition-colors duration-85 hover:bg-gray-100"
             >
               <div className="relative overflow-hidden bg-gray-200" style={{ height: 124 }}>
@@ -304,6 +322,17 @@ export function DemosCardGrid() {
                   )}
 
                   <div className="flex items-center gap-4">
+                    <button
+                      type="button"
+                      title={t`Tags`}
+                      onClick={(event) => {
+                        event.stopPropagation();
+                        showDialog(<ChecksumsTagsDialog checksums={[demo.checksum]} defaultTagIds={cardTagIds} />);
+                      }}
+                      className="flex size-28 cursor-pointer items-center justify-center rounded-8 bg-gray-100 text-gray-700 transition-colors duration-85 hover:bg-gray-200 hover:text-gray-900"
+                    >
+                      <TagIcon className="size-12" />
+                    </button>
                     {canWatch && (
                       <button
                         type="button"

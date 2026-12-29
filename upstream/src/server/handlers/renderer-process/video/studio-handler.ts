@@ -31,10 +31,30 @@ import { handleError } from '../../handle-error';
 
 const presets = ['clean', 'aurora', 'pov', 'tactical', 'reflection', 'rain', 'winter', 'storm'] as const;
 const modes = ['highlight', 'kill_compilation', 'death_compilation'] as const;
+export type StudioSkyboxId =
+  | 'default'
+  | 'cartoon'
+  | 'cartoon1'
+  | 'cartoon2'
+  | 'cartoon3'
+  | 'cartoon4'
+  | 'cartoon5'
+  | 'cartoon6'
+  | 'cartoon7'
+  | 'cartoon8'
+  | 'cartoon9'
+  | 'cartoon10'
+  | 'chroma_green'
+  | 'chroma_blue';
+
+export type StudioMapMaterialId = 'default' | 'waxed_reflection' | 'waxed_reflection_strong' | 'snow_ground';
+export type StudioCrosshairPreset = 'default' | 'white' | 'green' | 'cyan' | 'yellow' | 'none';
+
 export type StudioVisualOverrides = {
-  skybox?: 'default' | 'cartoon1';
-  material?: 'default' | 'waxed_reflection' | 'snow_ground';
-  weather?: 'default' | 'rain' | 'snow' | 'night_storm';
+  skybox?: StudioSkyboxId;
+  material?: StudioMapMaterialId;
+  weather?: string;
+  crosshair?: StudioCrosshairPreset;
   hud?: 'clean' | 'spectator' | 'pov';
   resolution?: string;
   voice?: 'all' | 'team' | 'enemy' | 'mute';

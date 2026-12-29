@@ -1,5 +1,5 @@
 import React, { type ReactNode } from 'react';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import { PlayDemoAtTickButton } from '../play-demo-at-tick-button';
 import { Avatar as AvatarImage } from 'csdm/ui/components/avatar';
 import { useCurrentMatch } from '../../use-current-match';
@@ -9,6 +9,7 @@ import type { MatchPlayer } from 'csdm/common/types/match-player';
 import { KillFeedEntry } from 'csdm/ui/components/kill-feed-entry';
 import { TeamText } from 'csdm/ui/components/team-text';
 import { RoundEndReasonIcon } from 'csdm/ui/icons/round-end-reason-icon';
+import { TagIcon } from 'csdm/ui/icons/tag-icon';
 import { getTeamColor } from 'csdm/ui/styles/get-team-color';
 import { CollapsePanel } from 'csdm/ui/components/collapse-panel/collapse-panel';
 import type { Match } from 'csdm/common/types/match';
@@ -16,6 +17,10 @@ import { useTranslateEconomyType } from '../../economy/team-economy-breakdown/us
 import { useFormatMoney } from 'csdm/ui/hooks/use-format-money';
 import { RoundCommentInput } from 'csdm/ui/match/rounds/round/round-comment-input';
 import { RoundCommentIcon } from '../round/round-comment-icon';
+import { useTags } from 'csdm/ui/tags/use-tags';
+import { Tooltip } from 'csdm/ui/components/tooltip';
+import { TagsTooltip } from 'csdm/ui/components/tags/tag';
+import { useEditRoundTags } from '../use-edit-round-tags';
 
 type AvatarsProps = {
   players: MatchPlayer[];
@@ -144,20 +149,58 @@ type PanelHeaderProps = {
 };
 
 function PanelHeader({ round, playersTeamA, playersTeamB, kills, match }: PanelHeaderProps) {
+  const { t } = useLingui();
+  const allTags = useTags();
+  const openEditTags = useEditRoundTags(match.checksum);
   const roundNumber = round.number;
   const bombExploded = match.bombsExploded.find((bomb) => bomb.roundNumber === roundNumber);
   const bombDefused = match.bombsDefused.find((bomb) => bomb.roundNumber === roundNumber);
   const bombEventSite = bombExploded?.site || bombDefused?.site;
+  const roundTags = allTags.filter((tag) => round.tagIds.includes(tag.id));
+  const visibleTags = roundTags.slice(0, 2);
+  const hiddenTagIds = roundTags.slice(2).map((tag) => tag.id);
+
+  const onEditTagsClick = (event: React.MouseEvent) => {
+    event.stopPropagation();
+    openEditTags(round);
+  };
 
   return (
-    <>
-      <div className="flex items-center gap-x-4">
-        <p className="text-body-strong whitespace-nowrap tabular-nums">
+    <div className="grid w-full grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-x-12">
+      <div className="flex min-w-0 items-center gap-8 overflow-hidden">
+        <p className="shrink-0 text-body-strong whitespace-nowrap tabular-nums">
           <Trans>Round {roundNumber}</Trans>
         </p>
         {round.comment ? <RoundCommentIcon comment={round.comment} /> : null}
+        {visibleTags.length > 0 && (
+          <div className="flex min-w-0 items-center gap-4 overflow-hidden">
+            {visibleTags.map((tag) => {
+              const displayName =
+                tag.name === 'To watch' ? t`To watch` : tag.name === 'Watched' ? t`Watched` : tag.name;
+              return (
+                <button
+                  key={tag.id}
+                  type="button"
+                  onClick={onEditTagsClick}
+                  title={t`Edit tags for round ${roundNumber}`}
+                  className="inline-flex min-w-0 shrink cursor-pointer items-center gap-4 rounded-4 border border-gray-300/70 bg-gray-100 px-8 py-2 text-caption text-gray-800 transition-colors hover:bg-gray-200"
+                >
+                  <span className="size-8 shrink-0 rounded-full" style={{ backgroundColor: tag.color }} />
+                  <span className="max-w-[68px] truncate">{displayName}</span>
+                </button>
+              );
+            })}
+            {hiddenTagIds.length > 0 && (
+              <Tooltip content={<TagsTooltip tagIds={hiddenTagIds} />} renderInPortal={true}>
+                <span className="shrink-0 rounded-4 bg-gray-100 px-8 py-2 text-caption text-gray-700 tabular-nums">
+                  +{hiddenTagIds.length}
+                </span>
+              </Tooltip>
+            )}
+          </div>
+        )}
       </div>
-      <div className="flex flex-1 items-center justify-center gap-x-8">
+      <div className="flex items-center justify-center gap-x-8">
         <Avatars players={playersTeamA} kills={kills} />
         <TeamText teamNumber={round.teamASide} className="mx-4 text-subtitle tabular-nums">
           {round.teamAScore}
@@ -180,13 +223,25 @@ function PanelHeader({ round, playersTeamA, playersTeamB, kills, match }: PanelH
         </TeamText>
         <Avatars players={playersTeamB} kills={kills} />
       </div>
-      <PlayDemoAtTickButton
-        demoPath={match.demoFilePath}
-        game={match.game}
-        tick={round.startTick}
-        tooltip={<Trans context="Tooltip">Watch round</Trans>}
-      />
-    </>
+      <div className="flex items-center justify-end gap-8">
+        <Tooltip content={t`Edit tags for round ${roundNumber}`} renderInPortal={true}>
+          <button
+            type="button"
+            aria-label={t`Edit tags for round ${roundNumber}`}
+            onClick={onEditTagsClick}
+            className="flex size-28 cursor-pointer items-center justify-center rounded-8 bg-gray-100 text-gray-700 transition-colors duration-85 hover:bg-gray-200 hover:text-gray-900"
+          >
+            <TagIcon className="size-16" />
+          </button>
+        </Tooltip>
+        <PlayDemoAtTickButton
+          demoPath={match.demoFilePath}
+          game={match.game}
+          tick={round.startTick}
+          tooltip={<Trans context="Tooltip">Watch round</Trans>}
+        />
+      </div>
+    </div>
   );
 }
 

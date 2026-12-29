@@ -15,6 +15,7 @@ import { DownloadStatus } from 'csdm/common/types/download-status';
 import { useDispatch } from 'csdm/ui/store/use-dispatch';
 import { downloadDemoError, downloadsAdded } from 'csdm/ui/downloads/downloads-actions';
 import { Tooltip } from 'csdm/ui/components/tooltip';
+import { DownloadMatchShell } from '../download-match-shell';
 
 function SeeOnFaceitButton() {
   const match = useCurrentMatch();
@@ -98,25 +99,23 @@ export function CurrentMatch() {
   const match = useCurrentMatch();
 
   return (
-    <div className="flex flex-1 flex-col overflow-auto">
-      <div className="flex w-full flex-col gap-12 p-16">
-        <div className="flex flex-wrap items-center justify-between gap-8 rounded-12 bg-gray-75 px-16 py-10">
-          <div className="flex items-center gap-8">
-            <h2 className="text-subtitle text-gray-900">{match.mapName}</h2>
-            <span className="text-body-strong text-gray-600 tabular-nums">
-              {match.teams[0]?.score ?? 0} : {match.teams[1]?.score ?? 0}
-            </span>
-          </div>
-          <div className="flex flex-wrap items-center gap-8">
-            <DownloadButton />
-            <SeeDemoButton demoFileName={match.id} downloadStatus={match.downloadStatus} />
-            <RevealDemoInExplorerButton demoFileName={match.id} downloadStatus={match.downloadStatus} />
-            {match.demoUrl && <CopyDemoLinkButton link={match.demoUrl} />}
-            <SeeOnFaceitButton />
-          </div>
-        </div>
-        <Match match={match} />
-      </div>
-    </div>
+    <DownloadMatchShell
+      mapName={match.mapName}
+      scoreLeft={match.teams[0]?.score ?? 0}
+      scoreRight={match.teams[1]?.score ?? 0}
+      date={match.date}
+      durationSeconds={match.durationInSeconds}
+      actions={
+        <>
+          <DownloadButton />
+          <SeeDemoButton demoFileName={match.id} downloadStatus={match.downloadStatus} />
+          <RevealDemoInExplorerButton demoFileName={match.id} downloadStatus={match.downloadStatus} />
+          {match.demoUrl && <CopyDemoLinkButton link={match.demoUrl} />}
+          <SeeOnFaceitButton />
+        </>
+      }
+    >
+      <Match match={match} />
+    </DownloadMatchShell>
   );
 }

@@ -1,6 +1,6 @@
 import React, { type ReactNode } from 'react';
 import { Trans } from '@lingui/react/macro';
-import { Button } from 'csdm/ui/components/buttons/button';
+import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
 import { ErrorCode } from 'csdm/common/error-code';
 import { DownloadStatus } from 'csdm/common/types/download-status';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
@@ -91,7 +91,11 @@ export function DownloadDemoButton({ download, status }: Props) {
   }
 
   let button = (
-    <Button onClick={onClick} isDisabled={isDisabled}>
+    <Button
+      variant={isDisabled ? ButtonVariant.Default : ButtonVariant.Primary}
+      onClick={onClick}
+      isDisabled={isDisabled}
+    >
       <Trans context="Button">Download</Trans>
     </Button>
   );

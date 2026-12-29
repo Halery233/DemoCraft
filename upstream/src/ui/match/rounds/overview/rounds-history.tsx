@@ -5,8 +5,10 @@ import { RoundEndReasonIcon } from 'csdm/ui/icons/round-end-reason-icon';
 import { useCurrentMatch } from 'csdm/ui/match/use-current-match';
 import { TagIndicator } from 'csdm/ui/components/tags/tag-indicator';
 import { useTags } from 'csdm/ui/tags/use-tags';
+import { useEditRoundTags } from '../use-edit-round-tags';
 
-function Tags({ tagIds }: { tagIds: string[] }) {
+function Tags({ tagIds, roundNumber, onClick }: { tagIds: string[]; roundNumber: number; onClick: () => void }) {
+  const { t } = useLingui();
   const maxVisibleTagCount = 9;
   const allTags = useTags();
   const tags = allTags
@@ -16,11 +18,22 @@ function Tags({ tagIds }: { tagIds: string[] }) {
     .slice(0, maxVisibleTagCount);
 
   return (
-    <div className="flex flex-wrap gap-4 px-4">
-      {tags.map((tag) => {
-        return <TagIndicator key={tag.id} tag={tag} />;
-      })}
-    </div>
+    <button
+      type="button"
+      onClick={onClick}
+      title={t`Edit tags for round ${roundNumber}`}
+      className="group flex size-full cursor-pointer items-center justify-center bg-gray-50 transition-colors hover:bg-gray-100"
+    >
+      {tags.length > 0 ? (
+        <div className="flex flex-wrap justify-center gap-4 px-4">
+          {tags.map((tag) => {
+            return <TagIndicator key={tag.id} tag={tag} />;
+          })}
+        </div>
+      ) : (
+        <span className="text-caption text-gray-500 opacity-0 transition-opacity group-hover:opacity-100">+</span>
+      )}
+    </button>
   );
 }
 
@@ -43,8 +56,9 @@ function TitleCell({ title }: { title: string }) {
 }
 
 export function RoundsHistory() {
-  const { teamA, teamB, rounds } = useCurrentMatch();
+  const { checksum, teamA, teamB, rounds } = useCurrentMatch();
   const { t } = useLingui();
+  const openEditTags = useEditRoundTags(checksum);
 
   return (
     <div
@@ -63,9 +77,7 @@ export function RoundsHistory() {
             <Cell>{round.number}</Cell>
             <Cell>{round.winnerTeamName === teamA.name && <RoundEndReasonIcon round={round} />}</Cell>
             <Cell>{round.winnerTeamName === teamB.name && <RoundEndReasonIcon round={round} />}</Cell>
-            <Cell>
-              <Tags tagIds={round.tagIds} />
-            </Cell>
+            <Tags tagIds={round.tagIds} roundNumber={round.number} onClick={() => openEditTags(round)} />
           </React.Fragment>
         );
       })}

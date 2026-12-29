@@ -39,13 +39,14 @@ export function FiveEPlayScoreboard({ teamName, teamScore, players, scoreOpposit
     rowSelection: 'single',
     onContextMenu,
     sortedColumn: { id: 'kill-count', direction: 'desc' },
-    fixedColumnsWidth: true,
   });
 
   return (
-    <div className="m-auto flex flex-col">
+    <div className="flex w-full flex-col gap-8">
       <TeamScore teamName={teamName} teamScore={teamScore} scoreOppositeTeam={scoreOppositeTeam} />
-      <Table<FiveEPlayPlayer> table={table} />
+      <div className="overflow-x-auto">
+        <Table<FiveEPlayPlayer> table={table} />
+      </div>
     </div>
   );
 }

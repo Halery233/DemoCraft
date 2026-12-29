@@ -814,6 +814,7 @@ msgstr "You need to install <0>Rosetta</0>."
 #: src/ui/match/grenades/finder/grenades-finder-loader.tsx
 #: src/ui/match/match-loader.tsx
 #: src/ui/match/rounds/round/round-tags.tsx
+#: src/ui/match/rounds/use-edit-round-tags.tsx
 #: src/ui/match/video/update-demo-location.tsx
 #: src/ui/match/viewer-2d/no-positions-found.tsx
 #: src/ui/match/viewer-2d/playback-bar/audio-selector-button.tsx
@@ -2586,12 +2587,16 @@ msgstr "Jump kill"
 
 #: src/ui/components/tags/tag.tsx
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/players/table/player-tags-cell.tsx
 msgid "To watch"
 msgstr "To watch"
 
 #: src/ui/components/tags/tag.tsx
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/players/table/player-tags-cell.tsx
 msgid "Watched"
 msgstr "Watched"
@@ -2872,6 +2877,13 @@ msgid "No folders found."
 msgstr "No folders found."
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/dialogs/tags-dialog.tsx
+#: src/ui/match/rounds/overview/rounds-history.tsx
+#: src/ui/settings/settings-tabs.tsx
+msgid "Tags"
+msgstr "Tags"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "Watch"
 msgstr "Watch"
 
@@ -3056,10 +3068,17 @@ msgid "Unknown"
 msgstr "Unknown"
 
 #: src/ui/dialogs/tags-dialog.tsx
-#: src/ui/match/rounds/overview/rounds-history.tsx
-#: src/ui/settings/settings-tabs.tsx
-msgid "Tags"
-msgstr "Tags"
+msgid "Create custom tag"
+msgstr "Create custom tag"
+
+#: src/ui/dialogs/tags-dialog.tsx
+msgid "New tag name…"
+msgstr "New tag name…"
+
+#: src/ui/dialogs/tags-dialog.tsx
+msgctxt "Button"
+msgid "Create & select"
+msgstr "Create & select"
 
 #: src/ui/dialogs/update-demo-location-dialog.tsx
 #: src/ui/match/video/update-demo-location.tsx
@@ -3209,6 +3228,18 @@ msgctxt "Button"
 msgid "Download all"
 msgstr "Download all"
 
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Refreshing in background…"
+msgstr "Refreshing in background…"
+
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Refreshed ({refreshedCount} matches)"
+msgstr "Refreshed ({refreshedCount} matches)"
+
+#: src/ui/downloads/download-platform-toolbar.tsx
+msgid "Showing cached matches. Click Refresh to fetch latest matches."
+msgstr "Showing cached matches. Click Refresh to fetch latest matches."
+
 #: src/ui/downloads/downloads-folder-required.tsx
 msgid "A downloads folder is required."
 msgstr "A downloads folder is required."
@@ -3222,24 +3253,6 @@ msgstr "Select downloads folder"
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "Sign in to FACEIT"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Refreshing in background…"
-msgstr "Refreshing in background…"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Refreshed ({refreshedCount} matches)"
-msgstr "Refreshed ({refreshedCount} matches)"
-
-#: src/ui/downloads/faceit/action-bar.tsx
-#: src/ui/downloads/five-eplay/5eplay-action-bar.tsx
-#: src/ui/downloads/valve/action-bar.tsx
-msgid "Showing cached matches. Click Refresh to fetch latest matches."
-msgstr "Showing cached matches. Click Refresh to fetch latest matches."
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgctxt "Button"
@@ -5527,6 +5540,11 @@ msgstr "Economy type"
 #: src/ui/studio/studio-select.tsx
 msgid "Round {roundNumber}"
 msgstr "Round {roundNumber}"
+
+#: src/ui/match/rounds/overview/round-entry.tsx
+#: src/ui/match/rounds/overview/rounds-history.tsx
+msgid "Edit tags for round {roundNumber}"
+msgstr "Edit tags for round {roundNumber}"
 
 #: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/match/rounds/round/round-top-bar.tsx
@@ -9873,6 +9891,7 @@ msgid "Color adjustments"
 msgstr "Color adjustments"
 
 #: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Reset"
 msgstr "Reset"
 
@@ -9902,6 +9921,7 @@ msgstr "Freeze last frame"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Off"
 msgstr "Off"
 
@@ -10441,61 +10461,6 @@ msgid "Visual preset & environment"
 msgstr "Visual preset & environment"
 
 #: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Skybox"
-msgstr "Skybox"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Default"
-msgstr "Default"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Aurora skybox"
-msgstr "Aurora skybox"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Map material"
-msgstr "Map material"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Reflections"
-msgstr "Reflections"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Snow ground"
-msgstr "Snow ground"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio.tsx
-msgid "Weather effect"
-msgstr "Weather effect"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Rain"
-msgstr "Rain"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Snow"
-msgstr "Snow"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-shared.tsx
-#: src/ui/studio/studio.tsx
-msgid "Night storm"
-msgstr "Night storm"
-
-#: src/ui/studio/recording-params-modal.tsx
 msgid "HUD & overlays"
 msgstr "HUD & overlays"
 
@@ -10823,6 +10788,7 @@ msgid "Blur strength"
 msgstr "Blur strength"
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Light"
 msgstr "Light"
 
@@ -11145,8 +11111,31 @@ msgid "Clean"
 msgstr "Clean"
 
 #: src/ui/studio/studio-shared.tsx
+msgid "Aurora skybox"
+msgstr "Aurora skybox"
+
+#: src/ui/studio/studio-shared.tsx
 msgid "Tactical review"
 msgstr "Tactical review"
+
+#: src/ui/studio/studio-shared.tsx
+msgid "Reflections"
+msgstr "Reflections"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Rain"
+msgstr "Rain"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Snow"
+msgstr "Snow"
+
+#: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Night storm"
+msgstr "Night storm"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "Imported"
@@ -11192,6 +11181,158 @@ msgstr "Completed"
 msgid "Failed"
 msgstr "Failed"
 
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Default"
+msgstr "Default"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Green screen sky"
+msgstr "Green screen sky"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blue screen sky"
+msgstr "Blue screen sky"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Aurora sky 1"
+msgstr "Aurora sky 1"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Stylized sky {index}"
+msgstr "Stylized sky {index}"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Light rain"
+msgstr "Light rain"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Downpour"
+msgstr "Downpour"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter snow"
+msgstr "Winter snow"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blizzard"
+msgstr "Blizzard"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Thunderstorm"
+msgstr "Thunderstorm"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Sleet"
+msgstr "Sleet"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Thundersnow"
+msgstr "Thundersnow"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Visual effects"
+msgstr "Visual effects"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Freely combine 13 skyboxes, lighting, terrain, reflections, rain, snow, and lightning."
+msgstr "Freely combine 13 skyboxes, lighting, terrain, reflections, rain, snow, and lightning."
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Skybox"
+msgstr "Skybox"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Collapse"
+msgstr "Collapse"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "All 13 skyboxes"
+msgstr "All 13 skyboxes"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Green screen"
+msgstr "Green screen"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Blue screen"
+msgstr "Blue screen"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Map default"
+msgstr "Map default"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Quick atmosphere"
+msgstr "Quick atmosphere"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ambient lighting"
+msgstr "Ambient lighting"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Daylight"
+msgstr "Daylight"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Overcast"
+msgstr "Overcast"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter"
+msgstr "Winter"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ground surface"
+msgstr "Ground surface"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Wet rain"
+msgstr "Wet rain"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Snow cover"
+msgstr "Snow cover"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Ground reflection"
+msgstr "Ground reflection"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Waxed"
+msgstr "Waxed"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Strong reflection"
+msgstr "Strong reflection"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Heavy"
+msgstr "Heavy"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Lightning"
+msgstr "Lightning"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Normal"
+msgstr "Normal"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Intense"
+msgstr "Intense"
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Rain + snow active: weapon & gloves prioritize rain droplets."
+msgstr "Rain + snow active: weapon & gloves prioritize rain droplets."
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Winter/snow active: weapon & gloves automatically get frost effects."
+msgstr "Winter/snow active: weapon & gloves automatically get frost effects."
+
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Chroma key skybox uses MapFX chroma map pack for clean keying."
+msgstr "Chroma key skybox uses MapFX chroma map pack for clean keying."
+
 #: src/ui/studio/studio.tsx
 msgid "{roundClipCount} rounds"
 msgstr "{roundClipCount} rounds"
@@ -11235,14 +11376,6 @@ msgstr "Recording settings"
 #: src/ui/studio/studio.tsx
 msgid "Unsaved"
 msgstr "Unsaved"
-
-#: src/ui/studio/studio.tsx
-msgid "Visual effects"
-msgstr "Visual effects"
-
-#: src/ui/studio/studio.tsx
-msgid "Independently combine skybox, ground material, and weather effects."
-msgstr "Independently combine skybox, ground material, and weather effects."
 
 #: src/ui/studio/studio.tsx
 msgid "In-game HUD mode"
@@ -11351,6 +11484,30 @@ msgstr "Below radar"
 #: src/ui/studio/studio.tsx
 msgid "Right of weapon"
 msgstr "Right of weapon"
+
+#: src/ui/studio/studio.tsx
+msgid "Crosshair preset"
+msgstr "Crosshair preset"
+
+#: src/ui/studio/studio.tsx
+msgid "White"
+msgstr "White"
+
+#: src/ui/studio/studio.tsx
+msgid "Green"
+msgstr "Green"
+
+#: src/ui/studio/studio.tsx
+msgid "Cyan"
+msgstr "Cyan"
+
+#: src/ui/studio/studio.tsx
+msgid "Yellow"
+msgstr "Yellow"
+
+#: src/ui/studio/studio.tsx
+msgid "Hidden"
+msgstr "Hidden"
 
 #: src/ui/studio/studio.tsx
 msgid "Custom"
