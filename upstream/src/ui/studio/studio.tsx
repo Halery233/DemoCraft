@@ -8,6 +8,7 @@ import type {
   LibraryJob,
   StudioClip,
   StudioEnvCheck,
+  StudioRecordingBlocker,
   StudioVisualOverrides,
 } from 'csdm/server/handlers/renderer-process/video/studio-handler';
 import type { StudioControl } from 'csdm/server/studio-session';
@@ -55,6 +56,10 @@ function buildInitialDraft(job: LibraryJob): ParamsDraft {
       third_person: saved.third_person ?? false,
       before: saved.before ?? 3,
       after: saved.after ?? 2,
+      victim: saved.victim ?? false,
+      victim_pre: saved.victim_pre ?? 3,
+      victim_post: saved.victim_post ?? 1.5,
+      victim_interleave: saved.victim_interleave ?? false,
     },
   };
 }
@@ -95,6 +100,36 @@ function PillRow<T extends string | number>({
   );
 }
 
+function groupClipsByRound(clips: StudioClip[]): StudioClip[] {
+  const grouped = new Map<string, StudioClip>();
+  for (const clip of clips) {
+    const key = `${clip.requestId}::${clip.mapName}::${clip.round}::${clip.perspective}`;
+    const existing = grouped.get(key);
+    if (!existing) {
+      grouped.set(key, {
+        ...clip,
+        weapons: [...clip.weapons],
+        victims: [...clip.victims],
+      });
+    } else {
+      existing.seconds = Math.round((existing.seconds + clip.seconds) * 10) / 10;
+      existing.kills += clip.kills;
+      existing.headshots += clip.headshots;
+      for (const weapon of clip.weapons) {
+        if (!existing.weapons.includes(weapon)) {
+          existing.weapons.push(weapon);
+        }
+      }
+      for (const victim of clip.victims) {
+        if (!existing.victims.includes(victim)) {
+          existing.victims.push(victim);
+        }
+      }
+    }
+  }
+  return [...grouped.values()];
+}
+
 const JobQueueItem = memo(function JobQueueItem({
   job,
   isSelected,
@@ -105,7 +140,8 @@ const JobQueueItem = memo(function JobQueueItem({
   onSelect: (id: string) => void;
 }) {
   const getMapThumbnailSrc = useGetMapThumbnailSrc();
-  const { completed, total, seconds, segments } = job;
+  const { completed, total, seconds } = job;
+  const roundClipCount = useMemo(() => groupClipsByRound(job.clips).length, [job.clips]);
   const title = job.maps?.join(' · ') || job.id.slice(0, 8);
   const primaryMap = job.maps?.[0];
 
@@ -139,7 +175,7 @@ const JobQueueItem = memo(function JobQueueItem({
             <span className="truncate">{job.player ?? job.steamId}</span>
             <span>·</span>
             <span className="tabular-nums">
-              <Trans>{segments} segments</Trans>
+              <Trans>{roundClipCount} rounds</Trans>
             </span>
           </span>
         </span>
@@ -295,12 +331,13 @@ function RecordingConfigPanel({
   onSave: () => Promise<void>;
 }) {
   const { overrides, dirty } = draft;
-  const [advancedOpen, setAdvancedOpen] = useState(false);
+  const [advancedOpen, setAdvancedOpen] = useState(true);
   const hud = overrides.hud ?? 'clean';
   const flashPercent = Math.round((hud === 'pov' ? 1 : (overrides.flash ?? 1)) * 100);
   const statsEligible = hud === 'pov' || Boolean(overrides.keys) || (overrides.voice ?? 'mute') !== 'mute';
   const disabled = !editable || busy;
   const activeAdvancedCount =
+    Number(Boolean(overrides.victim)) +
     Number(Boolean(overrides.keys)) +
     Number(Boolean(overrides.stats && statsEligible)) +
     Number(Boolean(overrides.xray)) +
@@ -475,15 +512,304 @@ function RecordingConfigPanel({
           </div>
         </section>
 
+        <section className="flex flex-col rounded-8 bg-gray-100/80">
+          <button
+            type="button"
+            aria-expanded={advancedOpen}
+            onClick={() => setAdvancedOpen((prev) => !prev)}
+            className="flex w-full cursor-pointer items-center justify-between gap-8 rounded-8 p-12 text-left transition-colors duration-85 hover:bg-gray-200/70 focus-visible:outline-2 focus-visible:outline-blue-600"
+          >
+            <div className="flex items-center gap-8">
+              <h3 className="text-body-strong text-gray-900">
+                <Trans>Advanced options</Trans>
+              </h3>
+              {activeAdvancedCount > 0 && (
+                <span className="rounded-6 bg-blue-600/15 px-8 py-2 text-caption text-blue-600 tabular-nums">
+                  <Trans>{activeAdvancedCount} active</Trans>
+                </span>
+              )}
+            </div>
+            <svg
+              className={clsx(
+                'size-16 shrink-0 text-gray-600 transition-transform duration-85',
+                advancedOpen && 'rotate-180',
+              )}
+              viewBox="0 0 16 16"
+              fill="none"
+              aria-hidden="true"
+            >
+              <path
+                d="M4 6L8 10L12 6"
+                stroke="currentColor"
+                strokeWidth="1.5"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </button>
+
+          {advancedOpen && (
+            <div className="flex flex-col gap-10 border-t border-t-gray-200 p-12">
+              <div className="grid grid-cols-2 gap-8 rounded-8 bg-gray-75 p-10">
+                <Checkbox
+                  label={<Trans>Keystrokes HUD</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.keys)}
+                  onChange={(e) => patch({ keys: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Combat stats HUD</Trans>}
+                  isDisabled={disabled || !statsEligible}
+                  isChecked={Boolean(overrides.stats && statsEligible)}
+                  onChange={(e) => patch({ stats: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Numeric team counter</Trans>}
+                  isDisabled={disabled || hud !== 'pov'}
+                  isChecked={Boolean(overrides.teamcounter_numeric)}
+                  onChange={(e) => patch({ teamcounter_numeric: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>X-Ray</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.xray)}
+                  onChange={(e) => patch({ xray: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Grenade trajectory</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.trajectory)}
+                  onChange={(e) => patch({ trajectory: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Hide clan tags</Trans>}
+                  isDisabled={disabled}
+                  isChecked={overrides.hide_clan_tags !== false}
+                  onChange={(e) => patch({ hide_clan_tags: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Hide in-game chat</Trans>}
+                  isDisabled={disabled}
+                  isChecked={overrides.tv_nochat !== false}
+                  onChange={(e) => patch({ tv_nochat: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Persistent killfeed</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.persistent_killfeed)}
+                  onChange={(e) => patch({ persistent_killfeed: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Viewmodel FOV 68</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.viewmodel_fov_68)}
+                  onChange={(e) => patch({ viewmodel_fov_68: e.target.checked })}
+                />
+                <Checkbox
+                  label={<Trans>Third-person camera</Trans>}
+                  isDisabled={disabled}
+                  isChecked={Boolean(overrides.third_person)}
+                  onChange={(e) => patch({ third_person: e.target.checked })}
+                />
+                {overrides.keys && (
+                  <Checkbox
+                    label={<Trans>Keystroke audio</Trans>}
+                    isDisabled={disabled}
+                    isChecked={Boolean(overrides.keys_audio)}
+                    onChange={(e) => patch({ keys_audio: e.target.checked })}
+                  />
+                )}
+                <div className="col-span-2 flex flex-col gap-2 border-t border-t-gray-200 pt-8">
+                  <Checkbox
+                    label={<Trans>Include victim viewpoints</Trans>}
+                    isDisabled={disabled}
+                    isChecked={Boolean(overrides.victim)}
+                    onChange={(e) => patch({ victim: e.target.checked })}
+                  />
+                  <span className="pl-24 text-[11px] text-gray-500">
+                    <Trans>Also records each killed opponent&apos;s first-person POV for kill clips.</Trans>
+                  </span>
+                </div>
+              </div>
+
+              {(() => {
+                const beforeSec = overrides.before ?? 3;
+                const afterSec = overrides.after ?? 2;
+                const victimPreSec = overrides.victim_pre ?? 3;
+                const victimPostSec = overrides.victim_post ?? 1.5;
+                return (
+                  <div className="flex flex-col gap-10 rounded-8 bg-gray-75 p-10">
+                    <div className="grid grid-cols-2 gap-12">
+                      <label className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between gap-4 text-caption">
+                          <span className="text-gray-600">
+                            <Trans>Pre-kill padding</Trans>
+                          </span>
+                          <span className="text-gray-900 tabular-nums">
+                            <Trans>{beforeSec}s</Trans>
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0}
+                          max={5}
+                          step={0.5}
+                          disabled={disabled}
+                          value={beforeSec}
+                          onChange={(e) => patch({ before: Number(e.target.value) })}
+                          className="w-full accent-blue-600"
+                        />
+                      </label>
+
+                      <label className="flex flex-col gap-4">
+                        <div className="flex items-center justify-between gap-4 text-caption">
+                          <span className="text-gray-600">
+                            <Trans>Post-kill padding</Trans>
+                          </span>
+                          <span className="text-gray-900 tabular-nums">
+                            <Trans>{afterSec}s</Trans>
+                          </span>
+                        </div>
+                        <input
+                          type="range"
+                          min={0.5}
+                          max={10}
+                          step={0.5}
+                          disabled={disabled}
+                          value={afterSec}
+                          onChange={(e) => patch({ after: Number(e.target.value) })}
+                          className="w-full accent-blue-600"
+                        />
+                      </label>
+                    </div>
+
+                    {overrides.victim && (
+                      <div className="flex flex-col gap-10 border-t border-t-gray-200 pt-8">
+                        <div className="grid grid-cols-2 gap-12">
+                          <label className="flex flex-col gap-4">
+                            <div className="flex items-center justify-between gap-4 text-caption">
+                              <span className="text-gray-600">
+                                <Trans>Victim pre-kill</Trans>
+                              </span>
+                              <span className="text-gray-900 tabular-nums">
+                                <Trans>{victimPreSec}s</Trans>
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0}
+                              max={5}
+                              step={0.5}
+                              disabled={disabled}
+                              value={victimPreSec}
+                              onChange={(e) => patch({ victim_pre: Number(e.target.value) })}
+                              className="w-full accent-blue-600"
+                            />
+                          </label>
+
+                          <label className="flex flex-col gap-4">
+                            <div className="flex items-center justify-between gap-4 text-caption">
+                              <span className="text-gray-600">
+                                <Trans>Victim post-kill</Trans>
+                              </span>
+                              <span className="text-gray-900 tabular-nums">
+                                <Trans>{victimPostSec}s</Trans>
+                              </span>
+                            </div>
+                            <input
+                              type="range"
+                              min={0.5}
+                              max={5}
+                              step={0.5}
+                              disabled={disabled}
+                              value={victimPostSec}
+                              onChange={(e) => patch({ victim_post: Number(e.target.value) })}
+                              className="w-full accent-blue-600"
+                            />
+                          </label>
+                        </div>
+
+                        <PillRow
+                          label={<Trans>Victim POV order</Trans>}
+                          value={overrides.victim_interleave ? 'interleave' : 'after'}
+                          disabled={disabled}
+                          onChange={(value) => patch({ victim_interleave: value === 'interleave' })}
+                          options={[
+                            { value: 'after', label: <Trans>After killer clips</Trans> },
+                            { value: 'interleave', label: <Trans>Interleave per kill (K→V)</Trans> },
+                          ]}
+                        />
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {overrides.keys && (
+                <PillRow
+                  label={<Trans>Keystrokes position</Trans>}
+                  value={overrides.keys_position ?? 'bottom_center'}
+                  disabled={disabled}
+                  onChange={(value) => patch({ keys_position: value })}
+                  options={[
+                    { value: 'bottom_center', label: <Trans>Bottom center</Trans> },
+                    { value: 'minimap_below', label: <Trans>Below radar</Trans> },
+                    { value: 'weapon_right', label: <Trans>Right of weapon</Trans> },
+                  ]}
+                />
+              )}
+
+              <PillRow
+                label={<Trans>Voice audio</Trans>}
+                value={overrides.voice ?? 'mute'}
+                disabled={disabled}
+                onChange={(value) => patch({ voice: value })}
+                options={[
+                  { value: 'mute', label: <Trans>Muted</Trans> },
+                  { value: 'team', label: <Trans>Team only</Trans> },
+                  { value: 'enemy', label: <Trans>Enemy only</Trans> },
+                  { value: 'all', label: <Trans>All players</Trans> },
+                ]}
+              />
+
+              <PillRow
+                label={<Trans>Camera FOV</Trans>}
+                value={overrides.fov ?? 0}
+                disabled={disabled}
+                onChange={(value) => patch({ fov: value })}
+                options={[
+                  { value: 0, label: <Trans>Game default</Trans> },
+                  { value: 90, label: '90°' },
+                  { value: 100, label: '100°' },
+                  { value: 110, label: '110°' },
+                ]}
+              />
+
+              <div className="flex flex-col gap-4">
+                <span className="text-caption text-gray-600 tabular-nums">
+                  <Trans>Flash opacity ({flashPercent}%)</Trans>
+                </span>
+                <input
+                  type="range"
+                  min={0}
+                  max={1}
+                  step={0.05}
+                  disabled={disabled || hud === 'pov'}
+                  value={hud === 'pov' ? 1 : (overrides.flash ?? 1)}
+                  onChange={(e) => patch({ flash: Number(e.target.value) })}
+                  className="accent-blue-600"
+                />
+              </div>
+            </div>
+          )}
+        </section>
+
         <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
           <h3 className="text-body-strong text-gray-900">
-            <Trans>Resolution & timing</Trans>
+            <Trans>Resolution</Trans>
           </h3>
 
           <div className="flex flex-col gap-4">
-            <span className="text-caption text-gray-600">
-              <Trans>Resolution</Trans>
-            </span>
             {(() => {
               const currentRes = overrides.resolution ?? 'native';
               const presetResolutions = ['1280x960', '1440x1080', '1920x1080'] as const;
@@ -594,224 +920,6 @@ function RecordingConfigPanel({
               );
             })()}
           </div>
-
-          {(() => {
-            const beforeSec = overrides.before ?? 3;
-            const afterSec = overrides.after ?? 2;
-            return (
-              <div className="grid grid-cols-2 gap-12">
-                <label className="flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-4 text-caption">
-                    <span className="text-gray-600">
-                      <Trans>Pre-kill padding</Trans>
-                    </span>
-                    <span className="text-gray-900 tabular-nums">
-                      <Trans>{beforeSec}s</Trans>
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0}
-                    max={5}
-                    step={0.5}
-                    disabled={disabled}
-                    value={beforeSec}
-                    onChange={(e) => patch({ before: Number(e.target.value) })}
-                    className="w-full accent-blue-600"
-                  />
-                </label>
-
-                <label className="flex flex-col gap-4">
-                  <div className="flex items-center justify-between gap-4 text-caption">
-                    <span className="text-gray-600">
-                      <Trans>Post-kill padding</Trans>
-                    </span>
-                    <span className="text-gray-900 tabular-nums">
-                      <Trans>{afterSec}s</Trans>
-                    </span>
-                  </div>
-                  <input
-                    type="range"
-                    min={0.5}
-                    max={10}
-                    step={0.5}
-                    disabled={disabled}
-                    value={afterSec}
-                    onChange={(e) => patch({ after: Number(e.target.value) })}
-                    className="w-full accent-blue-600"
-                  />
-                </label>
-              </div>
-            );
-          })()}
-        </section>
-
-        <section className="flex flex-col rounded-8 bg-gray-100/80">
-          <button
-            type="button"
-            aria-expanded={advancedOpen}
-            onClick={() => setAdvancedOpen((prev) => !prev)}
-            className="flex w-full cursor-pointer items-center justify-between gap-8 rounded-8 p-12 text-left transition-colors duration-85 hover:bg-gray-200/70 focus-visible:outline-2 focus-visible:outline-blue-600"
-          >
-            <div className="flex items-center gap-8">
-              <h3 className="text-body-strong text-gray-900">
-                <Trans>Advanced options</Trans>
-              </h3>
-              {activeAdvancedCount > 0 && (
-                <span className="rounded-6 bg-blue-600/15 px-8 py-2 text-caption text-blue-600 tabular-nums">
-                  <Trans>{activeAdvancedCount} active</Trans>
-                </span>
-              )}
-            </div>
-            <svg
-              className={clsx(
-                'size-16 shrink-0 text-gray-600 transition-transform duration-85',
-                advancedOpen && 'rotate-180',
-              )}
-              viewBox="0 0 16 16"
-              fill="none"
-              aria-hidden="true"
-            >
-              <path
-                d="M4 6L8 10L12 6"
-                stroke="currentColor"
-                strokeWidth="1.5"
-                strokeLinecap="round"
-                strokeLinejoin="round"
-              />
-            </svg>
-          </button>
-
-          {advancedOpen && (
-            <div className="flex flex-col gap-10 border-t border-t-gray-200 p-12">
-              <div className="grid grid-cols-2 gap-8 rounded-8 bg-gray-75 p-10">
-                <Checkbox
-                  label={<Trans>Keystrokes HUD</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.keys)}
-                  onChange={(e) => patch({ keys: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Combat stats HUD</Trans>}
-                  isDisabled={disabled || !statsEligible}
-                  isChecked={Boolean(overrides.stats && statsEligible)}
-                  onChange={(e) => patch({ stats: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Numeric team counter</Trans>}
-                  isDisabled={disabled || hud !== 'pov'}
-                  isChecked={Boolean(overrides.teamcounter_numeric)}
-                  onChange={(e) => patch({ teamcounter_numeric: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>X-Ray</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.xray)}
-                  onChange={(e) => patch({ xray: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Grenade trajectory</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.trajectory)}
-                  onChange={(e) => patch({ trajectory: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Hide clan tags</Trans>}
-                  isDisabled={disabled}
-                  isChecked={overrides.hide_clan_tags !== false}
-                  onChange={(e) => patch({ hide_clan_tags: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Hide in-game chat</Trans>}
-                  isDisabled={disabled}
-                  isChecked={overrides.tv_nochat !== false}
-                  onChange={(e) => patch({ tv_nochat: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Persistent killfeed</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.persistent_killfeed)}
-                  onChange={(e) => patch({ persistent_killfeed: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Viewmodel FOV 68</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.viewmodel_fov_68)}
-                  onChange={(e) => patch({ viewmodel_fov_68: e.target.checked })}
-                />
-                <Checkbox
-                  label={<Trans>Third-person camera</Trans>}
-                  isDisabled={disabled}
-                  isChecked={Boolean(overrides.third_person)}
-                  onChange={(e) => patch({ third_person: e.target.checked })}
-                />
-                {overrides.keys && (
-                  <Checkbox
-                    label={<Trans>Keystroke audio</Trans>}
-                    isDisabled={disabled}
-                    isChecked={Boolean(overrides.keys_audio)}
-                    onChange={(e) => patch({ keys_audio: e.target.checked })}
-                  />
-                )}
-              </div>
-
-              {overrides.keys && (
-                <PillRow
-                  label={<Trans>Keystrokes position</Trans>}
-                  value={overrides.keys_position ?? 'bottom_center'}
-                  disabled={disabled}
-                  onChange={(value) => patch({ keys_position: value })}
-                  options={[
-                    { value: 'bottom_center', label: <Trans>Bottom center</Trans> },
-                    { value: 'minimap_below', label: <Trans>Below radar</Trans> },
-                    { value: 'weapon_right', label: <Trans>Right of weapon</Trans> },
-                  ]}
-                />
-              )}
-
-              <PillRow
-                label={<Trans>Voice audio</Trans>}
-                value={overrides.voice ?? 'mute'}
-                disabled={disabled}
-                onChange={(value) => patch({ voice: value })}
-                options={[
-                  { value: 'mute', label: <Trans>Muted</Trans> },
-                  { value: 'team', label: <Trans>Team only</Trans> },
-                  { value: 'enemy', label: <Trans>Enemy only</Trans> },
-                  { value: 'all', label: <Trans>All players</Trans> },
-                ]}
-              />
-
-              <PillRow
-                label={<Trans>Camera FOV</Trans>}
-                value={overrides.fov ?? 0}
-                disabled={disabled}
-                onChange={(value) => patch({ fov: value })}
-                options={[
-                  { value: 0, label: <Trans>Game default</Trans> },
-                  { value: 90, label: '90°' },
-                  { value: 100, label: '100°' },
-                  { value: 110, label: '110°' },
-                ]}
-              />
-
-              <div className="flex flex-col gap-4">
-                <span className="text-caption text-gray-600 tabular-nums">
-                  <Trans>Flash opacity ({flashPercent}%)</Trans>
-                </span>
-                <input
-                  type="range"
-                  min={0}
-                  max={1}
-                  step={0.05}
-                  disabled={disabled || hud === 'pov'}
-                  value={hud === 'pov' ? 1 : (overrides.flash ?? 1)}
-                  onChange={(e) => patch({ flash: Number(e.target.value) })}
-                  className="accent-blue-600"
-                />
-              </div>
-            </div>
-          )}
         </section>
       </div>
     </aside>
@@ -832,6 +940,13 @@ export function Studio() {
   const [error, setError] = useState<React.ReactNode>();
   const [savedNotice, setSavedNotice] = useState(false);
   const [draftsByJob, setDraftsByJob] = useState<Record<string, ParamsDraft>>({});
+  const [checkingBlockers, setCheckingBlockers] = useState(false);
+  const [blockerModal, setBlockerModal] = useState<{
+    job: LibraryJob;
+    action: 'start' | 'resume';
+    blockers: StudioRecordingBlocker[];
+    stillBlocked: boolean;
+  } | null>(null);
   const request = useRef(0);
 
   const filteredJobs = useMemo(
@@ -851,8 +966,10 @@ export function Studio() {
       const result = await client.send({ name: RendererClientMessageName.StudioEnvCheck });
       cachedStudioEnv = result;
       setEnv(result);
+      return result;
     } catch {
       // Ignore transient env check errors.
+      return undefined;
     }
   }, [client]);
 
@@ -1022,8 +1139,22 @@ export function Studio() {
   );
 
   const handleStartWithDraft = useCallback(
-    async (job: LibraryJob, action: 'start' | 'resume') => {
+    async (job: LibraryJob, action: 'start' | 'resume', skipBlockerCheck = false) => {
       if (busy) return;
+      if (!skipBlockerCheck) {
+        setCheckingBlockers(true);
+        const liveEnv = await refreshEnv();
+        setCheckingBlockers(false);
+        if (liveEnv && liveEnv.blockers.length > 0) {
+          setBlockerModal({
+            job,
+            action,
+            blockers: liveEnv.blockers,
+            stillBlocked: false,
+          });
+          return;
+        }
+      }
       const draft = draftsByJob[job.id] ?? buildInitialDraft(job);
       setBusy(true);
       setError(undefined);
@@ -1071,8 +1202,26 @@ export function Studio() {
         setBusy(false);
       }
     },
-    [busy, client, draftsByJob, refreshLibrary, setParams],
+    [busy, client, draftsByJob, refreshEnv, refreshLibrary, setParams],
   );
+
+  const handleRecheckAndStart = useCallback(async () => {
+    if (!blockerModal || checkingBlockers) return;
+    setCheckingBlockers(true);
+    const liveEnv = await refreshEnv();
+    setCheckingBlockers(false);
+    if (liveEnv && liveEnv.blockers.length > 0) {
+      setBlockerModal({
+        ...blockerModal,
+        blockers: liveEnv.blockers,
+        stillBlocked: true,
+      });
+      return;
+    }
+    const { job, action } = blockerModal;
+    setBlockerModal(null);
+    await handleStartWithDraft(job, action, true);
+  }, [blockerModal, checkingBlockers, handleStartWithDraft, refreshEnv]);
 
   const handleRemoveClip = useCallback(
     async (jobId: string, removeRequestId: string) => {
@@ -1098,6 +1247,9 @@ export function Studio() {
   );
 
   const queueCount = filteredJobs.length;
+  const envBlockers = env?.blockers ?? [];
+  const hasAntiCheatBlocker = envBlockers.some((b) => b.severity === 'error');
+  const blockerNames = envBlockers.map((b) => b.name).join(' / ');
   const envOk = Boolean(env && env.cs2Ready && env.ffmpegReady && env.obsConfigured && env.toolsReady);
   const selectedDraft = selected ? (draftsByJob[selected.id] ?? buildInitialDraft(selected)) : undefined;
   const selectedEditable = Boolean(selected && (selected.phase === 'ready' || isStudioPhaseRetryable(selected.phase)));
@@ -1105,10 +1257,10 @@ export function Studio() {
     () => (selected ? new Set(selected.clips.map((c) => c.requestId)).size : 0),
     [selected],
   );
-  const segments = selected?.segments ?? 0;
+  const selectedGroupedClips = useMemo(() => (selected ? groupClipsByRound(selected.clips) : []), [selected]);
   const completed = selected?.completed ?? 0;
   const total = selected?.total ?? 0;
-  const clipCount = selected?.clips.length ?? 0;
+  const clipCount = selectedGroupedClips.length;
   const latestCompleted = completedJobs[0];
 
   return (
@@ -1177,6 +1329,55 @@ export function Studio() {
         </div>
       </header>
 
+      {envBlockers.length > 0 && (
+        <div
+          role="status"
+          className={clsx(
+            'mb-12 flex flex-wrap items-center justify-between gap-12 rounded-12 border px-16 py-10',
+            hasAntiCheatBlocker
+              ? 'border-orange-500/40 bg-orange-500/12 text-orange-700'
+              : 'border-blue-500/30 bg-blue-600/10 text-blue-700',
+          )}
+        >
+          <div className="flex min-w-0 flex-1 items-start gap-10">
+            <svg className="mt-2 size-16 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+              <path d="M8 2.2L14.2 13.2H1.8L8 2.2Z" stroke="currentColor" strokeWidth="1.4" strokeLinejoin="round" />
+              <path d="M8 6.2V9.4M8 11.4H8.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+            <div className="flex min-w-0 flex-col gap-2">
+              <p className="text-body-strong">
+                {hasAntiCheatBlocker ? (
+                  <Trans>Anti-cheat detected ({blockerNames}) — please exit it before recording</Trans>
+                ) : (
+                  <Trans>{blockerNames} is currently running</Trans>
+                )}
+              </p>
+              <p className="text-caption opacity-90">
+                {hasAntiCheatBlocker ? (
+                  <Trans>
+                    Kernel anti-cheat blocks automated CS2 recording launches (Access Denied). Right-click its tray icon
+                    to exit, then click Re-check.
+                  </Trans>
+                ) : (
+                  <Trans>
+                    Close the running CS2 window first so DemoCraft can launch it cleanly for demo recording.
+                  </Trans>
+                )}
+              </p>
+            </div>
+          </div>
+          <Button
+            isDisabled={checkingBlockers}
+            onClick={() => {
+              setCheckingBlockers(true);
+              void refreshEnv().finally(() => setCheckingBlockers(false));
+            }}
+          >
+            {checkingBlockers ? <Trans>Checking…</Trans> : <Trans>I have exited — Re-check</Trans>}
+          </Button>
+        </div>
+      )}
+
       {error && (
         <p role="alert" className="mb-12 text-caption text-red-600">
           {error}
@@ -1222,7 +1423,7 @@ export function Studio() {
                             {selected.player ?? selected.steamId}
                           </span>
                           <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
-                            <Trans>{segments} segments</Trans>
+                            <Trans>{clipCount} rounds</Trans>
                           </span>
                           <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
                             <DurationLabel seconds={selected.seconds} />
@@ -1325,7 +1526,7 @@ export function Studio() {
                     <Trans>Planned clips ({clipCount})</Trans>
                   </h3>
                   <VirtualClipList
-                    clips={selected.clips}
+                    clips={selectedGroupedClips}
                     remaining={selected.remaining}
                     canRemove={selectedEditable && selectedUniqueRequests > 1}
                     busy={busy}
@@ -1379,6 +1580,14 @@ export function Studio() {
                   <Trans>Open in edit workstation</Trans>
                 </Link>
               )}
+              {latestCompleted && (
+                <Link
+                  to={RoutePath.StudioMedia}
+                  className="rounded-8 bg-gray-200 px-16 py-8 text-body-strong text-gray-900 no-underline hover:bg-gray-300"
+                >
+                  <Trans>Manage recorded media</Trans>
+                </Link>
+              )}
               <Link
                 to={RoutePath.StudioSelect}
                 className={clsx(
@@ -1399,6 +1608,85 @@ export function Studio() {
             <Trans>Loading recording tasks…</Trans>
           </p>
         )
+      )}
+
+      {blockerModal && (
+        <div
+          className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-16"
+          onClick={() => setBlockerModal(null)}
+        >
+          <div
+            role="dialog"
+            aria-modal="true"
+            className="flex w-full max-w-[480px] flex-col gap-16 rounded-12 border border-gray-300 bg-gray-75 p-20 shadow-lg"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-start gap-12">
+              <div className="flex size-32 shrink-0 items-center justify-center rounded-8 bg-orange-500/15 text-orange-600">
+                <svg className="size-16" viewBox="0 0 16 16" fill="none" aria-hidden="true">
+                  <path
+                    d="M8 2.2L14.2 13.2H1.8L8 2.2Z"
+                    stroke="currentColor"
+                    strokeWidth="1.4"
+                    strokeLinejoin="round"
+                  />
+                  <path d="M8 6.2V9.4M8 11.4H8.01" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+                </svg>
+              </div>
+              <div className="flex min-w-0 flex-1 flex-col gap-4">
+                <h2 className="text-subtitle text-gray-900">
+                  <Trans>Blocking process detected before recording</Trans>
+                </h2>
+                <p className="text-caption leading-relaxed text-gray-600">
+                  <Trans>
+                    The following background programs can prevent DemoCraft from launching CS2 for recording (Access
+                    Denied). Please exit them from the Windows system tray first.
+                  </Trans>
+                </p>
+              </div>
+            </div>
+
+            <div className="flex flex-col gap-8 rounded-8 bg-gray-100 p-12">
+              {blockerModal.blockers.map((blocker) => {
+                const procText = blocker.processes.join(', ');
+                return (
+                  <div key={blocker.id} className="flex items-center justify-between gap-8 text-caption">
+                    <span className="font-semibold text-gray-900">{blocker.name}</span>
+                    <span className="rounded-4 bg-orange-500/15 px-8 py-2 text-orange-700">{procText}</span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {blockerModal.stillBlocked && (
+              <p className="rounded-8 bg-red-500/12 px-12 py-8 text-caption text-red-600">
+                <Trans>Still detected in background. Please make sure the anti-cheat client is fully exited.</Trans>
+              </p>
+            )}
+
+            <div className="flex flex-wrap items-center justify-end gap-8">
+              <Button onClick={() => setBlockerModal(null)}>
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                onClick={() => {
+                  const { job, action } = blockerModal;
+                  setBlockerModal(null);
+                  void handleStartWithDraft(job, action, true);
+                }}
+              >
+                <Trans>Try anyway</Trans>
+              </Button>
+              <Button
+                variant={ButtonVariant.Primary}
+                isDisabled={checkingBlockers}
+                onClick={() => void handleRecheckAndStart()}
+              >
+                {checkingBlockers ? <Trans>Checking…</Trans> : <Trans>Re-check and start</Trans>}
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
     </div>
   );

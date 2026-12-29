@@ -70,12 +70,12 @@ function applyAutoViewportZoom() {
   if (logicalWidth <= 0 || logicalHeight <= 0) {
     return;
   }
-  const widthScale = logicalWidth / 1500;
-  const heightScale = logicalHeight / 880;
+  const widthScale = logicalWidth / 1920;
+  const heightScale = logicalHeight / 1040;
   const rawScale = Math.min(widthScale, heightScale);
-  // Subtle, crisp scaling curve: ~0.86 when windowed small, 1.0 at 1500x880, up to 1.22 on 2K/4K fullscreen
-  const damped = 1 + (rawScale - 1) * 0.65;
-  const targetZoom = Math.round(Math.min(1.22, Math.max(0.84, damped)) * 100) / 100;
+  // Crisp, restrained scaling curve: ~0.88 when windowed small, 1.00 at 1080p fullscreen, max 1.06 on 2K/4K
+  const damped = 1 + (rawScale - 1) * 0.4;
+  const targetZoom = Math.round(Math.min(1.06, Math.max(0.88, damped)) * 100) / 100;
   if (Math.abs(targetZoom - currentZoom) >= 0.015) {
     webFrame.setZoomFactor(targetZoom);
   }

@@ -66,6 +66,20 @@ function RecordQueueIcon() {
   );
 }
 
+function MediaLibraryIcon() {
+  return (
+    <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+      <path
+        d="M3 6.2A1.7 1.7 0 0 1 4.7 4.5H8l1.6 1.8h5.7A1.7 1.7 0 0 1 17 8v6.3a1.7 1.7 0 0 1-1.7 1.7H4.7A1.7 1.7 0 0 1 3 14.3V6.2Z"
+        stroke="currentColor"
+        strokeWidth="1.5"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 9.2L12.5 11.4L8.5 13.6V9.2Z" fill="currentColor" />
+    </svg>
+  );
+}
+
 function EditorStationIcon() {
   return (
     <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
@@ -186,6 +200,11 @@ export function LeftBar() {
                 tooltip={<Trans>Recording queue</Trans>}
                 url={RoutePath.Studio}
                 end={true}
+              />
+              <LeftBarLink
+                icon={<MediaLibraryIcon />}
+                tooltip={<Trans>Media library</Trans>}
+                url={RoutePath.StudioMedia}
               />
               <LeftBarLink
                 icon={<EditorStationIcon />}

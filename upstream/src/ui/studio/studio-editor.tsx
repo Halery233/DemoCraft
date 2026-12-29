@@ -1,852 +1,1986 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Link, useSearchParams } from 'react-router';
-import { Plural, Trans } from '@lingui/react/macro';
+import { useNavigate, useSearchParams } from 'react-router';
 import clsx from 'clsx';
-import type { LibraryJob } from 'csdm/server/handlers/renderer-process/video/studio-handler';
-import type { StudioControl, StudioTransition } from 'csdm/server/studio-session';
+import { Trans, useLingui } from '@lingui/react/macro';
+import type {
+  LibraryJob,
+  StudioConfig,
+  StudioMedia,
+  StudioProjectSummary,
+} from 'csdm/server/handlers/renderer-process/video/studio-handler';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
 import { RevealButton } from 'csdm/ui/components/buttons/reveal-button';
+import { Switch } from 'csdm/ui/components/inputs/switch';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { RoutePath } from 'csdm/ui/routes-paths';
 import { useSettingsOverlay } from 'csdm/ui/settings/use-settings-overlay';
 import { SettingsCategory } from 'csdm/ui/settings/settings-category';
-import { DurationLabel, FileSizeLabel, isStudioPhaseActive, JobStatusBadge } from './studio-shared';
-
-const TRANSITIONS: { value: StudioTransition; label: React.ReactNode }[] = [
-  { value: 'none', label: <Trans>None</Trans> },
-  { value: 'fade', label: <Trans>Fade</Trans> },
-  { value: 'flash', label: <Trans>Flash</Trans> },
-  { value: 'dip_black', label: <Trans>Dip to black</Trans> },
-];
-
-type ExportAction = Extract<StudioControl['action'], 'export' | 'quick-cut' | 'litecut' | 'keys-overlay'>;
-
-function toFileUrl(filePath: string) {
-  const normalized = filePath.replace(/\\/g, '/');
-  return encodeURI(normalized.startsWith('/') ? `file://${normalized}` : `file:///${normalized}`);
-}
-
-function formatClock(seconds: number) {
-  if (!Number.isFinite(seconds) || seconds < 0) return '00:00';
-  const total = Math.floor(seconds);
-  const mins = Math.floor(total / 60);
-  const secs = total % 60;
-  return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
-}
-
-const PLAYBACK_RATES = [0.5, 1, 1.5, 2] as const;
+import { SETTINGS_ELEMENT_ID } from 'csdm/ui/shared/element-ids';
+import { isStudioPhaseActive } from './studio-shared';
+import {
+  buildLiteCutProjectBody,
+  CANVAS_PRESETS,
+  canSplitAudioClipAtTime,
+  canSplitClipAtTime,
+  createBlankDocument,
+  createInitialDocument,
+  freezeFrameAtTime,
+  generateKillOverlaysForDoc,
+  getClipTimelineDuration,
+  getDocumentTotalDuration,
+  getTimelineDisplayDuration,
+  nextEditorId,
+  normalizeDocAudioClips,
+  repackClips,
+  reorderClipsInDoc,
+  sanitizeOutputBaseName,
+  splitAudioClipAtTime,
+  splitClipAtPlayhead,
+  stripVideoExtension,
+  syncTransitions,
+  TEXT_PRESETS,
+  type EditorAudioClip,
+  type EditorClip,
+  type EditorDocument,
+  type EditorDragMediaPayload,
+  type EditorExternalMedia,
+  type EditorOutputConfig,
+  type EditorSelection,
+  type EditorTextOverlay,
+  type EditorTransition,
+  type FrameBlendMode,
+  type FrameBlendStrength,
+  type LiteCutCanvasId,
+  type LiteCutEncoder,
+  type LiteCutFilterId,
+  type LiteCutOutputFormat,
+  type LiteCutTextPresetId,
+  type LiteCutTransitionType,
+} from './editor/editor-types';
+import { EditorCanvas } from './editor/editor-canvas';
+import { EditorMediaPanel } from './editor/editor-media-panel';
+import { EditorInspector } from './editor/editor-inspector';
+import { EditorTimeline } from './editor/editor-timeline';
+import { EditorTooltip } from './editor/editor-tooltip';
+import { ProSlider } from './editor/pro-slider';
+import { createPlaybackClock } from './editor/playback-clock';
 
 let cachedEditorJobs: LibraryJob[] | undefined;
 
 export function StudioEditor() {
   const client = useWebSocketClient();
+  const navigate = useNavigate();
+  const { t } = useLingui();
   const { openSettings } = useSettingsOverlay();
   const [params, setParams] = useSearchParams();
-  const [jobs, setJobs] = useState<LibraryJob[] | undefined>(cachedEditorJobs);
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<React.ReactNode>();
-  const [previewPath, setPreviewPath] = useState<string>();
-  const [pendingAction, setPendingAction] = useState<ExportAction>();
-  const [completedAction, setCompletedAction] = useState<{ action: ExportAction; filePath?: string }>();
-  const [clipOrderByJob, setClipOrderByJob] = useState<Record<string, string[]>>({});
-  const [transitionsByJob, setTransitionsByJob] = useState<Record<string, StudioTransition[]>>({});
-  const [dragState, setDragState] = useState<{ fromIndex: number; overIndex: number } | null>(null);
-  const clipRowRefs = useRef<(HTMLDivElement | null)[]>([]);
-  const pointerDragRef = useRef<{
-    fromIndex: number;
-    overIndex: number;
-    startY: number;
-    active: boolean;
-    clipPath: string;
-  } | null>(null);
-  const videoRefs = useRef<Record<string, HTMLVideoElement | null>>({});
-  const stageRef = useRef<HTMLDivElement | null>(null);
+  const [jobs, setJobs] = useState<LibraryJob[]>(cachedEditorJobs ?? []);
+  const [projects, setProjects] = useState<StudioProjectSummary[]>([]);
+  const [activeProjectId, setActiveProjectId] = useState<string | null>(null);
+  const [studioConfig, setStudioConfig] = useState<StudioConfig>();
+  const [doc, setDoc] = useState<EditorDocument | null>(null);
+  const [past, setPast] = useState<EditorDocument[]>([]);
+  const [future, setFuture] = useState<EditorDocument[]>([]);
+  const [selection, setSelection] = useState<EditorSelection>({ kind: 'none' });
+  const [showCanvasPanel, setShowCanvasPanel] = useState(false);
+  const [clock] = useState(() => createPlaybackClock(0));
+  const [playheadSec, setPlayheadSec] = useState(0);
+  const [seekVersion, setSeekVersion] = useState(0);
   const [isPlaying, setIsPlaying] = useState(false);
-  const [currentTime, setCurrentTime] = useState(0);
-  const [duration, setDuration] = useState(0);
-  const [volume, setVolume] = useState(1);
-  const [muted, setMuted] = useState(false);
-  const [playbackRate, setPlaybackRate] = useState<number>(1);
+  const [razorMode, setRazorMode] = useState(false);
+  const [standalonePreview, setStandalonePreview] = useState<{ path: string; name: string } | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [isImporting, setIsImporting] = useState(false);
+  const [showExportModal, setShowExportModal] = useState(false);
+  const [isRenamingProject, setIsRenamingProject] = useState(false);
+  const [renameDraft, setRenameDraft] = useState('');
+  const [error, setError] = useState<React.ReactNode>();
+  const [exportSuccessPath, setExportSuccessPath] = useState<string>();
+  const [exportSuccessElapsedSec, setExportSuccessElapsedSec] = useState<number>();
+  const [liveExportElapsedSec, setLiveExportElapsedSec] = useState<number>(0);
+  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
+  const loadedProjectIdRef = useRef<string | null>(null);
   const wasExportingRef = useRef(false);
-  const request = useRef(0);
+  const exportStartedAtRef = useRef<number | null>(null);
+  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const initializedRef = useRef(false);
 
-  const editableJobs = useMemo(
-    () =>
-      (jobs ?? []).filter(
-        (job) => job.phase === 'completed' || job.phase === 'exporting' || job.media.length > 0 || job.edits.length > 0,
-      ),
-    [jobs],
+  const activeProject = useMemo(
+    () => projects.find((p) => p.id === activeProjectId) ?? projects[0],
+    [projects, activeProjectId],
   );
+  const isExporting = Boolean(activeProject && isStudioPhaseActive(activeProject.phase));
+  const exportProgress = activeProject?.progress ?? 0;
+  const exportStage = activeProject?.stageMessage ?? '';
+  const displayedExportElapsedSec = Math.max(activeProject?.elapsedSeconds ?? 0, liveExportElapsedSec);
 
-  const selected = editableJobs.find((job) => job.id === params.get('job')) ?? editableJobs[0];
-  const isSelectedExporting = Boolean(selected && isStudioPhaseActive(selected.phase));
-  const isAnyExporting = editableJobs.some((job) => isStudioPhaseActive(job.phase));
-
-  const rawClips = useMemo(() => {
-    if (!selected) return [];
-    const clips = selected.media.filter((item) => item.kind === 'clip');
-    const savedOrder = clipOrderByJob[selected.id];
-    if (!savedOrder || savedOrder.length === 0) return clips;
-    const byKey = new Map(clips.map((c) => [c.requestId ?? c.path, c]));
-    const ordered = savedOrder.map((k) => byKey.get(k)).filter((c): c is NonNullable<typeof c> => Boolean(c));
-    const seen = new Set(ordered.map((c) => c.requestId ?? c.path));
-    for (const c of clips) {
-      if (!seen.has(c.requestId ?? c.path)) ordered.push(c);
-    }
-    return ordered;
-  }, [selected, clipOrderByJob]);
-
-  const exportedVideos = useMemo(
-    () => (selected ? selected.media.filter((item) => item.kind === 'montage') : []),
-    [selected],
-  );
-
-  const gapTransitions = useMemo(() => {
-    if (!selected || rawClips.length <= 1) return [];
-    const saved = transitionsByJob[selected.id] ?? [];
-    return Array.from({ length: rawClips.length - 1 }, (_, idx) => saved[idx] ?? 'fade');
-  }, [selected, rawClips.length, transitionsByJob]);
-
-  const activeMedia = useMemo(() => {
-    if (!selected || selected.media.length === 0) return undefined;
-    if (previewPath) {
-      const matched = selected.media.find((item) => item.path === previewPath);
-      if (matched) return matched;
-    }
-    return exportedVideos[0] ?? rawClips[0] ?? selected.media[0];
-  }, [selected, previewPath, exportedVideos, rawClips]);
-
-  // Pause inactive preloaded video elements and sync transport state when switching active clip
-  useEffect(() => {
-    for (const [mediaPath, el] of Object.entries(videoRefs.current)) {
-      if (el && mediaPath !== activeMedia?.path && !el.paused) {
-        el.pause();
+  const formatElapsedLabel = useCallback(
+    (sec: number) => {
+      const rounded = Math.max(0, Math.round(sec));
+      const mins = Math.floor(rounded / 60);
+      const rem = rounded % 60;
+      if (mins > 0) {
+        return t`${mins}m ${rem}s`;
       }
-    }
-    const activeEl = activeMedia ? videoRefs.current[activeMedia.path] : null;
-    if (activeEl) {
-      activeEl.volume = volume;
-      activeEl.muted = muted;
-      activeEl.playbackRate = playbackRate;
-      const syncTimer = setTimeout(() => {
-        setCurrentTime(activeEl.currentTime || 0);
-        setDuration(Number.isFinite(activeEl.duration) ? activeEl.duration : (activeMedia?.seconds ?? 0));
-        setIsPlaying(!activeEl.paused);
-      }, 0);
-      return () => clearTimeout(syncTimer);
-    }
-  }, [activeMedia, volume, muted, playbackRate]);
+      return t`${rem}s`;
+    },
+    [t],
+  );
+  const elapsedLabel = formatElapsedLabel(displayedExportElapsedSec);
+  const successElapsedLabel =
+    exportSuccessElapsedSec !== undefined ? formatElapsedLabel(exportSuccessElapsedSec) : undefined;
 
-  function getActiveVideo() {
-    return activeMedia ? videoRefs.current[activeMedia.path] : null;
-  }
-
-  function togglePlay() {
-    const el = getActiveVideo();
-    if (!el) return;
-    if (el.paused) {
-      void el.play();
-    } else {
-      el.pause();
-    }
-  }
-
-  function seekTo(nextTime: number) {
-    const el = getActiveVideo();
-    if (!el) return;
-    const clamped = Math.max(0, Math.min(duration || activeMedia?.seconds || 0, nextTime));
-    el.currentTime = clamped;
-    setCurrentTime(clamped);
-  }
-
-  function toggleFullscreen() {
-    const stage = stageRef.current;
-    if (!stage) return;
-    if (document.fullscreenElement) {
-      void document.exitFullscreen();
-    } else {
-      void stage.requestFullscreen();
-    }
-  }
-
-  const refresh = useCallback(async () => {
-    const version = ++request.current;
+  const refreshProjects = useCallback(async () => {
     try {
-      const result = await client.send({ name: RendererClientMessageName.StudioLibrary });
-      if (version === request.current) {
-        cachedEditorJobs = result;
-        setJobs(result);
+      const list = await client.send({ name: RendererClientMessageName.StudioListProjects });
+      setProjects(list);
+      const current = list.find((p) => p.id === activeProjectId) ?? list[0];
+      const nowExporting = Boolean(current && isStudioPhaseActive(current.phase));
+      const was = wasExportingRef.current;
+      wasExportingRef.current = nowExporting;
+      if (was && !nowExporting && current) {
+        if (current.phase === 'failed') {
+          setError(current.error || <Trans>Export failed. Check FFmpeg settings and try again.</Trans>);
+        } else if (current.phase === 'completed') {
+          setError(undefined);
+          if (current.lastExportPath) {
+            setExportSuccessPath(current.lastExportPath);
+          }
+          const fallbackElapsed =
+            exportStartedAtRef.current !== null ? (Date.now() - exportStartedAtRef.current) / 1000 : undefined;
+          setExportSuccessElapsedSec(current.elapsedSeconds ?? fallbackElapsed);
+        }
+        exportStartedAtRef.current = null;
       }
+      return list;
+    } catch (err) {
+      setError(String(err));
+      return [];
+    }
+  }, [client, activeProjectId]);
+
+  const refreshConfig = useCallback(async () => {
+    try {
+      const cfg = await client.send({ name: RendererClientMessageName.StudioGetConfig });
+      setStudioConfig(cfg);
     } catch {
-      if (version === request.current) {
-        setError(<Trans>Could not load the recording library.</Trans>);
-      }
+      // Ignore config check error
     }
   }, [client]);
 
+  // Initial load: projects + all recording queues + studio config (FrameMeld capability)
   useEffect(() => {
-    const timer = setTimeout(() => {
-      void refresh();
-    }, 0);
-    return () => clearTimeout(timer);
-  }, [refresh]);
+    if (initializedRef.current) return;
+    initializedRef.current = true;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const [projectList, libraryList, cfg] = await Promise.all([
+          client.send({ name: RendererClientMessageName.StudioListProjects }),
+          client.send({ name: RendererClientMessageName.StudioLibrary }),
+          client.send({ name: RendererClientMessageName.StudioGetConfig }).catch(() => undefined),
+        ]);
+        if (cancelled) return;
+        cachedEditorJobs = libraryList;
+        setJobs(libraryList);
+        if (cfg) setStudioConfig(cfg);
 
-  useEffect(() => {
-    if (!isAnyExporting) return;
-    const interval = setInterval(() => {
-      if (!document.hidden) void refresh();
-    }, 1200);
-    return () => clearInterval(interval);
-  }, [isAnyExporting, refresh]);
+        const jobParam = params.get('job');
+        const projectParam = params.get('project');
 
+        // If opened from a specific recording queue (?job=...), create a new project seeded with its clips
+        if (jobParam) {
+          const sourceJob = libraryList.find((j) => j.id === jobParam);
+          if (sourceJob) {
+            const seeded = createInitialDocument(sourceJob);
+            const created = await client.send({
+              name: RendererClientMessageName.StudioCreateProject,
+              payload: {
+                name: seeded.name,
+                document: seeded as unknown as Record<string, unknown>,
+              },
+            });
+            if (cancelled) return;
+            const nextList = [created.summary, ...projectList];
+            setProjects(nextList);
+            setActiveProjectId(created.id);
+            setParams({ project: created.id }, { replace: true });
+            return;
+          }
+        }
+
+        if (projectParam && projectList.some((p) => p.id === projectParam)) {
+          setProjects(projectList);
+          setActiveProjectId(projectParam);
+          return;
+        }
+
+        if (projectList.length > 0) {
+          setProjects(projectList);
+          setActiveProjectId(projectList[0].id);
+          return;
+        }
+
+        // First launch with no independent projects yet: seed from latest recorded job if available, else blank project
+        const latestRecorded = libraryList.find((j) => j.media.some((m) => m.kind === 'clip'));
+        const initialDoc = latestRecorded
+          ? createInitialDocument(latestRecorded)
+          : createBlankDocument('', t`Untitled project 1`);
+        const created = await client.send({
+          name: RendererClientMessageName.StudioCreateProject,
+          payload: {
+            name: initialDoc.name,
+            document: initialDoc as unknown as Record<string, unknown>,
+          },
+        });
+        if (cancelled) return;
+        setProjects([created.summary]);
+        setActiveProjectId(created.id);
+        setParams({ project: created.id }, { replace: true });
+      } catch (err) {
+        if (!cancelled) setError(String(err));
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [client, params, setParams, t]);
+
+  // Poll project export progress and tick live elapsed timer while exporting
   useEffect(() => {
-    if (isSelectedExporting) {
-      wasExportingRef.current = true;
+    if (!isExporting) return;
+    wasExportingRef.current = true;
+    if (exportStartedAtRef.current === null) {
+      const initialElapsed = activeProject?.elapsedSeconds ?? 0;
+      exportStartedAtRef.current = Date.now() - initialElapsed * 1000;
+    }
+    const pollTimer = window.setInterval(() => {
+      void refreshProjects();
+    }, 600);
+    const clockTimer = window.setInterval(() => {
+      if (exportStartedAtRef.current !== null) {
+        setLiveExportElapsedSec((Date.now() - exportStartedAtRef.current) / 1000);
+      }
+    }, 500);
+    return () => {
+      window.clearInterval(pollTimer);
+      window.clearInterval(clockTimer);
+    };
+  }, [isExporting, refreshProjects, activeProject?.elapsedSeconds]);
+
+  // Load active project document whenever activeProjectId changes
+  useEffect(() => {
+    if (!activeProjectId) return;
+    if (loadedProjectIdRef.current === activeProjectId && doc?.jobId === activeProjectId) {
       return;
     }
-    if (wasExportingRef.current && selected && pendingAction) {
-      wasExportingRef.current = false;
-      const newestExport = selected.media.find((m) => m.kind === 'montage');
-      const producedPath = pendingAction === 'litecut' ? selected.edits[0]?.path : newestExport?.path;
-      const finishedAction = pendingAction;
-      const timer = setTimeout(() => {
-        if (newestExport && finishedAction !== 'litecut') {
-          setPreviewPath(newestExport.path);
+    loadedProjectIdRef.current = activeProjectId;
+    let cancelled = false;
+    void (async () => {
+      try {
+        const saved = await client.send({
+          name: RendererClientMessageName.StudioLoadTimeline,
+          payload: activeProjectId,
+        });
+        if (cancelled) return;
+        // Build lookup map of kill markers across ALL recording queues
+        const markersByPath = new Map<string, StudioMedia['killMarkers']>();
+        for (const job of jobs) {
+          for (const m of job.media) {
+            if (m.kind === 'clip' && m.killMarkers?.length) {
+              markersByPath.set(m.path, m.killMarkers);
+            }
+          }
         }
-        setCompletedAction({ action: finishedAction, filePath: producedPath });
-        setPendingAction(undefined);
-      }, 0);
-      return () => clearTimeout(timer);
-    }
-  }, [isSelectedExporting, pendingAction, selected]);
+        if (saved && saved.version === 1 && Array.isArray(saved.clips)) {
+          const parsed = saved as unknown as EditorDocument;
+          const hydrated: EditorDocument = {
+            ...parsed,
+            jobId: activeProjectId,
+            clips: repackClips(
+              parsed.clips.map((c) => ({
+                ...c,
+                killMarkers: c.killMarkers?.length ? c.killMarkers : (markersByPath.get(c.filePath) ?? []),
+              })),
+            ),
+          };
+          setDoc(hydrated);
+        } else {
+          const summary = projects.find((p) => p.id === activeProjectId);
+          setDoc(createBlankDocument(activeProjectId, summary?.name || t`Untitled project`));
+        }
+        setPast([]);
+        setFuture([]);
+        setSelection({ kind: 'none' });
+        setShowCanvasPanel(false);
+        clock.set(0);
+        setPlayheadSec(0);
+        setSeekVersion((v) => v + 1);
+        setIsPlaying(false);
+        setStandalonePreview(null);
+      } catch {
+        if (!cancelled) {
+          setDoc(createBlankDocument(activeProjectId, t`Untitled project`));
+        }
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeProjectId, client, clock, doc?.jobId, jobs, projects, t]);
 
-  const reorderClips = useCallback(
-    (fromIndex: number, toIndex: number) => {
-      if (!selected || fromIndex === toIndex || toIndex < 0 || toIndex >= rawClips.length) return;
-      const keys = rawClips.map((c) => c.requestId ?? c.path);
-      const [moved] = keys.splice(fromIndex, 1);
-      keys.splice(toIndex, 0, moved);
-      setClipOrderByJob((prev) => ({ ...prev, [selected.id]: keys }));
+  const scheduleAutosave = useCallback(
+    (nextDoc: EditorDocument) => {
+      if (saveTimerRef.current) {
+        clearTimeout(saveTimerRef.current);
+      }
+      setSaveState('saving');
+      saveTimerRef.current = setTimeout(() => {
+        void client
+          .send({
+            name: RendererClientMessageName.StudioSaveTimeline,
+            payload: { jobId: nextDoc.jobId, document: nextDoc as unknown as Record<string, unknown> },
+          })
+          .then(() => {
+            setSaveState('saved');
+            setProjects((prev) =>
+              prev.map((p) =>
+                p.id === nextDoc.jobId
+                  ? {
+                      ...p,
+                      name: nextDoc.name || p.name,
+                      clipCount: nextDoc.clips.length,
+                      durationSec: getDocumentTotalDuration(nextDoc),
+                    }
+                  : p,
+              ),
+            );
+          })
+          .catch(() => setSaveState('idle'));
+      }, 500);
     },
-    [selected, rawClips],
+    [client],
   );
 
   useEffect(() => {
-    const handlePointerMove = (e: PointerEvent) => {
-      const state = pointerDragRef.current;
-      if (!state) return;
-      if (!state.active && Math.abs(e.clientY - state.startY) >= 4) {
-        state.active = true;
-        setDragState({ fromIndex: state.fromIndex, overIndex: state.overIndex });
-      }
-      if (!state.active) return;
-
-      let nextOver = state.overIndex;
-      for (let i = 0; i < clipRowRefs.current.length; i++) {
-        const el = clipRowRefs.current[i];
-        if (!el) continue;
-        const rect = el.getBoundingClientRect();
-        const midY = rect.top + rect.height / 2;
-        if (e.clientY < midY) {
-          nextOver = i;
-          break;
-        }
-        nextOver = i;
-      }
-      if (nextOver !== state.overIndex) {
-        state.overIndex = nextOver;
-        setDragState({ fromIndex: state.fromIndex, overIndex: nextOver });
-      }
-    };
-
-    const handlePointerUp = () => {
-      const state = pointerDragRef.current;
-      if (!state) return;
-      pointerDragRef.current = null;
-      setDragState(null);
-      if (state.active) {
-        if (state.fromIndex !== state.overIndex) {
-          reorderClips(state.fromIndex, state.overIndex);
-        }
-      } else {
-        setPreviewPath(state.clipPath);
-      }
-    };
-
-    window.addEventListener('pointermove', handlePointerMove);
-    window.addEventListener('pointerup', handlePointerUp);
-    window.addEventListener('pointercancel', handlePointerUp);
     return () => {
-      window.removeEventListener('pointermove', handlePointerMove);
-      window.removeEventListener('pointerup', handlePointerUp);
-      window.removeEventListener('pointercancel', handlePointerUp);
+      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
-  }, [reorderClips]);
+  }, []);
 
-  function updateGapTransition(gapIndex: number, value: StudioTransition) {
-    if (!selected) return;
-    const next = [...gapTransitions];
-    next[gapIndex] = value;
-    setTransitionsByJob((prev) => ({ ...prev, [selected.id]: next }));
-  }
+  const commitDoc = useCallback(
+    (updater: (current: EditorDocument) => EditorDocument, recordHistory = true) => {
+      setDoc((current) => {
+        if (!current) return current;
+        const next = updater(current);
+        if (next === current) return current;
+        if (recordHistory) {
+          setPast((prev) => [...prev.slice(-39), current]);
+          setFuture([]);
+        }
+        scheduleAutosave(next);
+        return next;
+      });
+    },
+    [scheduleAutosave],
+  );
 
-  async function runExport(action: ExportAction) {
-    if (!selected || busy) return;
+  const handleCreateProject = useCallback(async () => {
+    const nextNum = projects.length + 1;
+    const defaultName = t`Untitled project ${nextNum}`;
+    const blank = createBlankDocument('', defaultName);
+    try {
+      const created = await client.send({
+        name: RendererClientMessageName.StudioCreateProject,
+        payload: {
+          name: defaultName,
+          document: blank as unknown as Record<string, unknown>,
+        },
+      });
+      setProjects((prev) => [created.summary, ...prev]);
+      loadedProjectIdRef.current = null;
+      setActiveProjectId(created.id);
+      setParams({ project: created.id }, { replace: true });
+      setExportSuccessPath(undefined);
+      setError(undefined);
+    } catch (err) {
+      setError(String(err));
+    }
+  }, [client, projects.length, setParams, t]);
+
+  const handleDeleteCurrentProject = useCallback(async () => {
+    if (!activeProjectId || isExporting) return;
+    try {
+      const res = await client.send({
+        name: RendererClientMessageName.StudioDeleteProject,
+        payload: activeProjectId,
+      });
+      if (!res.ok) return;
+      const remaining = projects.filter((p) => p.id !== activeProjectId);
+      if (remaining.length > 0) {
+        setProjects(remaining);
+        loadedProjectIdRef.current = null;
+        setActiveProjectId(remaining[0].id);
+        setParams({ project: remaining[0].id }, { replace: true });
+      } else {
+        const defaultName = t`Untitled project 1`;
+        const blank = createBlankDocument('', defaultName);
+        const created = await client.send({
+          name: RendererClientMessageName.StudioCreateProject,
+          payload: { name: defaultName, document: blank as unknown as Record<string, unknown> },
+        });
+        setProjects([created.summary]);
+        loadedProjectIdRef.current = null;
+        setActiveProjectId(created.id);
+        setParams({ project: created.id }, { replace: true });
+      }
+      setExportSuccessPath(undefined);
+      setError(undefined);
+    } catch (err) {
+      setError(String(err));
+    }
+  }, [activeProjectId, isExporting, client, projects, setParams, t]);
+
+  const commitRenameProject = useCallback(() => {
+    const trimmed = renameDraft.trim();
+    setIsRenamingProject(false);
+    if (!trimmed || !doc) return;
+    commitDoc((current) => ({ ...current, name: trimmed }), false);
+  }, [renameDraft, doc, commitDoc]);
+
+  const undo = useCallback(() => {
+    setPast((prev) => {
+      const previous = prev.at(-1);
+      if (!previous || !doc) return prev;
+      setFuture((f) => [doc, ...f.slice(0, 39)]);
+      setDoc(previous);
+      scheduleAutosave(previous);
+      return prev.slice(0, -1);
+    });
+  }, [doc, scheduleAutosave]);
+
+  const redo = useCallback(() => {
+    setFuture((prev) => {
+      const next = prev[0];
+      if (!next || !doc) return prev;
+      setPast((p) => [...p.slice(-39), doc]);
+      setDoc(next);
+      scheduleAutosave(next);
+      return prev.slice(1);
+    });
+  }, [doc, scheduleAutosave]);
+
+  const onUpdateClip = useCallback(
+    (id: string, patch: Partial<EditorClip>) => {
+      commitDoc((current) => {
+        const clips = repackClips(current.clips.map((c) => (c.id === id ? { ...c, ...patch } : c)));
+        return { ...current, clips };
+      });
+    },
+    [commitDoc],
+  );
+
+  const onUpdateAllClips = useCallback(
+    (patch: Partial<EditorClip>) => {
+      commitDoc((current) => {
+        const clips = repackClips(current.clips.map((c) => ({ ...c, ...patch })));
+        return { ...current, clips };
+      });
+    },
+    [commitDoc],
+  );
+
+  const onTrimClip = useCallback(
+    (id: string, trimIn: number, trimOut: number) => {
+      commitDoc((current) => {
+        const clips = repackClips(current.clips.map((c) => (c.id === id ? { ...c, trimIn, trimOut } : c)));
+        return { ...current, clips };
+      }, false);
+    },
+    [commitDoc],
+  );
+
+  const onDeleteClip = useCallback(
+    (id: string) => {
+      commitDoc((current) => {
+        const clips = repackClips(current.clips.filter((c) => c.id !== id));
+        return {
+          ...current,
+          clips,
+          transitions: syncTransitions(clips, current.transitions),
+        };
+      });
+      setSelection({ kind: 'none' });
+    },
+    [commitDoc],
+  );
+
+  const onReorderClips = useCallback(
+    (fromIndex: number, toIndex: number) => {
+      commitDoc((current) => reorderClipsInDoc(current, fromIndex, toIndex));
+    },
+    [commitDoc],
+  );
+
+  const handleSeek = useCallback(
+    (sec: number) => {
+      clock.set(sec);
+      setPlayheadSec(sec);
+      setSeekVersion((v) => v + 1);
+    },
+    [clock],
+  );
+
+  const handleSyncPlayhead = useCallback(
+    (sec: number) => {
+      clock.set(sec);
+      setPlayheadSec(sec);
+    },
+    [clock],
+  );
+
+  const handleTogglePlay = useCallback(() => {
+    setIsPlaying((prev) => {
+      if (prev) {
+        // Pausing: sync React state to exact live video position
+        setPlayheadSec(Math.round(clock.get() * 1000) / 1000);
+        return false;
+      }
+      // Starting: auto-rewind to 0 only if already parked at the end of all timeline tracks
+      const total = doc ? getTimelineDisplayDuration(doc) : 0;
+      if (total <= 0) {
+        return false;
+      }
+      if (clock.get() >= total - 0.05) {
+        clock.set(0);
+        setPlayheadSec(0);
+        setSeekVersion((v) => v + 1);
+      }
+      return true;
+    });
+  }, [clock, doc]);
+
+  const handleStopPlayback = useCallback(
+    (finalSec: number) => {
+      clock.set(finalSec);
+      setPlayheadSec(finalSec);
+      setSeekVersion((v) => v + 1);
+      setIsPlaying(false);
+    },
+    [clock],
+  );
+
+  const onSplitAtTime = useCallback(
+    (targetSec: number, preferredTrack?: 'video' | 'audio') => {
+      if (!doc) return;
+      const safeSec = Math.round(targetSec * 100) / 100;
+      const selectedAudioId = selection.kind === 'bgm' ? selection.id : undefined;
+
+      const shouldTryAudioFirst =
+        preferredTrack === 'audio' ||
+        (preferredTrack !== 'video' &&
+          selection.kind === 'bgm' &&
+          canSplitAudioClipAtTime(doc, safeSec, selectedAudioId)) ||
+        (preferredTrack !== 'video' && !canSplitClipAtTime(doc, safeSec) && canSplitAudioClipAtTime(doc, safeSec));
+
+      if (shouldTryAudioFirst) {
+        const { doc: next, newAudioClipId } = splitAudioClipAtTime(
+          doc,
+          safeSec,
+          preferredTrack === 'audio' ? undefined : selectedAudioId,
+        );
+        if (newAudioClipId) {
+          setIsPlaying(false);
+          setError(undefined);
+          commitDoc(() => next);
+          setSelection({ kind: 'bgm', id: newAudioClipId });
+          clock.set(safeSec);
+          setPlayheadSec(safeSec);
+          setSeekVersion((v) => v + 1);
+          return;
+        }
+      }
+
+      if (preferredTrack !== 'audio') {
+        const { doc: next, newClipId } = splitClipAtPlayhead(doc, safeSec);
+        if (newClipId) {
+          setIsPlaying(false);
+          setError(undefined);
+          commitDoc(() => next);
+          setSelection({ kind: 'clip', id: newClipId });
+          clock.set(safeSec);
+          setPlayheadSec(safeSec);
+          setSeekVersion((v) => v + 1);
+          return;
+        }
+      }
+
+      setError(
+        <Trans>Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly.</Trans>,
+      );
+    },
+    [doc, selection, clock, commitDoc],
+  );
+
+  const onFreezeAtTime = useCallback(
+    (targetSec: number) => {
+      if (!doc || doc.clips.length === 0) return;
+      const safeSec = Math.round(targetSec * 100) / 100;
+      const { doc: next, frozenClipId } = freezeFrameAtTime(doc, safeSec, 2);
+      if (frozenClipId) {
+        setIsPlaying(false);
+        setError(undefined);
+        commitDoc(() => next);
+        setSelection({ kind: 'clip', id: frozenClipId });
+        clock.set(safeSec);
+        setPlayheadSec(safeSec);
+        setSeekVersion((v) => v + 1);
+      }
+    },
+    [doc, clock, commitDoc],
+  );
+
+  const onAddTextPreset = useCallback(
+    (presetId: LiteCutTextPresetId) => {
+      const meta = TEXT_PRESETS.find((p) => p.id === presetId) ?? TEXT_PRESETS[0];
+      const newId = nextEditorId('txt');
+      const liveSec = Math.round(clock.get() * 100) / 100;
+      commitDoc((current) => ({
+        ...current,
+        overlays: [
+          ...current.overlays,
+          {
+            id: newId,
+            content: meta.sample,
+            presetId: meta.id,
+            fontFamily: '微软雅黑',
+            fontSize: meta.fontSize,
+            fontWeight: meta.fontWeight,
+            fillColor: meta.fillColor,
+            align: 'center',
+            timelineStart: liveSec,
+            duration: 2.5,
+            x: 0.5,
+            y: 0.72,
+            opacity: 1,
+          },
+        ],
+      }));
+      setSelection({ kind: 'overlay', id: newId });
+    },
+    [commitDoc, clock],
+  );
+
+  const onUpdateOverlay = useCallback(
+    (id: string, patch: Partial<EditorTextOverlay>) => {
+      commitDoc((current) => ({
+        ...current,
+        overlays: current.overlays.map((o) => (o.id === id ? { ...o, ...patch } : o)),
+      }));
+    },
+    [commitDoc],
+  );
+
+  const onMoveOverlay = useCallback(
+    (id: string, timelineStart: number, duration: number) => {
+      commitDoc(
+        (current) => ({
+          ...current,
+          overlays: current.overlays.map((o) => (o.id === id ? { ...o, timelineStart, duration } : o)),
+        }),
+        false,
+      );
+    },
+    [commitDoc],
+  );
+
+  const onDeleteOverlay = useCallback(
+    (id: string) => {
+      commitDoc((current) => ({
+        ...current,
+        overlays: current.overlays.filter((o) => o.id !== id),
+      }));
+      setSelection({ kind: 'none' });
+    },
+    [commitDoc],
+  );
+
+  const onGenerateKillCaptions = useCallback(() => {
+    commitDoc((current) => generateKillOverlaysForDoc(current));
+  }, [commitDoc]);
+
+  const onUpdateTransition = useCallback(
+    (fromClipId: string, toClipId: string, patch: Partial<EditorTransition>) => {
+      commitDoc((current) => ({
+        ...current,
+        transitions: current.transitions.map((t) =>
+          t.fromClipId === fromClipId && t.toClipId === toClipId ? { ...t, ...patch } : t,
+        ),
+      }));
+    },
+    [commitDoc],
+  );
+
+  const onApplyTransitionAll = useCallback(
+    (type: LiteCutTransitionType, durationSec: number) => {
+      commitDoc((current) => ({
+        ...current,
+        transitions: current.transitions.map((t) => ({ ...t, type, durationSec })),
+      }));
+    },
+    [commitDoc],
+  );
+
+  const onApplyTransitionFromPanel = useCallback(
+    (type: LiteCutTransitionType, applyAll: boolean) => {
+      if (applyAll || selection.kind !== 'transition') {
+        commitDoc((current) => ({
+          ...current,
+          transitions: current.transitions.map((t) => ({ ...t, type })),
+        }));
+      } else {
+        onUpdateTransition(selection.fromClipId, selection.toClipId, { type });
+      }
+    },
+    [selection, commitDoc, onUpdateTransition],
+  );
+
+  const onApplyFilterFromPanel = useCallback(
+    (filterId: LiteCutFilterId, applyAll: boolean) => {
+      if (applyAll || selection.kind !== 'clip') {
+        commitDoc((current) => ({
+          ...current,
+          clips: current.clips.map((c) => ({ ...c, filterPreset: filterId })),
+        }));
+      } else {
+        onUpdateClip(selection.id, { filterPreset: filterId });
+      }
+    },
+    [selection, commitDoc, onUpdateClip],
+  );
+
+  const onUpdateAudioClip = useCallback(
+    (id: string, patch: Partial<EditorAudioClip>, recordHistory = true) => {
+      commitDoc((current) => {
+        const list = normalizeDocAudioClips(current);
+        return {
+          ...current,
+          bgm: null,
+          audioClips: list.map((clip) => (clip.id === id ? { ...clip, ...patch } : clip)),
+        };
+      }, recordHistory);
+    },
+    [commitDoc],
+  );
+
+  const onDeleteAudioClip = useCallback(
+    (id: string) => {
+      commitDoc((current) => {
+        const nextList = normalizeDocAudioClips(current).filter((clip) => clip.id !== id);
+        return {
+          ...current,
+          bgm: null,
+          audioClips: nextList,
+        };
+      });
+      setSelection((prev) => (prev.kind === 'bgm' && (!prev.id || prev.id === id) ? { kind: 'none' } : prev));
+    },
+    [commitDoc],
+  );
+
+  const onFitAudioClipToVideoEnd = useCallback(
+    (id: string) => {
+      commitDoc((current) => {
+        const videoEnd = getDocumentTotalDuration(current);
+        if (videoEnd <= 0.2) return current;
+        const list = normalizeDocAudioClips(current);
+        return {
+          ...current,
+          bgm: null,
+          audioClips: list.map((clip) => {
+            if (clip.id !== id) return clip;
+            const maxTrimOut = Math.min(
+              clip.sourceDuration,
+              Math.max(clip.trimIn + 0.2, clip.trimIn + (videoEnd - clip.timelineStart)),
+            );
+            return { ...clip, trimOut: Math.round(maxTrimOut * 100) / 100 };
+          }),
+        };
+      });
+    },
+    [commitDoc],
+  );
+
+  const onChangeCanvas = useCallback(
+    (canvasId: LiteCutCanvasId) => {
+      const preset = CANVAS_PRESETS.find((p) => p.id === canvasId);
+      if (!preset) return;
+      commitDoc((current) => ({
+        ...current,
+        output: {
+          ...current.output,
+          canvasId: preset.id,
+          width: preset.width,
+          height: preset.height,
+          canvasFit: preset.id === '9:16' && current.output.canvasFit === 'contain' ? 'blur' : current.output.canvasFit,
+        },
+      }));
+    },
+    [commitDoc],
+  );
+
+  const onUpdateOutput = useCallback(
+    (patch: Partial<EditorOutputConfig>) => {
+      commitDoc((current) => ({
+        ...current,
+        output: { ...current.output, ...patch },
+      }));
+    },
+    [commitDoc],
+  );
+
+  const onAddRecordedClip = useCallback(
+    (media: StudioMedia, insertIndex?: number) => {
+      const newId = nextEditorId('clip');
+      commitDoc((current) => {
+        const added: EditorClip = {
+          id: newId,
+          name: media.name,
+          filePath: media.path,
+          requestId: media.requestId,
+          sourceDuration: Math.max(0.2, media.seconds),
+          width: media.width || 1920,
+          height: media.height || 1080,
+          timelineStart: 0,
+          trimIn: 0,
+          trimOut: Math.max(0.2, media.seconds),
+          speed: 1,
+          reverse: false,
+          volume: 1,
+          muted: false,
+          fadeInSec: 0,
+          fadeOutSec: 0,
+          filterPreset: 'none',
+          brightness: 0,
+          contrast: 0,
+          saturation: 0,
+          contentFit: 'inherit',
+          kills: media.kills,
+          killMarkers: media.killMarkers ?? [],
+        };
+        const rawClips = [...current.clips];
+        const idx = insertIndex !== undefined ? Math.max(0, Math.min(rawClips.length, insertIndex)) : rawClips.length;
+        rawClips.splice(idx, 0, added);
+        const clips = repackClips(rawClips);
+        return { ...current, clips, transitions: syncTransitions(clips, current.transitions) };
+      });
+      setSelection({ kind: 'clip', id: newId });
+    },
+    [commitDoc],
+  );
+
+  const onAddExternalVideo = useCallback(
+    (media: EditorExternalMedia, insertIndex?: number) => {
+      const newId = nextEditorId('extclip');
+      commitDoc((current) => {
+        const added: EditorClip = {
+          id: newId,
+          name: media.name,
+          filePath: media.path,
+          sourceDuration: Math.max(0.2, media.durationSec),
+          width: media.width || 1920,
+          height: media.height || 1080,
+          timelineStart: 0,
+          trimIn: 0,
+          trimOut: Math.max(0.2, media.durationSec),
+          speed: 1,
+          reverse: false,
+          volume: 1,
+          muted: false,
+          fadeInSec: 0,
+          fadeOutSec: 0,
+          filterPreset: 'none',
+          brightness: 0,
+          contrast: 0,
+          saturation: 0,
+          contentFit: 'inherit',
+          kills: 0,
+          killMarkers: [],
+        };
+        const rawClips = [...current.clips];
+        const idx = insertIndex !== undefined ? Math.max(0, Math.min(rawClips.length, insertIndex)) : rawClips.length;
+        rawClips.splice(idx, 0, added);
+        const clips = repackClips(rawClips);
+        return { ...current, clips, transitions: syncTransitions(clips, current.transitions) };
+      });
+      setSelection({ kind: 'clip', id: newId });
+    },
+    [commitDoc],
+  );
+
+  const onDropPanelMedia = useCallback(
+    (payload: EditorDragMediaPayload, insertIndex: number) => {
+      if (payload.kind === 'recorded') {
+        for (const job of jobs) {
+          const found = job.media.find((m) => m.kind === 'clip' && m.path === payload.path);
+          if (found) {
+            onAddRecordedClip(found, insertIndex);
+            return;
+          }
+        }
+      } else if (doc) {
+        const found = doc.externalMedia.find((m) => m.kind === 'video' && m.path === payload.path);
+        if (found) {
+          onAddExternalVideo(found, insertIndex);
+        }
+      }
+    },
+    [jobs, doc, onAddRecordedClip, onAddExternalVideo],
+  );
+
+  const onImportLocalFiles = useCallback(
+    async (filePaths: string[], insertIndex?: number) => {
+      /* oxlint-disable lingui/no-unlocalized-strings */
+      const videoExts = new Set(['.mp4', '.mov', '.mkv', '.avi', '.webm', '.m4v']);
+      const audioExts = new Set(['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg']);
+      /* oxlint-enable lingui/no-unlocalized-strings */
+      const supported = filePaths.filter((p) => {
+        const dot = p.lastIndexOf('.');
+        if (dot === -1) return false;
+        const ext = p.slice(dot).toLowerCase();
+        return videoExts.has(ext) || audioExts.has(ext);
+      });
+      if (supported.length === 0) {
+        setError(<Trans>Unsupported file type. Drop MP4/MOV/MKV videos or MP3/WAV audio files.</Trans>);
+        return;
+      }
+
+      setIsImporting(true);
+      setError(undefined);
+      try {
+        const probedVideos: EditorExternalMedia[] = [];
+        const probedAudios: EditorAudioClip[] = [];
+        for (const filePath of supported) {
+          const dot = filePath.lastIndexOf('.');
+          const ext = filePath.slice(dot).toLowerCase();
+          const info = await client.send({
+            name: RendererClientMessageName.StudioProbeMedia,
+            payload: filePath,
+          });
+          if (!info.ok || !info.path || !info.durationSec) continue;
+          if (audioExts.has(ext) || info.kind === 'audio') {
+            probedAudios.push({
+              id: nextEditorId('aud'),
+              path: info.path,
+              name: info.name ?? filePath,
+              sourceDuration: Math.max(0.2, info.durationSec),
+              timelineStart: 0,
+              trimIn: 0,
+              trimOut: Math.max(0.2, info.durationSec),
+              volume: 0.45,
+              muted: false,
+              fadeInSec: 0.5,
+              fadeOutSec: 1.5,
+            });
+          } else {
+            probedVideos.push({
+              path: info.path,
+              name: info.name ?? filePath,
+              kind: 'video',
+              durationSec: info.durationSec,
+              width: info.width ?? 1920,
+              height: info.height ?? 1080,
+              bytes: info.bytes ?? 0,
+            });
+          }
+        }
+
+        if (probedVideos.length === 0 && probedAudios.length === 0) {
+          setError(<Trans>Failed to inspect imported media file.</Trans>);
+          return;
+        }
+
+        let lastClipId: string | undefined;
+        let lastAudioId: string | undefined;
+        commitDoc((current) => {
+          let externalMedia = current.externalMedia;
+          const addedClips: EditorClip[] = [];
+          for (const extItem of probedVideos) {
+            if (!externalMedia.some((m) => m.path === extItem.path)) {
+              externalMedia = [extItem, ...externalMedia];
+            }
+            const id = nextEditorId('extclip');
+            lastClipId = id;
+            addedClips.push({
+              id,
+              name: extItem.name,
+              filePath: extItem.path,
+              sourceDuration: extItem.durationSec,
+              width: extItem.width,
+              height: extItem.height,
+              timelineStart: 0,
+              trimIn: 0,
+              trimOut: extItem.durationSec,
+              speed: 1,
+              reverse: false,
+              volume: 1,
+              muted: false,
+              fadeInSec: 0,
+              fadeOutSec: 0,
+              filterPreset: 'none',
+              brightness: 0,
+              contrast: 0,
+              saturation: 0,
+              contentFit: 'inherit',
+              kills: 0,
+              killMarkers: [],
+            });
+          }
+
+          let nextClips = current.clips;
+          let nextTransitions = current.transitions;
+          if (addedClips.length > 0) {
+            const raw = [...current.clips];
+            const idx = insertIndex !== undefined ? Math.max(0, Math.min(raw.length, insertIndex)) : raw.length;
+            raw.splice(idx, 0, ...addedClips);
+            nextClips = repackClips(raw);
+            nextTransitions = syncTransitions(nextClips, current.transitions);
+          }
+
+          let nextAudioClips = normalizeDocAudioClips(current);
+          if (probedAudios.length > 0) {
+            lastAudioId = probedAudios.at(-1)?.id;
+            nextAudioClips = [...nextAudioClips, ...probedAudios];
+          }
+
+          return {
+            ...current,
+            externalMedia,
+            clips: nextClips,
+            transitions: nextTransitions,
+            bgm: null,
+            audioClips: nextAudioClips,
+          };
+        });
+        if (lastClipId) {
+          setSelection({ kind: 'clip', id: lastClipId });
+        } else if (lastAudioId) {
+          setSelection({ kind: 'bgm', id: lastAudioId });
+        }
+      } catch (err) {
+        setError(String(err));
+      } finally {
+        setIsImporting(false);
+      }
+    },
+    [client, commitDoc],
+  );
+
+  const onImportLocalVideo = useCallback(async () => {
+    const result = await window.csdm.showOpenDialog({
+      properties: ['openFile', 'multiSelections'],
+      /* oxlint-disable lingui/no-unlocalized-strings */
+      filters: [{ name: 'Videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'] }],
+      /* oxlint-enable lingui/no-unlocalized-strings */
+    });
+    if (result.canceled || result.filePaths.length === 0) return;
+    await onImportLocalFiles(result.filePaths);
+  }, [onImportLocalFiles]);
+
+  const onImportLocalBgm = useCallback(async () => {
+    const result = await window.csdm.showOpenDialog({
+      properties: ['openFile'],
+      /* oxlint-disable lingui/no-unlocalized-strings */
+      filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'] }],
+      /* oxlint-enable lingui/no-unlocalized-strings */
+    });
+    const filePath = result.filePaths[0];
+    if (result.canceled || !filePath) return;
+    await onImportLocalFiles([filePath]);
+  }, [onImportLocalFiles]);
+
+  const onDeleteSelected = useCallback(() => {
+    if (selection.kind === 'clip') {
+      onDeleteClip(selection.id);
+    } else if (selection.kind === 'overlay') {
+      onDeleteOverlay(selection.id);
+    } else if (selection.kind === 'bgm' && doc) {
+      const targetId = selection.id ?? normalizeDocAudioClips(doc)[0]?.id;
+      if (targetId) {
+        onDeleteAudioClip(targetId);
+      }
+    }
+  }, [selection, doc, onDeleteClip, onDeleteOverlay, onDeleteAudioClip]);
+
+  const onExportMontage = useCallback(async () => {
+    if (!activeProjectId || !doc || doc.clips.length === 0 || busy || isExporting) return;
     setBusy(true);
     setError(undefined);
-    setCompletedAction(undefined);
-    setPendingAction(action);
-    wasExportingRef.current = true;
+    setExportSuccessPath(undefined);
+    setExportSuccessElapsedSec(undefined);
+    setLiveExportElapsedSec(0);
+    setIsPlaying(false);
     try {
-      const clipOrder = rawClips.map((c) => c.requestId).filter((id): id is string => Boolean(id));
-      const options: StudioControl['options'] =
-        action === 'export'
-          ? {
-              transition: gapTransitions[0] ?? 'fade',
-              transitionSeconds: 0.35,
-              clipOrder,
-              transitions: gapTransitions,
-            }
-          : action === 'quick-cut'
-            ? { clipOrder }
-            : action === 'keys-overlay'
-              ? { clipRequestId: activeMedia?.requestId ?? rawClips[0]?.requestId }
-              : undefined;
-      const result = await client.send({
-        name: RendererClientMessageName.StudioControl,
-        payload: { id: selected.id, action, options },
+      const cleanBaseName = sanitizeOutputBaseName(doc.output.filename, doc.name || 'democraft_montage');
+      const syncedDoc: EditorDocument = {
+        ...doc,
+        name: cleanBaseName,
+        output: {
+          ...doc.output,
+          filename: cleanBaseName,
+          format: doc.output.format ?? 'mp4',
+        },
+      };
+      setDoc(syncedDoc);
+      setProjects((prev) => prev.map((p) => (p.id === activeProjectId ? { ...p, name: cleanBaseName } : p)));
+      await client.send({
+        name: RendererClientMessageName.StudioSaveTimeline,
+        payload: { jobId: activeProjectId, document: syncedDoc as unknown as Record<string, unknown> },
       });
-      if (!result.accepted) {
-        setPendingAction(undefined);
-        wasExportingRef.current = false;
+      const projectBody = buildLiteCutProjectBody(syncedDoc);
+      exportStartedAtRef.current = Date.now();
+      const reply = await client.send({
+        name: RendererClientMessageName.StudioControl,
+        payload: {
+          id: activeProjectId,
+          action: 'litecut-render',
+          options: { projectBody },
+        },
+      });
+      if (!reply.accepted) {
+        exportStartedAtRef.current = null;
         setError(
-          result.reason === 'busy' ? (
-            <Trans>Another video task is running.</Trans>
+          reply.reason === 'busy' ? (
+            <Trans>Another recording or export task is currently running.</Trans>
           ) : (
-            <Trans>This action is unavailable for the current task.</Trans>
+            <Trans>Unable to start export right now.</Trans>
           ),
         );
+        return;
       }
-    } catch {
-      setPendingAction(undefined);
-      wasExportingRef.current = false;
-      setError(<Trans>The recording service could not perform this action.</Trans>);
+      await refreshProjects();
+    } catch (err) {
+      exportStartedAtRef.current = null;
+      setError(String(err));
     } finally {
-      await refresh();
       setBusy(false);
     }
+  }, [activeProjectId, doc, busy, isExporting, client, refreshProjects]);
+
+  // Keyboard shortcuts
+  useEffect(() => {
+    const onKeyDown = (event: KeyboardEvent) => {
+      if (document.getElementById(SETTINGS_ELEMENT_ID)) return;
+      const target = event.target as HTMLElement | null;
+      const isTyping =
+        target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
+      if (isTyping) return;
+
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
+        event.preventDefault();
+        if (event.shiftKey) redo();
+        else undo();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'y') {
+        event.preventDefault();
+        redo();
+        return;
+      }
+      if (event.code === 'Space') {
+        event.preventDefault();
+        handleTogglePlay();
+        return;
+      }
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        onSplitAtTime(clock.get());
+        return;
+      }
+      if (event.key.toLowerCase() === 'b') {
+        event.preventDefault();
+        setRazorMode((prev) => !prev);
+        return;
+      }
+      if (event.key === 'Escape' || event.key.toLowerCase() === 'v') {
+        setRazorMode(false);
+        return;
+      }
+      if (event.key === 'Delete' || event.key === 'Backspace') {
+        event.preventDefault();
+        onDeleteSelected();
+        return;
+      }
+      if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+        event.preventDefault();
+        const step = event.shiftKey ? 1 : 0.1;
+        const delta = event.key === 'ArrowLeft' ? -step : step;
+        const total = doc ? getTimelineDisplayDuration(doc) : 0;
+        const next = Math.round(Math.max(0, Math.min(total, clock.get() + delta)) * 100) / 100;
+        handleSeek(next);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [undo, redo, onSplitAtTime, onDeleteSelected, handleTogglePlay, handleSeek, clock, doc]);
+
+  if (!doc || !activeProjectId) {
+    return (
+      <div className="flex h-full items-center justify-center bg-gray-50 text-caption text-gray-500">
+        <Trans>Loading edit workstation...</Trans>
+      </div>
+    );
   }
 
+  const totalClipsDuration = doc.clips.reduce((acc, c) => acc + getClipTimelineDuration(c), 0);
+  const blendMode: FrameBlendMode = doc.output.frameBlendMode ?? 'off';
+  const blendStrength: FrameBlendStrength = doc.output.frameBlendStrength ?? 'medium';
+  const framemeldReady = Boolean(studioConfig?.framemeldAvailable);
+  const framemeldSharpenReady = Boolean(studioConfig?.framemeldSharpenAvailable);
+  const exportBlockedByFrameMeld = (blendMode === 'framemeld' || blendMode === 'ffmpeg_blend') && !framemeldReady;
+
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-gray-50 p-16">
-      <header className="mb-12 flex flex-wrap items-center justify-between gap-12">
-        <div className="flex items-baseline gap-12">
-          <h1 className="text-subtitle text-gray-900">
-            <Trans>Edit workstation</Trans>
-          </h1>
-          <p className="text-caption text-gray-600">
-            <Trans>Drag clips to reorder, set transitions between cuts, and export montages.</Trans>
-          </p>
-        </div>
-        <div className="flex items-center gap-8">
-          <Button onClick={() => openSettings(SettingsCategory.Video)}>
-            <Trans>Output folders</Trans>
-          </Button>
-          {activeMedia && (
-            <Button onClick={() => window.csdm.browseToFile(activeMedia.path)}>
-              <Trans>Open output folder</Trans>
-            </Button>
-          )}
-          <Link
-            to={RoutePath.Studio}
-            className="rounded-8 bg-gray-200 px-12 py-8 text-caption text-gray-900 no-underline hover:bg-gray-300"
+    <div className="isolate flex size-full flex-col overflow-hidden bg-gray-50">
+      {/* Top workstation header: Back | Project selector | + New project | Rename / Delete | Export */}
+      <header className="flex h-[42px] shrink-0 items-center justify-between gap-12 border-b border-b-gray-300/70 bg-gray-75 px-16">
+        <div className="flex min-w-0 items-center gap-8">
+          <button
+            type="button"
+            onClick={() => void navigate(RoutePath.Studio)}
+            className="flex h-28 shrink-0 cursor-pointer items-center gap-4 rounded-4 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
-            <Trans>Recording queue</Trans>
-          </Link>
-          <Button
+            <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <path
+                d="M12.5 5.5L8 10L12.5 14.5"
+                stroke="currentColor"
+                strokeWidth="1.6"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+            <Trans>Back</Trans>
+          </button>
+
+          <div className="h-16 w-px shrink-0 bg-gray-300/80" />
+
+          {isRenamingProject ? (
+            <input
+              type="text"
+              autoFocus={true}
+              value={renameDraft}
+              onChange={(e) => setRenameDraft(e.target.value)}
+              onBlur={commitRenameProject}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') commitRenameProject();
+                if (e.key === 'Escape') setIsRenamingProject(false);
+              }}
+              className="h-28 w-[220px] rounded-4 bg-gray-100 px-8 text-[11px] text-gray-900 ring-1 ring-blue-500 focus:outline-hidden"
+            />
+          ) : (
+            <select
+              value={activeProjectId}
+              onChange={(e) => {
+                const nextId = e.target.value;
+                loadedProjectIdRef.current = null;
+                setActiveProjectId(nextId);
+                setParams({ project: nextId }, { replace: true });
+                setExportSuccessPath(undefined);
+                setError(undefined);
+              }}
+              className="h-28 max-w-[240px] appearance-none rounded-4 bg-gray-100 px-8 pr-24 text-[11px] font-medium text-gray-900 ring-1 ring-gray-300/70"
+            >
+              {projects.map((p) => (
+                <option key={p.id} value={p.id}>
+                  {p.name}
+                </option>
+              ))}
+            </select>
+          )}
+
+          <EditorTooltip label={<Trans>New blank project</Trans>} placement="bottom">
+            <button
+              type="button"
+              onClick={() => void handleCreateProject()}
+              className="flex h-28 shrink-0 cursor-pointer items-center gap-4 rounded-4 bg-gray-200/70 px-8 text-[11px] text-gray-800 transition-colors hover:bg-gray-200 hover:text-gray-900"
+            >
+              <svg viewBox="0 0 16 16" className="size-12" fill="none" aria-hidden="true">
+                <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+              </svg>
+              <Trans>New project</Trans>
+            </button>
+          </EditorTooltip>
+
+          <EditorTooltip label={<Trans>Rename project</Trans>} placement="bottom">
+            <button
+              type="button"
+              onClick={() => {
+                setRenameDraft(doc.name || activeProject?.name || '');
+                setIsRenamingProject(true);
+              }}
+              className="flex size-28 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            >
+              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                <path
+                  d="M13.5 4.5L15.5 6.5L7 15H5V13L13.5 4.5Z"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </EditorTooltip>
+
+          <EditorTooltip label={<Trans>Delete project</Trans>} placement="bottom">
+            <button
+              type="button"
+              disabled={isExporting}
+              onClick={() => void handleDeleteCurrentProject()}
+              className="flex size-28 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-red-600/15 hover:text-red-400 disabled:opacity-35"
+            >
+              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                <path
+                  d="M5.5 6.5H14.5M8 6.5V5H12V6.5M6.5 6.5L7.2 15H12.8L13.5 6.5"
+                  stroke="currentColor"
+                  strokeWidth="1.4"
+                  strokeLinecap="round"
+                  strokeLinejoin="round"
+                />
+              </svg>
+            </button>
+          </EditorTooltip>
+
+          <span className="hidden pl-4 text-[11px] text-gray-500 tabular-nums lg:inline">
+            {doc.clips.length} <Trans>clips</Trans> · {totalClipsDuration.toFixed(1)}s
+          </span>
+          {saveState === 'saving' && (
+            <span className="text-[11px] text-gray-500">
+              <Trans>Saving...</Trans>
+            </span>
+          )}
+          {saveState === 'saved' && (
+            <span className="text-[11px] text-gray-500">
+              <Trans>Saved</Trans>
+            </span>
+          )}
+        </div>
+
+        <div className="flex items-center gap-8">
+          <button
+            type="button"
+            disabled={doc.clips.length === 0 && doc.overlays.length === 0 && normalizeDocAudioClips(doc).length === 0}
             onClick={() => {
-              setError(undefined);
-              void refresh();
+              commitDoc((current) => ({
+                ...current,
+                clips: [],
+                transitions: [],
+                overlays: [],
+                bgm: null,
+                audioClips: [],
+              }));
+              setSelection({ kind: 'none' });
+              handleSeek(0);
+            }}
+            className="h-28 cursor-pointer rounded-4 px-8 text-[11px] text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-35"
+          >
+            <Trans>Clear timeline</Trans>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => openSettings(SettingsCategory.Video)}
+            className="h-28 cursor-pointer rounded-4 px-8 text-[11px] text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+          >
+            <Trans>Output folder</Trans>
+          </button>
+
+          <Button
+            variant={ButtonVariant.Primary}
+            isDisabled={busy || isExporting || doc.clips.length === 0}
+            onClick={() => {
+              setIsPlaying(false);
+              const stripped = stripVideoExtension(doc.output.filename);
+              if (stripped !== doc.output.filename) {
+                onUpdateOutput({ filename: stripped });
+              }
+              void refreshConfig();
+              setShowExportModal(true);
             }}
           >
-            <Trans>Refresh</Trans>
+            {isExporting ? <Trans>Exporting {exportProgress}%...</Trans> : <Trans>Export video</Trans>}
           </Button>
         </div>
       </header>
 
+      {/* Progress / notification strip */}
+      {isExporting && (
+        <div className="flex shrink-0 items-center gap-12 border-b border-b-blue-500/30 bg-blue-600/10 px-12 py-4">
+          <span className="shrink-0 text-caption font-medium text-blue-400 tabular-nums">
+            {exportStage === 'framemeld' ? (
+              <Trans>FrameMeld AI frame blending: {exportProgress}%</Trans>
+            ) : exportStage === 'blending' ? (
+              <Trans>Applying motion blur frame blend: {exportProgress}%</Trans>
+            ) : exportStage === 'remuxing' ? (
+              <Trans>Packaging output format: {exportProgress}%</Trans>
+            ) : (
+              <Trans>Rendering montage with LiteCut: {exportProgress}%</Trans>
+            )}
+          </span>
+          <div className="h-4 flex-1 overflow-hidden rounded-full bg-gray-200">
+            <div
+              className="h-full rounded-full bg-blue-600 transition-all duration-150"
+              style={{ width: `${Math.max(4, exportProgress)}%` }}
+            />
+          </div>
+          <span className="shrink-0 text-[11px] text-blue-400 tabular-nums">
+            <Trans>Elapsed {elapsedLabel}</Trans>
+          </span>
+        </div>
+      )}
+
       {error && (
-        <p role="alert" className="mb-12 text-caption text-red-600">
-          {error}
-        </p>
-      )}
-
-      {(isSelectedExporting || (busy && pendingAction)) && (
-        <div
-          role="status"
-          className="mb-12 flex items-center gap-10 rounded-8 bg-blue-600/12 px-12 py-8 text-caption text-blue-600"
-        >
-          <span className="size-8 animate-pulse rounded-full bg-blue-600" />
-          <span className="text-body-strong">
-            {pendingAction === 'quick-cut' ? (
-              <Trans>Rendering quick-cut highlight video…</Trans>
-            ) : pendingAction === 'keys-overlay' ? (
-              <Trans>Rendering keystrokes overlay video…</Trans>
-            ) : pendingAction === 'litecut' ? (
-              <Trans>Building LiteCut multi-track project…</Trans>
-            ) : (
-              <Trans>Exporting montage video… Please wait.</Trans>
-            )}
-          </span>
-        </div>
-      )}
-
-      {completedAction && !isSelectedExporting && (
-        <div
-          role="status"
-          className="mb-12 flex flex-wrap items-center justify-between gap-8 rounded-8 bg-green-400/15 px-12 py-8 text-caption text-green-700"
-        >
-          <span className="text-body-strong">
-            {completedAction.action === 'litecut' ? (
-              <Trans>LiteCut project created successfully.</Trans>
-            ) : (
-              <Trans>Export finished! Preview updated below.</Trans>
-            )}
-          </span>
-          {completedAction.filePath && (
-            <Button onClick={() => window.csdm.browseToFile(completedAction.filePath!)}>
-              <Trans>Open output folder</Trans>
-            </Button>
-          )}
-        </div>
-      )}
-
-      {jobs === undefined ? (
-        <p role="status" className="text-caption text-gray-600">
-          <Trans>Loading recorded media…</Trans>
-        </p>
-      ) : editableJobs.length === 0 ? (
-        <div className="flex flex-1 flex-col items-center justify-center gap-12 rounded-12 bg-gray-75 p-24">
-          <p className="text-body text-gray-700">
-            <Trans>No recorded clips ready for editing yet.</Trans>
-          </p>
-          <Link
-            to={RoutePath.StudioSelect}
-            className="rounded-8 bg-blue-600 px-16 py-8 text-body-strong text-white no-underline hover:bg-blue-700"
+        <div className="flex shrink-0 items-center justify-between gap-8 border-b border-b-red-500/30 bg-red-600/10 px-12 py-4 text-caption text-red-400">
+          <span className="truncate">{error}</span>
+          <button
+            type="button"
+            onClick={() => setError(undefined)}
+            className="cursor-pointer rounded-4 px-8 py-2 hover:bg-red-600/20"
           >
-            <Trans>Select clips to record</Trans>
-          </Link>
+            <Trans>Dismiss</Trans>
+          </button>
         </div>
-      ) : (
-        <div className="grid min-h-0 flex-1 grid-cols-1 gap-12 lg:grid-cols-[210px_minmax(0,1fr)] xl:grid-cols-[210px_minmax(0,1fr)_380px]">
-          <aside className="flex min-h-0 flex-col rounded-12 bg-gray-75 p-12">
-            <h2 className="mb-8 px-4 text-body-strong text-gray-900">
-              <Trans>Recorded sessions</Trans>
-            </h2>
-            <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pr-4">
-              {editableJobs.map((job) => {
-                const isSelected = job.id === selected?.id;
-                const title = job.maps?.join(' · ') || job.id.slice(0, 8);
-                const mediaCount = job.media.length;
-                const editCount = job.edits.length;
-                return (
-                  <button
-                    key={job.id}
-                    type="button"
-                    aria-pressed={isSelected}
-                    onClick={() => {
-                      setPreviewPath(undefined);
-                      setCompletedAction(undefined);
-                      setParams({ job: job.id });
-                    }}
-                    className={clsx(
-                      'flex w-full cursor-pointer flex-col gap-4 rounded-8 p-10 text-left transition-colors duration-85',
-                      isSelected ? 'bg-blue-600/12 text-blue-600' : 'bg-gray-100/70 text-gray-900 hover:bg-gray-200/70',
-                    )}
-                  >
-                    <div className="flex items-start justify-between gap-8">
-                      <span className="truncate text-body-strong">{title}</span>
-                      <JobStatusBadge phase={job.phase} />
-                    </div>
-                    <span className="truncate text-caption text-gray-600">{job.player ?? job.steamId}</span>
-                    <span className="text-caption text-gray-600 tabular-nums">
-                      <Trans>
-                        {mediaCount} clips · {editCount} projects
-                      </Trans>
-                    </span>
-                  </button>
-                );
-              })}
-            </div>
-          </aside>
+      )}
 
-          {selected && (
-            <section className="flex min-h-0 min-w-0 flex-col gap-12">
-              <div className="flex min-h-0 flex-1 flex-col gap-10 rounded-12 bg-gray-75 p-12">
-                <div className="flex flex-wrap items-start justify-between gap-8">
-                  <div className="flex min-w-0 flex-1 flex-col gap-2">
-                    <div className="flex items-center gap-8">
-                      <h2 className="truncate text-body-strong text-gray-900">
-                        {activeMedia ? activeMedia.name : selected.maps?.join(' · ') || selected.id.slice(0, 8)}
-                      </h2>
-                      <JobStatusBadge phase={selected.phase} />
-                    </div>
-                    {activeMedia && (
-                      <p className="truncate text-caption text-gray-500" title={activeMedia.path}>
-                        {activeMedia.path}
-                      </p>
-                    )}
-                  </div>
-                  <div className="flex shrink-0 items-center gap-8 text-caption text-gray-600 tabular-nums">
-                    {activeMedia ? (
-                      <>
-                        <span>
-                          {activeMedia.width} × {activeMedia.height}
-                        </span>
-                        <span>·</span>
-                        <DurationLabel seconds={activeMedia.seconds} />
-                        <span>·</span>
-                        <FileSizeLabel bytes={activeMedia.bytes} />
-                        <RevealButton onClick={() => window.csdm.browseToFile(activeMedia.path)} />
-                      </>
-                    ) : (
-                      <span>
-                        {selected.player ?? selected.steamId} · <DurationLabel seconds={selected.seconds} />
-                      </span>
-                    )}
-                  </div>
+      {exportSuccessPath && !isExporting && (
+        <div className="flex shrink-0 items-center justify-between gap-8 border-b border-b-green-500/30 bg-green-600/10 px-12 py-4 text-caption text-green-400">
+          <div className="flex min-w-0 items-center gap-8">
+            <span className="truncate">
+              <Trans>Export complete:</Trans> {exportSuccessPath}
+            </span>
+            {successElapsedLabel && (
+              <span className="shrink-0 rounded-4 bg-green-500/15 px-8 py-2 text-[11px] text-green-400 tabular-nums">
+                <Trans>Duration {successElapsedLabel}</Trans>
+              </span>
+            )}
+          </div>
+          <div className="flex items-center gap-8">
+            <button
+              type="button"
+              onClick={() =>
+                setStandalonePreview({
+                  path: exportSuccessPath,
+                  name: exportSuccessPath.split(/[/\\]/).pop() || 'export.mp4',
+                })
+              }
+              className="cursor-pointer rounded-4 bg-green-600 px-8 py-2 text-caption text-white hover:bg-green-700"
+            >
+              <Trans>Play exported</Trans>
+            </button>
+            <RevealButton onClick={() => window.csdm.browseToFile(exportSuccessPath)} />
+            <button
+              type="button"
+              onClick={() => {
+                setExportSuccessPath(undefined);
+                setExportSuccessElapsedSec(undefined);
+              }}
+              className="cursor-pointer rounded-4 px-8 py-2 text-gray-600 hover:text-gray-900"
+            >
+              <Trans>Close</Trans>
+            </button>
+          </div>
+        </div>
+      )}
+
+      {/* Upper workspace (Media | Canvas | optional Inspector) */}
+      <div className="flex min-h-0 flex-1 overflow-hidden">
+        <EditorMediaPanel
+          jobs={jobs}
+          doc={doc}
+          selection={selection}
+          isImporting={isImporting}
+          onAddRecordedClip={onAddRecordedClip}
+          onAddExternalVideo={onAddExternalVideo}
+          onImportLocalVideo={() => void onImportLocalVideo()}
+          onImportLocalBgm={() => void onImportLocalBgm()}
+          onDropLocalFiles={(paths) => void onImportLocalFiles(paths)}
+          onDeleteAudioClip={onDeleteAudioClip}
+          onSelectAudioClip={(id) => setSelection({ kind: 'bgm', id })}
+          onAddTextPreset={onAddTextPreset}
+          onGenerateKillCaptions={onGenerateKillCaptions}
+          onApplyTransition={onApplyTransitionFromPanel}
+          onApplyFilter={onApplyFilterFromPanel}
+        />
+
+        <EditorCanvas
+          doc={doc}
+          clock={clock}
+          playheadSec={playheadSec}
+          seekVersion={seekVersion}
+          isPlaying={isPlaying}
+          selection={selection}
+          standalonePreview={standalonePreview}
+          isCanvasPanelOpen={showCanvasPanel && selection.kind === 'none'}
+          onToggleCanvasPanel={() => {
+            if (showCanvasPanel && selection.kind === 'none') {
+              setShowCanvasPanel(false);
+            } else {
+              setSelection({ kind: 'none' });
+              setShowCanvasPanel(true);
+            }
+          }}
+          onExitStandalonePreview={() => setStandalonePreview(null)}
+          onSeek={handleSeek}
+          onSyncPlayhead={handleSyncPlayhead}
+          onTogglePlay={handleTogglePlay}
+          onStopPlayback={handleStopPlayback}
+          onSelect={(next) => {
+            setSelection(next);
+            if (next.kind === 'none') {
+              setShowCanvasPanel(false);
+            }
+          }}
+          onUpdateOverlay={onUpdateOverlay}
+          onChangeMasterVolume={(vol) => onUpdateOutput({ masterVolume: vol })}
+        />
+
+        <EditorInspector
+          doc={doc}
+          selection={selection}
+          showCanvasPanel={showCanvasPanel}
+          onClose={() => {
+            setSelection({ kind: 'none' });
+            setShowCanvasPanel(false);
+          }}
+          onUpdateClip={onUpdateClip}
+          onUpdateAllClips={onUpdateAllClips}
+          onDeleteClip={onDeleteClip}
+          onUpdateOverlay={onUpdateOverlay}
+          onDeleteOverlay={onDeleteOverlay}
+          onUpdateTransition={onUpdateTransition}
+          onApplyTransitionAll={onApplyTransitionAll}
+          onUpdateAudioClip={onUpdateAudioClip}
+          onDeleteAudioClip={onDeleteAudioClip}
+          onFitAudioClipToVideoEnd={onFitAudioClipToVideoEnd}
+          onUpdateOutput={onUpdateOutput}
+          onChangeCanvas={onChangeCanvas}
+        />
+      </div>
+
+      {/* Bottom full-width multi-track timeline */}
+      <EditorTimeline
+        doc={doc}
+        clock={clock}
+        playheadSec={playheadSec}
+        selection={selection}
+        canUndo={past.length > 0}
+        canRedo={future.length > 0}
+        razorMode={razorMode}
+        onToggleRazorMode={() => setRazorMode((prev) => !prev)}
+        onPlayheadChange={(sec) => {
+          setStandalonePreview(null);
+          handleSeek(sec);
+        }}
+        onSelect={setSelection}
+        onUndo={undo}
+        onRedo={redo}
+        onSplitAtTime={onSplitAtTime}
+        onFreezeAtTime={onFreezeAtTime}
+        onDeleteSelected={onDeleteSelected}
+        onDeleteClip={onDeleteClip}
+        onDeleteAudioClip={onDeleteAudioClip}
+        onFitAudioClipToVideoEnd={onFitAudioClipToVideoEnd}
+        onAddQuickText={() => onAddTextPreset('plain')}
+        onGenerateKillCaptions={onGenerateKillCaptions}
+        onImportBgm={() => void onImportLocalBgm()}
+        onTrimClip={onTrimClip}
+        onReorderClips={onReorderClips}
+        onDropPanelMedia={onDropPanelMedia}
+        onDropLocalFiles={(paths, insertIndex) => void onImportLocalFiles(paths, insertIndex)}
+        onMoveOverlay={onMoveOverlay}
+        onUpdateAudioClip={onUpdateAudioClip}
+      />
+
+      {/* CapCut-style export confirmation modal with FrameMeld / Frame Blending */}
+      {showExportModal && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-16"
+          onClick={() => setShowExportModal(false)}
+        >
+          <div
+            className="flex w-full max-w-[480px] flex-col gap-16 rounded-12 bg-gray-75 p-20 shadow-lg ring-1 ring-gray-300"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="flex items-center justify-between border-b border-b-gray-300/70 pb-12">
+              <div className="flex flex-col gap-2">
+                <h3 className="text-subtitle text-gray-900">
+                  <Trans>Export video</Trans>
+                </h3>
+                {/* oxlint-disable lingui/no-unlocalized-strings */}
+                <p className="text-[11px] text-gray-500 tabular-nums">
+                  {doc.output.width}×{doc.output.height} ({doc.output.canvasId}) ·{' '}
+                  {blendMode !== 'off' ? 60 : doc.output.fps} FPS · {totalClipsDuration.toFixed(1)}s
+                </p>
+                {/* oxlint-enable lingui/no-unlocalized-strings */}
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowExportModal(false)}
+                className="flex size-28 cursor-pointer items-center justify-center rounded-4 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
+              >
+                <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                  <path
+                    d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5"
+                    stroke="currentColor"
+                    strokeWidth="1.6"
+                    strokeLinecap="round"
+                  />
+                </svg>
+              </button>
+            </div>
+
+            <div className="flex flex-col gap-12">
+              <div className="flex flex-col gap-4">
+                <div className="flex items-center justify-between">
+                  <label className="text-[11px] text-gray-600">
+                    <Trans>Project & output name</Trans>
+                  </label>
+                  <span className="text-[10px] text-gray-500">
+                    <Trans>Syncs project name on export</Trans>
+                  </span>
+                </div>
+                <div className="flex items-center gap-8">
+                  <input
+                    type="text"
+                    value={stripVideoExtension(doc.output.filename)}
+                    onChange={(e) => onUpdateOutput({ filename: stripVideoExtension(e.target.value) })}
+                    placeholder={doc.name || ''}
+                    className="h-32 min-w-0 flex-1 rounded-8 bg-gray-100 px-10 text-caption text-gray-900 ring-1 ring-gray-300/70 focus:ring-gray-600 focus:outline-hidden"
+                  />
+                  <select
+                    aria-label={t`Output format`}
+                    value={doc.output.format ?? 'mp4'}
+                    onChange={(e) => onUpdateOutput({ format: e.target.value as LiteCutOutputFormat })}
+                    className="h-32 w-[96px] shrink-0 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption font-medium text-gray-900 ring-1 ring-gray-300/70"
+                  >
+                    {/* oxlint-disable lingui/no-unlocalized-strings */}
+                    <option value="mp4">.mp4</option>
+                    <option value="mov">.mov</option>
+                    <option value="mkv">.mkv</option>
+                    {/* oxlint-enable lingui/no-unlocalized-strings */}
+                  </select>
+                </div>
+                <p className="text-[10px] text-gray-500">
+                  <Trans>MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second.</Trans>
+                </p>
+              </div>
+
+              <div className="grid grid-cols-2 gap-12">
+                <div className="flex flex-col gap-4">
+                  <label className="text-[11px] text-gray-600">
+                    <Trans>Frame rate</Trans>
+                  </label>
+                  <select
+                    disabled={blendMode !== 'off'}
+                    value={blendMode !== 'off' ? 60 : doc.output.fps}
+                    onChange={(e) => onUpdateOutput({ fps: Number(e.target.value) })}
+                    className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 tabular-nums ring-1 ring-gray-300/70 disabled:opacity-60"
+                  >
+                    {/* oxlint-disable lingui/no-unlocalized-strings */}
+                    <option value={30}>30 FPS</option>
+                    <option value={60}>60 FPS</option>
+                    {/* oxlint-enable lingui/no-unlocalized-strings */}
+                  </select>
                 </div>
 
-                <div
-                  ref={stageRef}
-                  className="relative isolate flex min-h-0 flex-1 flex-col overflow-hidden rounded-8 bg-black"
+                <div className="flex flex-col gap-4">
+                  <label className="text-[11px] text-gray-600">
+                    <Trans>Quality</Trans>
+                  </label>
+                  <select
+                    value={doc.output.encoderTier}
+                    onChange={(e) => onUpdateOutput({ encoderTier: e.target.value as 'quality' | 'fast' })}
+                    className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 ring-1 ring-gray-300/70"
+                  >
+                    <option value="quality">
+                      <Trans>High quality</Trans>
+                    </option>
+                    <option value="fast">
+                      <Trans>Fast export</Trans>
+                    </option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="flex flex-col gap-4">
+                <label className="text-[11px] text-gray-600">
+                  <Trans>Encoder</Trans>
+                </label>
+                <select
+                  value={doc.output.encoder}
+                  onChange={(e) => onUpdateOutput({ encoder: e.target.value as LiteCutEncoder })}
+                  className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 ring-1 ring-gray-300/70"
                 >
-                  <div className="relative min-h-0 flex-1 cursor-pointer" onClick={togglePlay}>
-                    {!activeMedia ? (
-                      <div className="flex h-full items-center justify-center">
-                        <p className="text-caption text-gray-500">
-                          <Trans>No video files exported yet.</Trans>
-                        </p>
-                      </div>
-                    ) : (
-                      <video
-                        key={activeMedia.path}
-                        ref={(el) => {
-                          videoRefs.current[activeMedia.path] = el;
-                        }}
-                        src={toFileUrl(activeMedia.path)}
-                        controls={false}
-                        playsInline={true}
-                        preload="auto"
-                        onLoadedMetadata={(e) => {
-                          setDuration(e.currentTarget.duration || activeMedia.seconds);
-                        }}
-                        onTimeUpdate={(e) => {
-                          setCurrentTime(e.currentTarget.currentTime);
-                        }}
-                        onPlay={() => setIsPlaying(true)}
-                        onPause={() => setIsPlaying(false)}
-                        onEnded={() => setIsPlaying(false)}
-                        className="absolute inset-0 z-10 size-full object-contain"
-                      />
-                    )}
-                  </div>
+                  <option value="auto">
+                    <Trans>Auto (GPU hardware first)</Trans>
+                  </option>
+                  {/* oxlint-disable lingui/no-unlocalized-strings */}
+                  <option value="h264_nvenc">NVIDIA NVENC</option>
+                  <option value="h264_amf">AMD AMF</option>
+                  <option value="h264_qsv">Intel QSV</option>
+                  <option value="libx264">CPU (libx264)</option>
+                  {/* oxlint-enable lingui/no-unlocalized-strings */}
+                </select>
+              </div>
 
-                  {activeMedia && (
-                    <div className="z-20 flex flex-col gap-8 bg-gray-100/95 px-12 py-8">
-                      <div className="flex items-center gap-10">
-                        <span className="w-40 text-caption text-gray-700 tabular-nums">{formatClock(currentTime)}</span>
-                        <input
-                          type="range"
-                          min={0}
-                          max={Math.max(0.1, duration || activeMedia.seconds || 0.1)}
-                          step={0.05}
-                          value={Math.min(currentTime, duration || activeMedia.seconds || 0)}
-                          onChange={(e) => seekTo(Number(e.target.value))}
-                          className="h-4 flex-1 cursor-pointer accent-blue-600"
-                        />
-                        <span className="w-40 text-right text-caption text-gray-500 tabular-nums">
-                          {formatClock(duration || activeMedia.seconds)}
-                        </span>
-                      </div>
+              {/* Frame Blending / Motion Blur (FrameMeld + FFmpeg fallback) */}
+              <div className="flex flex-col gap-8 rounded-8 bg-gray-100/80 p-12 ring-1 ring-gray-300/60">
+                <div className="flex items-center justify-between gap-8">
+                  <span className="text-caption font-medium text-gray-900">
+                    <Trans>Frame blending & motion blur</Trans>
+                  </span>
+                  {framemeldReady && (
+                    <span className="rounded-full bg-green-400/15 px-8 py-2 text-[10px] text-green-700">
+                      <Trans>FrameMeld ready</Trans>
+                    </span>
+                  )}
+                </div>
 
-                      <div className="flex flex-wrap items-center justify-between gap-8">
-                        <div className="flex items-center gap-4">
-                          <button
-                            type="button"
-                            onClick={togglePlay}
-                            className="cursor-pointer rounded-6 bg-blue-600 px-12 py-4 text-caption text-white transition-colors hover:bg-blue-700"
-                          >
-                            {isPlaying ? <Trans>Pause</Trans> : <Trans>Play</Trans>}
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => seekTo(currentTime - 1)}
-                            className="cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 tabular-nums hover:bg-gray-300"
-                          >
-                            -1s
-                          </button>
-                          <button
-                            type="button"
-                            onClick={() => seekTo(currentTime + 1)}
-                            className="cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 tabular-nums hover:bg-gray-300"
-                          >
-                            +1s
-                          </button>
-                          <div className="ml-4 flex items-center gap-2 rounded-6 bg-gray-75 p-2">
-                            {PLAYBACK_RATES.map((rate) => (
+                <div className="grid grid-cols-3 gap-4 rounded-8 bg-gray-75 p-4">
+                  {(
+                    [
+                      { id: 'off', label: <Trans>Off</Trans> },
+                      { id: 'ffmpeg_blend', label: <Trans>Fast optical flow</Trans> },
+                      { id: 'framemeld', label: <Trans>FrameMeld AI</Trans> },
+                    ] as { id: FrameBlendMode; label: React.ReactNode }[]
+                  ).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        if (item.id !== 'off' && blendMode === 'off' && framemeldSharpenReady) {
+                          onUpdateOutput({
+                            frameBlendMode: item.id,
+                            sharpenEnabled: true,
+                            sharpenAmount: doc.output.sharpenAmount ?? 0.18,
+                          });
+                        } else {
+                          onUpdateOutput({ frameBlendMode: item.id });
+                        }
+                      }}
+                      className={clsx(
+                        'cursor-pointer rounded-4 py-4 text-[11px] transition-colors',
+                        blendMode === item.id
+                          ? 'bg-gray-900 font-medium text-gray-50'
+                          : 'text-gray-600 hover:text-gray-900',
+                      )}
+                    >
+                      {item.label}
+                    </button>
+                  ))}
+                </div>
+
+                {blendMode === 'ffmpeg_blend' && (
+                  <div className="flex flex-col gap-8 pt-4">
+                    {framemeldReady ? (
+                      <>
+                        <div className="flex items-center justify-between gap-8">
+                          <span className="text-[11px] text-gray-600">
+                            <Trans>Blur strength</Trans>
+                          </span>
+                          <div className="flex items-center gap-4">
+                            {(
+                              [
+                                { id: 'light', label: <Trans>Light</Trans> },
+                                { id: 'medium', label: <Trans>Standard</Trans> },
+                                { id: 'strong', label: <Trans>Cinematic</Trans> },
+                              ] as { id: FrameBlendStrength; label: React.ReactNode }[]
+                            ).map((opt) => (
                               <button
-                                key={rate}
+                                key={opt.id}
                                 type="button"
-                                onClick={() => setPlaybackRate(rate)}
+                                onClick={() => onUpdateOutput({ frameBlendStrength: opt.id })}
                                 className={clsx(
-                                  'cursor-pointer rounded-4 px-8 py-2 text-caption tabular-nums transition-colors',
-                                  playbackRate === rate ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200',
+                                  'cursor-pointer rounded-4 px-8 py-2 text-[11px] transition-colors',
+                                  blendStrength === opt.id
+                                    ? 'bg-gray-200 font-medium text-gray-900'
+                                    : 'text-gray-600 hover:text-gray-800',
                                 )}
                               >
-                                {rate}×
+                                {opt.label}
                               </button>
                             ))}
                           </div>
                         </div>
-
-                        <div className="flex items-center gap-8">
+                        <p className="text-[11px] leading-relaxed text-gray-600">
+                          <Trans>
+                            Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much
+                            faster than AI mode (about 15–30s per minute of 1080p video).
+                          </Trans>
+                        </p>
+                        {framemeldSharpenReady && (
+                          <div className="flex flex-col gap-8 border-t border-t-gray-300/60 pt-8">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] text-gray-700">
+                                <Trans>Final sharpening</Trans>
+                              </span>
+                              <Switch
+                                isChecked={Boolean(doc.output.sharpenEnabled)}
+                                onChange={(checked) => onUpdateOutput({ sharpenEnabled: checked })}
+                              />
+                            </div>
+                            {doc.output.sharpenEnabled && (
+                              <div className="flex flex-col gap-4">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-gray-600">
+                                    <Trans>Sharpen amount</Trans>
+                                  </span>
+                                  <span className="text-gray-900 tabular-nums">
+                                    {(doc.output.sharpenAmount ?? 0.18).toFixed(2)}
+                                  </span>
+                                </div>
+                                <ProSlider
+                                  min={0.1}
+                                  max={0.3}
+                                  step={0.01}
+                                  value={doc.output.sharpenAmount ?? 0.18}
+                                  defaultValue={0.18}
+                                  onChange={(v) => onUpdateOutput({ sharpenAmount: v })}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="flex flex-col gap-8 rounded-8 bg-orange-400/10 p-10 ring-1 ring-orange-400/30">
+                        <p className="text-[11px] leading-relaxed text-orange-400">
+                          <Trans>
+                            Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video
+                            Settings (or switch to Off for crisp original export).
+                          </Trans>
+                        </p>
+                        <div>
                           <button
                             type="button"
-                            onClick={() => setMuted((prev) => !prev)}
-                            className="cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 hover:bg-gray-300"
-                          >
-                            {muted || volume === 0 ? <Trans>Unmute</Trans> : <Trans>Mute</Trans>}
-                          </button>
-                          <input
-                            type="range"
-                            min={0}
-                            max={1}
-                            step={0.05}
-                            value={muted ? 0 : volume}
-                            onChange={(e) => {
-                              const next = Number(e.target.value);
-                              setVolume(next);
-                              if (next > 0 && muted) setMuted(false);
+                            onClick={() => {
+                              setShowExportModal(false);
+                              openSettings(SettingsCategory.Video);
                             }}
-                            className="cursor-pointer accent-blue-600"
-                            style={{ width: 72 }}
-                          />
-                          <button
-                            type="button"
-                            onClick={toggleFullscreen}
-                            className="cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 hover:bg-gray-300"
+                            className="cursor-pointer rounded-4 bg-gray-200 px-10 py-4 text-[11px] font-medium text-gray-900 hover:bg-gray-300"
                           >
-                            <Trans>Fullscreen</Trans>
+                            <Trans>Open Video Settings</Trans>
                           </button>
                         </div>
                       </div>
-                    </div>
-                  )}
-                </div>
-
-                <div className="flex flex-wrap items-center justify-between gap-8 border-t border-t-gray-200 pt-10">
-                  <span className="text-caption text-gray-600">
-                    <Trans>Quick tools</Trans>
-                  </span>
-                  <div className="flex flex-wrap items-center gap-8">
-                    <Button isDisabled={busy || isSelectedExporting} onClick={() => void runExport('quick-cut')}>
-                      <Trans>Quick cut</Trans>
-                    </Button>
-                    <Button isDisabled={busy || isSelectedExporting} onClick={() => void runExport('keys-overlay')}>
-                      <Trans>Keys overlay</Trans>
-                    </Button>
-                    <Button isDisabled={busy || isSelectedExporting} onClick={() => void runExport('litecut')}>
-                      <Trans>Create LiteCut project</Trans>
-                    </Button>
-                  </div>
-                </div>
-
-                {selected.error && (
-                  <p role="alert" className="text-caption text-red-700">
-                    {selected.error}
-                  </p>
-                )}
-              </div>
-            </section>
-          )}
-
-          {selected && (
-            <aside className="flex min-h-0 flex-col gap-12 overflow-y-auto pr-4">
-              <div className="flex shrink-0 flex-col gap-10 rounded-12 bg-gray-75 p-12">
-                <div className="flex items-center justify-between gap-8 px-4">
-                  <h3 className="text-body-strong text-gray-900">
-                    <Trans>Montage sequence</Trans>
-                  </h3>
-                  <span className="text-caption text-gray-600">
-                    <Trans>Drag to reorder</Trans>
-                  </span>
-                </div>
-
-                {rawClips.length === 0 ? (
-                  <p className="p-8 text-caption text-gray-600">
-                    <Trans>No recorded clips found in this session.</Trans>
-                  </p>
-                ) : (
-                  <div className="flex flex-col gap-4">
-                    {rawClips.map((item, idx) => {
-                      const isPreviewing = activeMedia?.path === item.path;
-                      const isDragging = dragState?.fromIndex === idx;
-                      const isDropTarget =
-                        dragState !== null && dragState.overIndex === idx && dragState.fromIndex !== idx;
-                      return (
-                        <React.Fragment key={item.path}>
-                          <div
-                            ref={(el) => {
-                              clipRowRefs.current[idx] = el;
-                            }}
-                            onPointerDown={(e) => {
-                              if (e.button !== 0) return;
-                              const target = e.target as HTMLElement;
-                              if (target.closest('[data-no-drag="true"]')) return;
-                              e.preventDefault();
-                              pointerDragRef.current = {
-                                fromIndex: idx,
-                                overIndex: idx,
-                                startY: e.clientY,
-                                active: false,
-                                clipPath: item.path,
-                              };
-                            }}
-                            className={clsx(
-                              'flex cursor-grab items-center gap-8 rounded-8 px-10 py-8 transition-colors duration-85 select-none active:cursor-grabbing',
-                              isPreviewing ? 'bg-blue-600/15' : 'bg-gray-100/80 hover:bg-gray-200/70',
-                              isDragging && 'opacity-50 ring-2 ring-blue-600',
-                              isDropTarget && 'ring-2 ring-blue-600/70',
-                            )}
-                          >
-                            <span className="text-caption text-gray-500" aria-hidden="true">
-                              ⋮⋮
-                            </span>
-                            <span className="rounded-4 bg-gray-200 px-4 py-px text-caption text-gray-800 tabular-nums">
-                              {idx + 1}
-                            </span>
-                            <div className="min-w-0 flex-1 text-left">
-                              <p className="truncate text-caption text-gray-900" title={item.name}>
-                                {item.name}
-                              </p>
-                              <p className="text-caption text-gray-600 tabular-nums">
-                                <DurationLabel seconds={item.seconds} /> · <FileSizeLabel bytes={item.bytes} />
-                                {item.kills > 0 && (
-                                  <>
-                                    {' '}
-                                    · <Plural value={item.kills} one="# kill" other="# kills" />
-                                  </>
-                                )}
-                              </p>
-                            </div>
-                            <div data-no-drag="true" className="flex shrink-0 items-center gap-4">
-                              <RevealButton onClick={() => window.csdm.browseToFile(item.path)} />
-                            </div>
-                          </div>
-
-                          {idx < rawClips.length - 1 && (
-                            <div className="flex items-center justify-between gap-8 px-12 py-2">
-                              <span className="text-caption text-gray-500">
-                                <Trans>Transition</Trans>
-                              </span>
-                              <div className="flex items-center gap-4">
-                                {TRANSITIONS.map((tOpt) => (
-                                  <button
-                                    key={tOpt.value}
-                                    type="button"
-                                    onClick={() => updateGapTransition(idx, tOpt.value)}
-                                    className={clsx(
-                                      'cursor-pointer rounded-4 px-8 py-2 text-caption transition-colors duration-85',
-                                      gapTransitions[idx] === tOpt.value
-                                        ? 'bg-blue-600 text-white'
-                                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
-                                    )}
-                                  >
-                                    {tOpt.label}
-                                  </button>
-                                ))}
-                              </div>
-                            </div>
-                          )}
-                        </React.Fragment>
-                      );
-                    })}
-                  </div>
-                )}
-
-                <div className="border-t border-t-gray-200 pt-10">
-                  <Button
-                    variant={ButtonVariant.Primary}
-                    isDisabled={busy || isSelectedExporting || rawClips.length === 0}
-                    onClick={() => void runExport('export')}
-                  >
-                    {isSelectedExporting && pendingAction === 'export' ? (
-                      <Trans>Exporting…</Trans>
-                    ) : (
-                      <Trans>Export montage</Trans>
                     )}
-                  </Button>
-                </div>
-              </div>
+                  </div>
+                )}
 
-              <div className="flex shrink-0 flex-col gap-8 rounded-12 bg-gray-75 p-12">
-                <h3 className="px-4 text-body-strong text-gray-900">
-                  <Trans>Exported videos & projects</Trans>
-                </h3>
-                {exportedVideos.length === 0 && selected.edits.length === 0 ? (
-                  <p className="p-8 text-caption text-gray-600">
-                    <Trans>Click Export montage above to render your edited highlight video here.</Trans>
-                  </p>
-                ) : (
-                  <ul className="flex flex-col gap-8">
-                    {exportedVideos.map((item) => {
-                      const isPreviewing = activeMedia?.path === item.path;
-                      return (
-                        <li
-                          key={item.path}
-                          className={clsx(
-                            'flex items-center justify-between gap-8 rounded-8 px-10 py-8 transition-colors duration-85',
-                            isPreviewing ? 'bg-blue-600/15' : 'bg-gray-100/80 hover:bg-gray-200/70',
-                          )}
-                        >
-                          <button
-                            type="button"
-                            onClick={() => setPreviewPath(item.path)}
-                            className="min-w-0 flex-1 cursor-pointer text-left"
-                          >
-                            <p className="truncate text-caption text-gray-900" title={item.name}>
-                              {item.name}
-                            </p>
-                            <p className="text-caption text-gray-600 tabular-nums">
-                              <DurationLabel seconds={item.seconds} /> · <FileSizeLabel bytes={item.bytes} />
-                            </p>
-                          </button>
-                          <RevealButton onClick={() => window.csdm.browseToFile(item.path)} />
-                        </li>
-                      );
-                    })}
-                    {selected.edits.map((edit) => (
-                      <li
-                        key={edit.path}
-                        className="flex items-center justify-between gap-8 rounded-8 bg-gray-100/80 px-10 py-8"
-                      >
-                        <div className="min-w-0">
-                          <p className="truncate text-caption text-gray-900">
-                            <Trans>LiteCut project</Trans>
-                          </p>
-                          <p className="text-caption text-gray-600 tabular-nums">
-                            <Plural value={edit.markers} one="# kill marker" other="# kill markers" />
+                {blendMode === 'framemeld' && (
+                  <div className="flex flex-col gap-8 pt-4">
+                    {framemeldReady ? (
+                      <>
+                        <p className="text-[11px] leading-relaxed text-gray-600">
+                          <Trans>
+                            Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video.
+                          </Trans>
+                        </p>
+                        <div className="rounded-8 bg-orange-400/10 px-10 py-8 ring-1 ring-orange-400/30">
+                          <p className="text-[11px] leading-relaxed text-orange-400">
+                            <Trans>
+                              Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the
+                              video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for
+                              faster exports.
+                            </Trans>
                           </p>
                         </div>
-                        <RevealButton onClick={() => window.csdm.browseToFile(edit.path)} />
-                      </li>
-                    ))}
-                  </ul>
+                        {framemeldSharpenReady && (
+                          <div className="flex flex-col gap-8 border-t border-t-gray-300/60 pt-8">
+                            <div className="flex items-center justify-between">
+                              <span className="text-[11px] text-gray-700">
+                                <Trans>Final sharpening</Trans>
+                              </span>
+                              <Switch
+                                isChecked={Boolean(doc.output.sharpenEnabled)}
+                                onChange={(checked) => onUpdateOutput({ sharpenEnabled: checked })}
+                              />
+                            </div>
+                            {doc.output.sharpenEnabled && (
+                              <div className="flex flex-col gap-4">
+                                <div className="flex items-center justify-between text-[11px]">
+                                  <span className="text-gray-600">
+                                    <Trans>Sharpen amount</Trans>
+                                  </span>
+                                  <span className="text-gray-900 tabular-nums">
+                                    {(doc.output.sharpenAmount ?? 0.18).toFixed(2)}
+                                  </span>
+                                </div>
+                                <ProSlider
+                                  min={0.1}
+                                  max={0.3}
+                                  step={0.01}
+                                  value={doc.output.sharpenAmount ?? 0.18}
+                                  defaultValue={0.18}
+                                  onChange={(v) => onUpdateOutput({ sharpenAmount: v })}
+                                />
+                              </div>
+                            )}
+                          </div>
+                        )}
+                      </>
+                    ) : (
+                      <div className="flex flex-col gap-8 rounded-8 bg-orange-400/10 p-10 ring-1 ring-orange-400/30">
+                        <p className="text-[11px] leading-relaxed text-orange-400">
+                          <Trans>
+                            Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to
+                            Off for crisp original export).
+                          </Trans>
+                        </p>
+                        <div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowExportModal(false);
+                              openSettings(SettingsCategory.Video);
+                            }}
+                            className="cursor-pointer rounded-4 bg-gray-200 px-10 py-4 text-[11px] font-medium text-gray-900 hover:bg-gray-300"
+                          >
+                            <Trans>Open Video Settings</Trans>
+                          </button>
+                        </div>
+                      </div>
+                    )}
+                  </div>
                 )}
               </div>
-            </aside>
-          )}
+
+              <button
+                type="button"
+                onClick={() => {
+                  setShowExportModal(false);
+                  openSettings(SettingsCategory.Video);
+                }}
+                className="cursor-pointer rounded-8 bg-gray-100 px-12 py-8 text-left text-caption text-gray-700 ring-1 ring-gray-300/60 hover:bg-gray-200 hover:text-gray-900"
+              >
+                <Trans>Change export folder in Settings</Trans>
+              </button>
+            </div>
+
+            <div className="flex items-center justify-end gap-8 border-t border-t-gray-300/70 pt-12">
+              <Button onClick={() => setShowExportModal(false)}>
+                <Trans>Cancel</Trans>
+              </Button>
+              <Button
+                variant={ButtonVariant.Primary}
+                isDisabled={busy || isExporting || doc.clips.length === 0 || exportBlockedByFrameMeld}
+                onClick={() => {
+                  setShowExportModal(false);
+                  void onExportMontage();
+                }}
+              >
+                <Trans>Start export</Trans>
+              </Button>
+            </div>
+          </div>
         </div>
       )}
     </div>

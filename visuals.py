@@ -47,6 +47,10 @@ class Visual(BaseModel):
     hide_clan_tags:bool=True
     tv_nochat:bool=True
     persistent_killfeed:bool=False
+    victim:bool=False
+    victim_pre:float=Field(default=3.,ge=0,le=5)
+    victim_post:float=Field(default=1.5,ge=0.5,le=5)
+    victim_interleave:bool=False
 
     @field_validator('resolution')
     @classmethod
@@ -102,6 +106,11 @@ class Visual(BaseModel):
         for job in queue.requests:
             job.options.highlight_pre_sec=self.before
             job.options.highlight_post_sec=self.after
+            if getattr(job.options,'recording_mode',None)!='death_compilation':
+                job.options.enable_victim_pov=self.victim
+                job.options.victim_pov_pre_sec=self.victim_pre
+                job.options.victim_pov_post_sec=self.victim_post
+                job.options.interleave_pov_pairs=self.victim_interleave
 
     def check(self,maps):
         errors=[]

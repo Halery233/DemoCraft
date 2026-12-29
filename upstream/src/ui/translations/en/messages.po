@@ -2848,6 +2848,7 @@ msgstr "Include subfolders"
 
 #: src/ui/demos/current-folder-select.tsx
 #: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/studio/studio-media-manager.tsx
 msgid "Open folder"
 msgstr "Open folder"
 
@@ -4016,13 +4017,16 @@ msgid "Clip selector"
 msgstr "Clip selector"
 
 #: src/ui/left-bar/left-bar.tsx
-#: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
 msgid "Recording queue"
 msgstr "Recording queue"
 
 #: src/ui/left-bar/left-bar.tsx
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Media library"
+msgstr "Media library"
+
+#: src/ui/left-bar/left-bar.tsx
 msgid "Edit workstation"
 msgstr "Edit workstation"
 
@@ -4510,6 +4514,7 @@ msgid "Average damage per round"
 msgstr "Average damage per round"
 
 #: src/ui/match/grenades/stats/labels/flashbang-labels.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/videos/video-entry.tsx
 msgid "Duration"
 msgstr "Duration"
@@ -5622,7 +5627,6 @@ msgid "Grenades"
 msgstr "Grenades"
 
 #: src/ui/match/rounds/round/players-information.tsx
-#: src/ui/studio/studio-editor.tsx
 msgid "Flash"
 msgstr "Flash"
 
@@ -6016,6 +6020,7 @@ msgstr "Available placeholders"
 
 #. Input placeholder
 #: src/ui/match/video/output-folder-path.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "Output folder"
 msgstr "Output folder"
 
@@ -6046,6 +6051,7 @@ msgstr "Output"
 
 #: src/ui/match/video/recording-output.tsx
 #: src/ui/settings/settings-tabs.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Video"
 msgstr "Video"
 
@@ -6862,14 +6868,17 @@ msgid "Size"
 msgstr "Size"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Color"
 msgstr "Color"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Undo"
 msgstr "Undo"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Redo"
 msgstr "Redo"
 
@@ -8780,7 +8789,6 @@ msgid "Fullscreen Windowed"
 msgstr "Fullscreen Windowed"
 
 #: src/ui/settings/playback/game-display-mode.tsx
-#: src/ui/studio/studio-editor.tsx
 msgid "Fullscreen"
 msgstr "Fullscreen"
 
@@ -8830,8 +8838,8 @@ msgid "Launch parameters"
 msgstr "Launch parameters"
 
 #: src/ui/settings/playback/launch-parameters.tsx
-msgid "Additional launch parameters added to the game when it starts"
-msgstr "Additional launch parameters added to the game when it starts"
+msgid "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
+msgstr "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
 
 #: src/ui/settings/playback/launch-parameters.tsx
 msgctxt "Settings title"
@@ -9252,12 +9260,36 @@ msgid "Could not load Studio recording configuration."
 msgstr "Could not load Studio recording configuration."
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Executable"
-msgstr "Executable"
+msgid "FrameMeld FFmpeg {installedVersion} installed and configured automatically."
+msgstr "FrameMeld FFmpeg {installedVersion} installed and configured automatically."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld FFmpeg installed and configured automatically."
+msgstr "FrameMeld FFmpeg installed and configured automatically."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg installed and configured automatically."
+msgstr "Standard FFmpeg installed and configured automatically."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg download cancelled."
+msgstr "FFmpeg download cancelled."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld download failed. Check your network, retry, or use the manual download link below."
+msgstr "FrameMeld download failed. Check your network, retry, or use the manual download link below."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
+msgstr "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Could not save Studio recording configuration."
 msgstr "Could not save Studio recording configuration."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Executable"
+msgstr "Executable"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Loading recording configuration…"
@@ -9268,21 +9300,20 @@ msgid "Studio recording setup guide"
 msgstr "Studio recording setup guide"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Completed {readyCount} of 4 environment checks. Configure CS2, OBS, and FFmpeg below."
-msgstr "Completed {readyCount} of 4 environment checks. Configure CS2, OBS, and FFmpeg below."
+msgid "Completed {readyCount} of 4 environment checks. All changes are saved automatically."
+msgstr "Completed {readyCount} of 4 environment checks. All changes are saved automatically."
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio.tsx
-msgid "Saved"
-msgstr "Saved"
+msgid "Auto-saving…"
+msgstr "Auto-saving…"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Saving…"
-msgstr "Saving…"
+msgid "Auto-saved"
+msgstr "Auto-saved"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Save recording settings"
-msgstr "Save recording settings"
+msgid "Auto-save enabled"
+msgstr "Auto-save enabled"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "1. Counter-Strike 2 executable"
@@ -9307,6 +9338,10 @@ msgstr "Browse"
 #: src/ui/settings/video/video-settings.tsx
 msgid "Extra CS2 launch options"
 msgstr "Extra CS2 launch options"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Recording automatically includes -console -novid -insecure -worldwide -allow_third_party_software. Any parameters above are appended afterward."
+msgstr "Recording automatically includes -console -novid -insecure -worldwide -allow_third_party_software. Any parameters above are appended afterward."
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "2. OBS Studio & WebSocket"
@@ -9429,16 +9464,89 @@ msgid "Select ffmpeg.exe"
 msgstr "Select ffmpeg.exe"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "FFmpeg installed and configured automatically."
-msgstr "FFmpeg installed and configured automatically."
-
-#: src/ui/settings/video/video-settings.tsx
-msgid "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
-msgstr "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
+msgid "Installing FrameMeld…"
+msgstr "Installing FrameMeld…"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Download & configure FFmpeg"
 msgstr "Download & configure FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld Edition FFmpeg"
+msgstr "FrameMeld Edition FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Recommended"
+msgstr "Recommended"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Includes RIFE AI interpolation + motion blur frame blending & all normal editing exports. Downloads via mirror fallback and configures automatically."
+msgstr "Includes RIFE AI interpolation + motion blur frame blending & all normal editing exports. Downloads via mirror fallback and configures automatically."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg"
+msgstr "Standard FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Lightweight"
+msgstr "Lightweight"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Smaller download for standard montage exports and basic FFmpeg blur (without RIFE AI)."
+msgstr "Smaller download for standard montage exports and basic FFmpeg blur (without RIFE AI)."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Resolving latest release & fastest mirror…"
+msgstr "Resolving latest release & fastest mirror…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Extracting archive and configuring path…"
+msgstr "Extracting archive and configuring path…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading FrameMeld FFmpeg ({installRoute})…"
+msgstr "Downloading FrameMeld FFmpeg ({installRoute})…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading FrameMeld FFmpeg…"
+msgstr "Downloading FrameMeld FFmpeg…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading Standard FFmpeg ({installRoute})…"
+msgstr "Downloading Standard FFmpeg ({installRoute})…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading Standard FFmpeg…"
+msgstr "Downloading Standard FFmpeg…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Cancel download"
+msgstr "Cancel download"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld frame blending engine"
+msgstr "FrameMeld frame blending engine"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld {framemeldVersion} ready"
+msgstr "FrameMeld {framemeldVersion} ready"
+
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "FrameMeld ready"
+msgstr "FrameMeld ready"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg (not installed)"
+msgstr "Standard FFmpeg (not installed)"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Use the download button above to one-click install FrameMeld FFmpeg, or browse to an existing FrameMeld ffmpeg.exe — detection updates automatically."
+msgstr "Use the download button above to one-click install FrameMeld FFmpeg, or browse to an existing FrameMeld ffmpeg.exe — detection updates automatically."
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Manual release page"
+msgstr "Manual release page"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "4. Recording & export folders"
@@ -9612,6 +9720,580 @@ msgstr "No rounds found"
 msgid "No deaths found"
 msgstr "No deaths found"
 
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Exported video preview"
+msgstr "Exported video preview"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas preview"
+msgstr "Canvas preview"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Back to timeline"
+msgstr "Back to timeline"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas aspect ratio & background"
+msgstr "Canvas aspect ratio & background"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas"
+msgstr "Canvas"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Add clips from the media library on the left to start editing"
+msgstr "Add clips from the media library on the left to start editing"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Jump to start"
+msgstr "Jump to start"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Previous frame"
+msgstr "Previous frame"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/studio.tsx
+msgid "Pause"
+msgstr "Pause"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Play"
+msgstr "Play"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Next frame"
+msgstr "Next frame"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Hard cut"
+msgstr "Hard cut"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Cross fade"
+msgstr "Cross fade"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "White flash"
+msgstr "White flash"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Dip to black"
+msgstr "Dip to black"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Zoom punch"
+msgstr "Zoom punch"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Wipe left"
+msgstr "Wipe left"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Wipe right"
+msgstr "Wipe right"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Slide up"
+msgstr "Slide up"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Slide down"
+msgstr "Slide down"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Original"
+msgstr "Original"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Esports"
+msgstr "Esports"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Cool"
+msgstr "Cool"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Warm"
+msgstr "Warm"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Vintage"
+msgstr "Vintage"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "High contrast"
+msgstr "High contrast"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Faded"
+msgstr "Faded"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Night ops"
+msgstr "Night ops"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip properties"
+msgstr "Clip properties"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Text properties"
+msgstr "Text properties"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Transition properties"
+msgstr "Transition properties"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "BGM properties"
+msgstr "BGM properties"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas settings"
+msgstr "Canvas settings"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "All clips properties"
+msgstr "All clips properties"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Color & filter"
+msgstr "Color & filter"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim & speed"
+msgstr "Trim & speed"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Speed"
+msgstr "Speed"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip audio"
+msgstr "Clip audio"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Applies to all clips"
+msgstr "Applies to all clips"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "clips"
+msgstr "clips"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Add clips to the timeline to adjust color, speed and audio for all clips."
+msgstr "Add clips to the timeline to adjust color, speed and audio for all clips."
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Filters"
+msgstr "Filters"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Color adjustments"
+msgstr "Color adjustments"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Reset"
+msgstr "Reset"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Brightness"
+msgstr "Brightness"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Contrast"
+msgstr "Contrast"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Saturation"
+msgstr "Saturation"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Playback speed"
+msgstr "Playback speed"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Reverse clip"
+msgstr "Reverse clip"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Freeze last frame"
+msgstr "Freeze last frame"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Off"
+msgstr "Off"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Holds the clip's final frame while BGM continues playing and fading out."
+msgstr "Holds the clip's final frame while BGM continues playing and fading out."
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim in"
+msgstr "Trim in"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim out"
+msgstr "Trim out"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Mute"
+msgstr "Mute"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Volume"
+msgstr "Volume"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fade in"
+msgstr "Fade in"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fade out"
+msgstr "Fade out"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Remove clip from timeline"
+msgstr "Remove clip from timeline"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Text content"
+msgstr "Text content"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Font"
+msgstr "Font"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Font size"
+msgstr "Font size"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Horizontal (X)"
+msgstr "Horizontal (X)"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Vertical (Y)"
+msgstr "Vertical (Y)"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Opacity"
+msgstr "Opacity"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Delete text layer"
+msgstr "Delete text layer"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Transition duration"
+msgstr "Transition duration"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Apply to all cut points"
+msgstr "Apply to all cut points"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim to match video end ({videoEndLabel})"
+msgstr "Trim to match video end ({videoEndLabel})"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "BGM volume"
+msgstr "BGM volume"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Mute audio clip"
+msgstr "Mute audio clip"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Start offset"
+msgstr "Start offset"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete audio clip"
+msgstr "Delete audio clip"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas aspect ratio"
+msgstr "Canvas aspect ratio"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas fit mode"
+msgstr "Canvas fit mode"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fit"
+msgstr "Fit"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fill"
+msgstr "Fill"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Blur BG"
+msgstr "Blur BG"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Background blur"
+msgstr "Background blur"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Plain text"
+msgstr "Plain text"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "ACE Esports"
+msgstr "ACE Esports"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Clutch"
+msgstr "Clutch"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "CS2 Namecard"
+msgstr "CS2 Namecard"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Creator"
+msgstr "Creator"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Big title"
+msgstr "Big title"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Retro"
+msgstr "Retro"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Bubble"
+msgstr "Bubble"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Add to timeline"
+msgstr "Add to timeline"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Media"
+msgstr "Media"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Text"
+msgstr "Text"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Transitions"
+msgstr "Transitions"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/videos/video-entry.tsx
+msgid "Audio"
+msgstr "Audio"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Drop files to import"
+msgstr "Drop files to import"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports local videos and BGM audio"
+msgstr "Supports local videos and BGM audio"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "No recorded queues"
+msgstr "No recorded queues"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "All recorded queues"
+msgstr "All recorded queues"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Importing..."
+msgstr "Importing..."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import"
+msgstr "+ Import"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "No recorded clips yet. Record clips in Studio or drag local videos here to import."
+msgstr "No recorded clips yet. Record clips in Studio or drag local videos here to import."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Imported videos"
+msgstr "Imported videos"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Auto-generate kill captions"
+msgstr "Auto-generate kill captions"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Places 01 KILL / ACE!! callouts at every recorded kill marker."
+msgstr "Places 01 KILL / ACE!! callouts at every recorded kill marker."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a transition to apply to the selected cut point."
+msgstr "Click a transition to apply to the selected cut point."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a transition to apply to all cut points, or click a cut badge on V1 first."
+msgstr "Click a transition to apply to all cut points, or click a cut badge on V1 first."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Apply selected transition to all cuts"
+msgstr "Apply selected transition to all cuts"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a filter to apply to the selected video clip."
+msgstr "Click a filter to apply to the selected video clip."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a filter to apply to all video clips on the timeline."
+msgstr "Click a filter to apply to all video clips on the timeline."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Apply filter to all clips"
+msgstr "Apply filter to all clips"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import local BGM music"
+msgstr "+ Import local BGM music"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim on A1."
+msgstr "Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim on A1."
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Edit audio"
+msgstr "Edit audio"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio.tsx
+msgid "Remove"
+msgstr "Remove"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "REV"
+msgstr "REV"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze {freezeSec}s"
+msgstr "Freeze {freezeSec}s"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split clip at playhead"
+msgstr "Split clip at playhead"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split"
+msgstr "Split"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Razor tool — click anywhere on a clip to cut (Esc to exit)"
+msgstr "Razor tool — click anywhere on a clip to cut (Esc to exit)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Razor"
+msgstr "Razor"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze current frame for 2s (adjustable in right panel)"
+msgstr "Freeze current frame for 2s (adjustable in right panel)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze"
+msgstr "Freeze"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete selected"
+msgstr "Delete selected"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete"
+msgstr "Delete"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "+ Text"
+msgstr "+ Text"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Auto kill captions"
+msgstr "Auto kill captions"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Magnetic snap (hold Alt to temporarily disable)"
+msgstr "Magnetic snap (hold Alt to temporarily disable)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Snap"
+msgstr "Snap"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Fit timeline to window"
+msgstr "Fit timeline to window"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Fit view"
+msgstr "Fit view"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Zoom out (or scroll wheel)"
+msgstr "Zoom out (or scroll wheel)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Zoom in (or scroll wheel)"
+msgstr "Zoom in (or scroll wheel)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "BGM"
+msgstr "BGM"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Drag clips from the left library or drop local video files here"
+msgstr "Drag clips from the left library or drop local video files here"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "+ Add background music (BGM)"
+msgstr "+ Add background music (BGM)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split here"
+msgstr "Split here"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze frame here (+2s)"
+msgstr "Freeze frame here (+2s)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Trim to video end"
+msgstr "Trim to video end"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete clip"
+msgstr "Delete clip"
+
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "No clips match this selection. Try a lower kill threshold."
@@ -9686,7 +10368,7 @@ msgid "Visual preset"
 msgstr "Visual preset"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgid "Include victim viewpoints"
 msgstr "Include victim viewpoints"
 
@@ -9768,7 +10450,6 @@ msgid "Player POV"
 msgstr "Player POV"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 msgid "{roundSegments, plural, one {# segment} other {# segments}}"
 msgstr "{roundSegments, plural, one {# segment} other {# segments}}"
 
@@ -9789,6 +10470,9 @@ msgid "Confirm recording parameters"
 msgstr "Confirm recording parameters"
 
 #: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
 msgid "Cancel"
 msgstr "Cancel"
 
@@ -9993,182 +10677,388 @@ msgid "Confirm & start recording"
 msgstr "Confirm & start recording"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/videos/video-entry.tsx
-msgid "None"
-msgstr "None"
+msgid "{mins}m {rem}s"
+msgstr "{mins}m {rem}s"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Fade"
-msgstr "Fade"
+msgid "{rem}s"
+msgstr "{rem}s"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Dip to black"
-msgstr "Dip to black"
+msgid "Export failed. Check FFmpeg settings and try again."
+msgstr "Export failed. Check FFmpeg settings and try again."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project 1"
+msgstr "Untitled project 1"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project"
+msgstr "Untitled project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project {nextNum}"
+msgstr "Untitled project {nextNum}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly."
+msgstr "Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Unsupported file type. Drop MP4/MOV/MKV videos or MP3/WAV audio files."
+msgstr "Unsupported file type. Drop MP4/MOV/MKV videos or MP3/WAV audio files."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Failed to inspect imported media file."
+msgstr "Failed to inspect imported media file."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Another recording or export task is currently running."
+msgstr "Another recording or export task is currently running."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Unable to start export right now."
+msgstr "Unable to start export right now."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Loading edit workstation..."
+msgstr "Loading edit workstation..."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "New blank project"
+msgstr "New blank project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "New project"
+msgstr "New project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Rename project"
+msgstr "Rename project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Delete project"
+msgstr "Delete project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Saving..."
+msgstr "Saving..."
 
 #: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
-msgid "Could not load the recording library."
-msgstr "Could not load the recording library."
+msgid "Saved"
+msgstr "Saved"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "Another video task is running."
-msgstr "Another video task is running."
+msgid "Clear timeline"
+msgstr "Clear timeline"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "This action is unavailable for the current task."
-msgstr "This action is unavailable for the current task."
+msgid "Exporting {exportProgress}%..."
+msgstr "Exporting {exportProgress}%..."
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "The recording service could not perform this action."
-msgstr "The recording service could not perform this action."
+msgid "Export video"
+msgstr "Export video"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Drag clips to reorder, set transitions between cuts, and export montages."
-msgstr "Drag clips to reorder, set transitions between cuts, and export montages."
+msgid "FrameMeld AI frame blending: {exportProgress}%"
+msgstr "FrameMeld AI frame blending: {exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Output folders"
-msgstr "Output folders"
+msgid "Applying motion blur frame blend: {exportProgress}%"
+msgstr "Applying motion blur frame blend: {exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Open output folder"
-msgstr "Open output folder"
+msgid "Packaging output format: {exportProgress}%"
+msgstr "Packaging output format: {exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
+msgid "Rendering montage with LiteCut: {exportProgress}%"
+msgstr "Rendering montage with LiteCut: {exportProgress}%"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Elapsed {elapsedLabel}"
+msgstr "Elapsed {elapsedLabel}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Dismiss"
+msgstr "Dismiss"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Export complete:"
+msgstr "Export complete:"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Duration {successElapsedLabel}"
+msgstr "Duration {successElapsedLabel}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Play exported"
+msgstr "Play exported"
+
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Project & output name"
+msgstr "Project & output name"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Syncs project name on export"
+msgstr "Syncs project name on export"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Output format"
+msgstr "Output format"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+msgstr "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Frame rate"
+msgstr "Frame rate"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Quality"
+msgstr "Quality"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "High quality"
+msgstr "High quality"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast export"
+msgstr "Fast export"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Encoder"
+msgstr "Encoder"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Auto (GPU hardware first)"
+msgstr "Auto (GPU hardware first)"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Frame blending & motion blur"
+msgstr "Frame blending & motion blur"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast optical flow"
+msgstr "Fast optical flow"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "FrameMeld AI"
+msgstr "FrameMeld AI"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Blur strength"
+msgstr "Blur strength"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Standard"
+msgstr "Standard"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Cinematic"
+msgstr "Cinematic"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+msgstr "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Final sharpening"
+msgstr "Final sharpening"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Sharpen amount"
+msgstr "Sharpen amount"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
+msgstr "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Open Video Settings"
+msgstr "Open Video Settings"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+msgstr "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+msgstr "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+msgstr "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Change export folder in Settings"
+msgstr "Change export folder in Settings"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Start export"
+msgstr "Start export"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Preview"
+msgstr "Preview"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Reveal"
+msgstr "Reveal"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not load recorded media."
+msgstr "Could not load recorded media."
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete selected media."
+msgstr "Could not delete selected media."
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{queueCount} queues"
+msgstr "{queueCount} queues"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{totalClipCount} clips"
+msgstr "{totalClipCount} clips"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Record new clips"
+msgstr "Record new clips"
+
+#: src/ui/studio/studio-media-manager.tsx
 #: src/ui/studio/studio.tsx
 msgid "Refresh"
 msgstr "Refresh"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Rendering quick-cut highlight video…"
-msgstr "Rendering quick-cut highlight video…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed {deletedFilesCount} video file(s) and freed"
+msgstr "Removed {deletedFilesCount} video file(s) and freed"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Rendering keystrokes overlay video…"
-msgstr "Rendering keystrokes overlay video…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed from media library."
+msgstr "Removed from media library."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Building LiteCut multi-track project…"
-msgstr "Building LiteCut multi-track project…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Recorded queues"
+msgstr "Recorded queues"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Exporting montage video… Please wait."
-msgstr "Exporting montage video… Please wait."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{clipCount} clips"
+msgstr "{clipCount} clips"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "LiteCut project created successfully."
-msgstr "LiteCut project created successfully."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{activeClipCount} clips"
+msgstr "{activeClipCount} clips"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Export finished! Preview updated below."
-msgstr "Export finished! Preview updated below."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Edit in workstation"
+msgstr "Edit in workstation"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Loading recorded media…"
-msgstr "Loading recorded media…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete queue"
+msgstr "Delete queue"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "No recorded clips ready for editing yet."
-msgstr "No recorded clips ready for editing yet."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Select all ({activeClipCount})"
+msgstr "Select all ({activeClipCount})"
 
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{selectedClipCount} selected"
+msgstr "{selectedClipCount} selected"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Clear selection"
+msgstr "Clear selection"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete selected ({selectedClipCount})"
+msgstr "Delete selected ({selectedClipCount})"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "No video clips remain in this queue."
+msgstr "No video clips remain in this queue."
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "You can remove this empty queue record to keep your media library clean."
+msgstr "You can remove this empty queue record to keep your media library clean."
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Remove empty queue"
+msgstr "Remove empty queue"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "No recorded media yet"
+msgstr "No recorded media yet"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Recorded clips will appear here grouped by recording queue for quick preview and cleanup."
+msgstr "Recorded clips will appear here grouped by recording queue for quick preview and cleanup."
+
+#: src/ui/studio/studio-media-manager.tsx
 #: src/ui/studio/studio.tsx
 msgid "Select clips to record"
 msgstr "Select clips to record"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Recorded sessions"
-msgstr "Recorded sessions"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Loading recorded media…"
+msgstr "Loading recorded media…"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "{mediaCount} clips · {editCount} projects"
-msgstr "{mediaCount} clips · {editCount} projects"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Reveal in Explorer"
+msgstr "Reveal in Explorer"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "No video files exported yet."
-msgstr "No video files exported yet."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete recording queue?"
+msgstr "Delete recording queue?"
 
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "Pause"
-msgstr "Pause"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete {promptClipCount} clip(s)?"
+msgstr "Delete {promptClipCount} clip(s)?"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Play"
-msgstr "Play"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
+msgstr "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Unmute"
-msgstr "Unmute"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
+msgstr "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Mute"
-msgstr "Mute"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Also delete original video file(s) from disk"
+msgstr "Also delete original video file(s) from disk"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quick tools"
-msgstr "Quick tools"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Frees approximately"
+msgstr "Frees approximately"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quick cut"
-msgstr "Quick cut"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Original MP4 files on disk will be kept."
+msgstr "Original MP4 files on disk will be kept."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Keys overlay"
-msgstr "Keys overlay"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Deleting…"
+msgstr "Deleting…"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Create LiteCut project"
-msgstr "Create LiteCut project"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Montage sequence"
-msgstr "Montage sequence"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Drag to reorder"
-msgstr "Drag to reorder"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "No recorded clips found in this session."
-msgstr "No recorded clips found in this session."
-
-#. placeholder {0}: item.kills
-#: src/ui/studio/studio-editor.tsx
-msgid "{0, plural, one {# kill} other {# kills}}"
-msgstr "{0, plural, one {# kill} other {# kills}}"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Transition"
-msgstr "Transition"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Exporting…"
-msgstr "Exporting…"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Export montage"
-msgstr "Export montage"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Exported videos & projects"
-msgstr "Exported videos & projects"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Click Export montage above to render your edited highlight video here."
-msgstr "Click Export montage above to render your edited highlight video here."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "LiteCut project"
-msgstr "LiteCut project"
-
-#. placeholder {0}: edit.markers
-#: src/ui/studio/studio-editor.tsx
-msgid "{0, plural, one {# kill marker} other {# kill markers}}"
-msgstr "{0, plural, one {# kill marker} other {# kill markers}}"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Confirm delete"
+msgstr "Confirm delete"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Could not load analyzed CS2 matches."
@@ -10243,8 +11133,8 @@ msgid "HS"
 msgstr "HS"
 
 #: src/ui/studio/studio-select.tsx
-msgid "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · {totalSelectedSegments} segments · Est."
-msgstr "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · {totalSelectedSegments} segments · Est."
+msgid "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · Est."
+msgstr "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · Est."
 
 #: src/ui/studio/studio-select.tsx
 msgid "Click rounds above to select clips for recording."
@@ -10259,8 +11149,8 @@ msgid "Adding to queue…"
 msgstr "Adding to queue…"
 
 #: src/ui/studio/studio-select.tsx
-msgid "Create recording queue ({totalSelectedSegments})"
-msgstr "Create recording queue ({totalSelectedSegments})"
+msgid "Create recording queue ({totalSelectedRounds} rounds)"
+msgstr "Create recording queue ({totalSelectedRounds} rounds)"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "{remainder} s"
@@ -10343,8 +11233,8 @@ msgid "Failed"
 msgstr "Failed"
 
 #: src/ui/studio/studio.tsx
-msgid "{segments} segments"
-msgstr "{segments} segments"
+msgid "{roundClipCount} rounds"
+msgstr "{roundClipCount} rounds"
 
 #: src/ui/studio/studio.tsx
 msgid "{completed}/{total} tasks"
@@ -10377,10 +11267,6 @@ msgstr "Pending"
 #: src/ui/studio/studio.tsx
 msgid "Recorded"
 msgstr "Recorded"
-
-#: src/ui/studio/studio.tsx
-msgid "Remove"
-msgstr "Remove"
 
 #: src/ui/studio/studio.tsx
 msgid "Recording settings"
@@ -10427,20 +11313,24 @@ msgid "Always expanded"
 msgstr "Always expanded"
 
 #: src/ui/studio/studio.tsx
-msgid "Resolution & timing"
-msgstr "Resolution & timing"
+msgid "Advanced options"
+msgstr "Advanced options"
 
 #: src/ui/studio/studio.tsx
-msgid "Custom"
-msgstr "Custom"
+msgid "{activeAdvancedCount} active"
+msgstr "{activeAdvancedCount} active"
 
 #: src/ui/studio/studio.tsx
-msgid "W"
-msgstr "W"
+msgid "Numeric team counter"
+msgstr "Numeric team counter"
 
 #: src/ui/studio/studio.tsx
-msgid "H"
-msgstr "H"
+msgid "Keystroke audio"
+msgstr "Keystroke audio"
+
+#: src/ui/studio/studio.tsx
+msgid "Also records each killed opponent's first-person POV for kill clips."
+msgstr "Also records each killed opponent's first-person POV for kill clips."
 
 #: src/ui/studio/studio.tsx
 msgid "Pre-kill padding"
@@ -10459,20 +11349,32 @@ msgid "{afterSec}s"
 msgstr "{afterSec}s"
 
 #: src/ui/studio/studio.tsx
-msgid "Advanced options"
-msgstr "Advanced options"
+msgid "Victim pre-kill"
+msgstr "Victim pre-kill"
 
 #: src/ui/studio/studio.tsx
-msgid "{activeAdvancedCount} active"
-msgstr "{activeAdvancedCount} active"
+msgid "{victimPreSec}s"
+msgstr "{victimPreSec}s"
 
 #: src/ui/studio/studio.tsx
-msgid "Numeric team counter"
-msgstr "Numeric team counter"
+msgid "Victim post-kill"
+msgstr "Victim post-kill"
 
 #: src/ui/studio/studio.tsx
-msgid "Keystroke audio"
-msgstr "Keystroke audio"
+msgid "{victimPostSec}s"
+msgstr "{victimPostSec}s"
+
+#: src/ui/studio/studio.tsx
+msgid "Victim POV order"
+msgstr "Victim POV order"
+
+#: src/ui/studio/studio.tsx
+msgid "After killer clips"
+msgstr "After killer clips"
+
+#: src/ui/studio/studio.tsx
+msgid "Interleave per kill (K→V)"
+msgstr "Interleave per kill (K→V)"
 
 #: src/ui/studio/studio.tsx
 msgid "Keystrokes position"
@@ -10489,6 +11391,34 @@ msgstr "Below radar"
 #: src/ui/studio/studio.tsx
 msgid "Right of weapon"
 msgstr "Right of weapon"
+
+#: src/ui/studio/studio.tsx
+msgid "Custom"
+msgstr "Custom"
+
+#: src/ui/studio/studio.tsx
+msgid "W"
+msgstr "W"
+
+#: src/ui/studio/studio.tsx
+msgid "H"
+msgstr "H"
+
+#: src/ui/studio/studio.tsx
+msgid "Could not load the recording library."
+msgstr "Could not load the recording library."
+
+#: src/ui/studio/studio.tsx
+msgid "Another video task is running."
+msgstr "Another video task is running."
+
+#: src/ui/studio/studio.tsx
+msgid "This action is unavailable for the current task."
+msgstr "This action is unavailable for the current task."
+
+#: src/ui/studio/studio.tsx
+msgid "The recording service could not perform this action."
+msgstr "The recording service could not perform this action."
 
 #: src/ui/studio/studio.tsx
 msgid "Could not update recording parameters."
@@ -10515,8 +11445,36 @@ msgid "Add clips"
 msgstr "Add clips"
 
 #: src/ui/studio/studio.tsx
+msgid "Anti-cheat detected ({blockerNames}) — please exit it before recording"
+msgstr "Anti-cheat detected ({blockerNames}) — please exit it before recording"
+
+#: src/ui/studio/studio.tsx
+msgid "{blockerNames} is currently running"
+msgstr "{blockerNames} is currently running"
+
+#: src/ui/studio/studio.tsx
+msgid "Kernel anti-cheat blocks automated CS2 recording launches (Access Denied). Right-click its tray icon to exit, then click Re-check."
+msgstr "Kernel anti-cheat blocks automated CS2 recording launches (Access Denied). Right-click its tray icon to exit, then click Re-check."
+
+#: src/ui/studio/studio.tsx
+msgid "Close the running CS2 window first so DemoCraft can launch it cleanly for demo recording."
+msgstr "Close the running CS2 window first so DemoCraft can launch it cleanly for demo recording."
+
+#: src/ui/studio/studio.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#: src/ui/studio/studio.tsx
+msgid "I have exited — Re-check"
+msgstr "I have exited — Re-check"
+
+#: src/ui/studio/studio.tsx
 msgid "Recording tasks"
 msgstr "Recording tasks"
+
+#: src/ui/studio/studio.tsx
+msgid "{clipCount} rounds"
+msgstr "{clipCount} rounds"
 
 #: src/ui/studio/studio.tsx
 msgid "Start recording"
@@ -10559,8 +11517,32 @@ msgid "Open in edit workstation"
 msgstr "Open in edit workstation"
 
 #: src/ui/studio/studio.tsx
+msgid "Manage recorded media"
+msgstr "Manage recorded media"
+
+#: src/ui/studio/studio.tsx
 msgid "Loading recording tasks…"
 msgstr "Loading recording tasks…"
+
+#: src/ui/studio/studio.tsx
+msgid "Blocking process detected before recording"
+msgstr "Blocking process detected before recording"
+
+#: src/ui/studio/studio.tsx
+msgid "The following background programs can prevent DemoCraft from launching CS2 for recording (Access Denied). Please exit them from the Windows system tray first."
+msgstr "The following background programs can prevent DemoCraft from launching CS2 for recording (Access Denied). Please exit them from the Windows system tray first."
+
+#: src/ui/studio/studio.tsx
+msgid "Still detected in background. Please make sure the anti-cheat client is fully exited."
+msgstr "Still detected in background. Please make sure the anti-cheat client is fully exited."
+
+#: src/ui/studio/studio.tsx
+msgid "Try anyway"
+msgstr "Try anyway"
+
+#: src/ui/studio/studio.tsx
+msgid "Re-check and start"
+msgstr "Re-check and start"
 
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Won percentage"
@@ -10855,10 +11837,6 @@ msgid "Assists"
 msgstr "Assists"
 
 #: src/ui/videos/video-entry.tsx
-msgid "Audio"
-msgstr "Audio"
-
-#: src/ui/videos/video-entry.tsx
 msgid "Player voices"
 msgstr "Player voices"
 
@@ -10869,6 +11847,10 @@ msgstr "Cameras"
 #: src/ui/videos/video-entry.tsx
 msgid "First camera on"
 msgstr "First camera on"
+
+#: src/ui/videos/video-entry.tsx
+msgid "None"
+msgstr "None"
 
 #: src/ui/videos/videos.tsx
 msgid "Video queue"

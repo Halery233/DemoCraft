@@ -8,7 +8,6 @@ import type { MatchTable } from 'csdm/common/types/match-table';
 import type { StudioMatchSelection, StudioRequest } from 'csdm/server/handlers/renderer-process/video/studio-handler';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
-import { Checkbox } from 'csdm/ui/components/inputs/checkbox';
 import { Select } from 'csdm/ui/components/inputs/select';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { useGetMapThumbnailSrc } from 'csdm/ui/maps/use-get-map-thumbnail-src';
@@ -61,7 +60,6 @@ export function StudioSelect() {
   const [player, setPlayer] = useState<string>();
   const [mode, setMode] = useState<ModeOption>('kill_compilation');
   const [minimum, setMinimum] = useState(2);
-  const [victim, setVictim] = useState(false);
 
   // Cross-demo selection map keyed by `${checksum}:${steamId}:${mode}` — default empty (nothing pre-selected!)
   const [selectionsMap, setSelectionsMap] = useState<Record<string, SelectedMatchState>>({});
@@ -155,8 +153,8 @@ export function StudioSelect() {
   const roundPreviews = useMemo(() => {
     if (!match || !selectedPlayer) return [];
     const effectiveMin = mode === 'highlight' ? minimum : 1;
-    return buildMatchStudioPreview(match, selectedPlayer.steamId, effectiveMin, victim && mode !== 'death_compilation');
-  }, [match, selectedPlayer, mode, minimum, victim]);
+    return buildMatchStudioPreview(match, selectedPlayer.steamId, effectiveMin, false);
+  }, [match, selectedPlayer, mode, minimum]);
 
   const currentSelectionKey = match && selectedPlayer ? `${match.checksum}:${selectedPlayer.steamId}:${mode}` : '';
   const currentSelectedRounds = useMemo(() => {
@@ -168,10 +166,6 @@ export function StudioSelect() {
   const selectedMatchCount = useMemo(() => new Set(allSelections.map((s) => s.checksum)).size, [allSelections]);
   const totalSelectedRounds = useMemo(
     () => allSelections.reduce((sum, s) => sum + s.rounds.length, 0),
-    [allSelections],
-  );
-  const totalSelectedSegments = useMemo(
-    () => allSelections.reduce((sum, s) => sum + s.segmentCount, 0),
     [allSelections],
   );
   const totalSelectedSeconds = useMemo(
@@ -204,7 +198,7 @@ export function StudioSelect() {
         playerName: selectedPlayer.name,
         mode,
         minimum,
-        victim: victim && mode !== 'death_compilation',
+        victim: false,
         rounds: chosen.map((item) => item.roundNumber),
         segmentCount: chosen.reduce((sum, item) => sum + item.totalSegments, 0),
         estimatedSeconds: chosen.reduce((sum, item) => sum + item.estimatedSeconds, 0),
@@ -462,15 +456,6 @@ export function StudioSelect() {
                       </div>
                     )}
                   </div>
-
-                  {mode !== 'death_compilation' && (
-                    <Checkbox
-                      label={<Trans>Include victim viewpoints</Trans>}
-                      isChecked={victim}
-                      onChange={(event) => setVictim(event.target.checked)}
-                      isDisabled={pending}
-                    />
-                  )}
                 </div>
               </div>
 
@@ -513,14 +498,7 @@ export function StudioSelect() {
                 ) : (
                   <ul className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pr-4">
                     {roundPreviews.map((item) => {
-                      const {
-                        roundNumber,
-                        kills,
-                        headshots,
-                        totalSegments: roundSegments,
-                        estimatedSeconds,
-                        clutchOpponents,
-                      } = item;
+                      const { roundNumber, kills, headshots, estimatedSeconds, clutchOpponents } = item;
                       const isSelected = currentSelectedRounds.has(roundNumber);
                       const isMajorHighlight = kills >= 3 || clutchOpponents !== undefined;
                       const isMultiKill = kills >= 2;
@@ -609,9 +587,6 @@ export function StudioSelect() {
                               </span>
                             </div>
                             <div className="flex shrink-0 items-center gap-12 text-caption text-gray-700 tabular-nums">
-                              <span>
-                                <Plural value={roundSegments} one="# segment" other="# segments" />
-                              </span>
                               <span className="text-body-strong text-gray-900">
                                 <DurationLabel seconds={estimatedSeconds} />
                               </span>
@@ -645,8 +620,7 @@ export function StudioSelect() {
                     {totalSelectedRounds > 0 ? (
                       <>
                         <Trans>
-                          Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches ·{' '}
-                          {totalSelectedSegments} segments · Est.
+                          Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · Est.
                         </Trans>{' '}
                         <DurationLabel seconds={totalSelectedSeconds} />
                       </>
@@ -668,7 +642,7 @@ export function StudioSelect() {
                       {pending ? (
                         <Trans>Adding to queue…</Trans>
                       ) : (
-                        <Trans>Create recording queue ({totalSelectedSegments})</Trans>
+                        <Trans>Create recording queue ({totalSelectedRounds} rounds)</Trans>
                       )}
                     </Button>
                   </div>

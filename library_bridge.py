@@ -51,14 +51,36 @@ def check_env():
         mapfxReady=mapfx_ready,
     )
 
+def _probe_framemeld_info(ffmpeg_path_str):
+    if not ffmpeg_path_str:
+        return dict(framemeldAvailable=False, framemeldVersion='', framemeldSharpenAvailable=False)
+    ff = Path(ffmpeg_path_str)
+    if not ff.is_file():
+        return dict(framemeldAvailable=False, framemeldVersion='', framemeldSharpenAvailable=False)
+    try:
+        from app.framemeld import probe_framemeld, supports_independent_sharpen
+        cap = probe_framemeld(ff)
+        return dict(
+            framemeldAvailable=cap is not None,
+            framemeldVersion=(cap.version if cap else ''),
+            framemeldSharpenAvailable=bool(supports_independent_sharpen(cap)),
+        )
+    except Exception:
+        return dict(framemeldAvailable=False, framemeldVersion='', framemeldSharpenAvailable=False)
+
 def get_config():
     cfg=_read_config()
     obs=cfg.get('obs') if isinstance(cfg.get('obs'),dict) else {}
     default_videos=str(Path.home()/'Videos')
+    ffmpeg_path=str(cfg.get('ffmpeg_path') or '')
+    fm=_probe_framemeld_info(ffmpeg_path)
     return dict(
         cs2Path=str(cfg.get('cs2_path') or ''),
         cs2ExtraLaunchArgs=str(cfg.get('cs2_extra_launch_args') or '-fullscreen'),
-        ffmpegPath=str(cfg.get('ffmpeg_path') or ''),
+        ffmpegPath=ffmpeg_path,
+        framemeldAvailable=fm['framemeldAvailable'],
+        framemeldVersion=fm['framemeldVersion'],
+        framemeldSharpenAvailable=fm['framemeldSharpenAvailable'],
         montageEncoder=str(cfg.get('montage_encoder') or 'libx264'),
         recordingOutputDir=str(cfg.get('recording_output_dir') or default_videos),
         montageExportDir=str(cfg.get('montage_export_dir') or ''),
@@ -159,11 +181,20 @@ def update_job(payload):
     preset=payload.get('preset') or summary.get('preset') or 'clean'
     if preset not in PRESETS:
         preset='clean'
+    prev_settings=json.loads((folder/'settings.json').read_bytes()) if (folder/'settings.json').is_file() else {}
     visual=build_visual(dict(preset=preset,visualOverrides=payload.get('visualOverrides')))
     queue=QueueRecordingRequest(requests=requests)
     visual.apply(queue)
     save(folder/'settings.json',visual.model_dump())
-    if payload.get('fast') and not remove_id:
+    plan_changed=(
+        bool(prev_settings.get('victim',False))!=bool(visual.victim)
+        or float(prev_settings.get('victim_pre',3.0))!=float(visual.victim_pre)
+        or float(prev_settings.get('victim_post',1.5))!=float(visual.victim_post)
+        or bool(prev_settings.get('victim_interleave',False))!=bool(visual.victim_interleave)
+        or float(prev_settings.get('before',3.0))!=float(visual.before)
+        or float(prev_settings.get('after',2.0))!=float(visual.after)
+    )
+    if payload.get('fast') and not remove_id and not plan_changed:
         save(folder/'queue.json',queue.model_dump(mode='json'))
         summary.update(preset=preset)
         save(folder/'summary.json',summary)
@@ -289,6 +320,43 @@ def create(payload):
         shutil.rmtree(folder)
         raise
 
+def probe_media(payload):
+    import subprocess
+    raw_path = str(payload.get('filePath') or '').strip()
+    if not raw_path:
+        return dict(ok=False, error='Empty file path')
+    target = Path(raw_path)
+    if not target.is_file():
+        return dict(ok=False, error='File not found')
+    cfg = _read_config()
+    ff_raw = str(cfg.get('ffmpeg_path') or '').strip()
+    ffprobe = Path(ff_raw).with_name('ffprobe.exe') if ff_raw else Path('ffprobe')
+    try:
+        raw = subprocess.check_output(
+            [str(ffprobe), '-v', 'error', '-show_entries', 'stream=codec_type,width,height:format=duration', '-of', 'json', str(target)],
+            timeout=20,
+        )
+        info = json.loads(raw)
+        streams = info.get('streams') or []
+        video = next((s for s in streams if s.get('codec_type') == 'video'), None)
+        audio = next((s for s in streams if s.get('codec_type') == 'audio'), None)
+        duration = float((info.get('format') or {}).get('duration') or 0)
+        if duration <= 0:
+            return dict(ok=False, error='Unable to determine media duration')
+        return dict(
+            ok=True,
+            path=str(target.resolve()),
+            name=target.name,
+            kind='video' if video else 'audio',
+            durationSec=round(duration, 3),
+            width=int(video.get('width') or 0) if video else 0,
+            height=int(video.get('height') or 0) if video else 0,
+            hasAudio=bool(audio),
+            bytes=target.stat().st_size,
+        )
+    except Exception as exc:
+        return dict(ok=False, error=str(exc))
+
 if __name__=='__main__':
     payload=json.load(sys.stdin)
     action=payload.get('action')
@@ -304,6 +372,8 @@ if __name__=='__main__':
         print(json.dumps(calibrate_obs()))
     elif action=='update-job':
         print(json.dumps(update_job(payload)))
+    elif action=='probe-media':
+        print(json.dumps(probe_media(payload)))
     else:
         print(json.dumps(create(payload)))
 

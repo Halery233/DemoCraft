@@ -98,6 +98,22 @@ def _record_export_path(folder,target):
     existing.insert(0,resolved)
     save(manifest,existing)
 
+def _extract_attempt_error(attempt_file):
+    if not attempt_file.is_file():
+        return None
+    try:
+        rows = read(attempt_file)
+    except (OSError, ValueError):
+        return None
+    if isinstance(rows, list):
+        for row in rows:
+            if isinstance(row, dict) and not row.get('success') and row.get('error'):
+                err = str(row['error']).strip()
+                if 'WinError 5' in err or '拒绝访问' in err or 'Access is denied' in err:
+                    return f'{err}（检测到权限/反作弊拦截：请先完全退出 FACEIT Anti-Cheat / 5E / 完美等反作弊客户端后重试）'
+                return err
+    return None
+
 def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,receipts=None):
     receipts=receipts or data/'recording_results'
     state=folder/'state.json'
@@ -147,7 +163,9 @@ def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,rec
             items=index_media(folder,done,probe)
         if command()=='cancel': update('cancelled')
         elif todo and command()=='pause': update('paused')
-        elif todo: update('failed',error='Incomplete recordings')
+        elif todo:
+            detail=_extract_attempt_error(folder/('attempt-'+token+'.json'))
+            update('failed',error=detail or 'Incomplete recordings')
         elif len([x for x in items if x['kind']=='clip'])!=len(done): update('failed',error='Invalid media')
         else: update('completed')
     except Exception as exc:
@@ -274,6 +292,233 @@ def create_edit(folder):
         save(state,dict(phase='failed',error=_format_error(exc)))
         raise
 
+def _apply_framemeld_svp_blur(
+    ff,
+    src_path,
+    dst_path,
+    strength='medium',
+    encoder='auto',
+    encoder_tier='quality',
+    sharpen_enabled=False,
+    sharpen_amount=0.15,
+    on_frame_progress=None,
+):
+    import re
+    blur_map = {
+        'light': '0.6',
+        'medium': '0.95',
+        'strong': '1.3',
+    }
+    blur_amount = blur_map.get(str(strength or 'medium'), '0.95')
+    codec = encoder if encoder in ('h264_nvenc', 'h264_amf', 'h264_qsv', 'libx264') else 'h264'
+    quality = '15' if encoder_tier != 'fast' else '21'
+    sharpen_val = f'{max(0.1, min(0.3, float(sharpen_amount or 0.18))):.2f}' if sharpen_enabled else '0'
+    cmd = [
+        str(ff), '-framemeld', '-y', '-hide_banner', '-loglevel', 'error',
+        '-i', str(src_path),
+        '--interpolation-method', 'svp',
+        '--interpolate-fps', '240',
+        '--deduplicate-method', 'old',
+        '--blur-output-fps', '60',
+        '--blur-amount', blur_amount,
+        '--final-sharpen', sharpen_val,
+        '-c:v', codec,
+        '-cq', quality,
+        '-c:a', 'copy',
+        str(dst_path),
+    ]
+    proc = subprocess.Popen(
+        cmd,
+        stdout=subprocess.PIPE,
+        stderr=subprocess.STDOUT,
+        text=True,
+        encoding='utf-8',
+        errors='replace',
+    )
+    frame_re = re.compile(r'Frame:\s*(\d+)\s*/\s*(\d+)')
+    tail_lines = []
+    if proc.stdout is not None:
+        buf = ''
+        while True:
+            ch = proc.stdout.read(256)
+            if not ch:
+                break
+            buf += ch
+            parts = re.split(r'[\r\n]+', buf)
+            buf = parts[-1]
+            for line in parts[:-1]:
+                if line.strip():
+                    tail_lines.append(line.strip())
+                    if len(tail_lines) > 20:
+                        tail_lines.pop(0)
+                m = frame_re.search(line)
+                if m and on_frame_progress is not None:
+                    cur, tot = int(m.group(1)), max(1, int(m.group(2)))
+                    on_frame_progress(min(1.0, cur / tot))
+    rc = proc.wait()
+    if rc != 0:
+        err = ' | '.join(tail_lines[-5:]) if tail_lines else 'FrameMeld SVP optical-flow blur failed'
+        raise RuntimeError(err[-500:])
+
+def _remux_container(ff, src_mp4, dst_path, container):
+    cmd = [
+        str(ff), '-y', '-loglevel', 'error',
+        '-i', str(src_mp4),
+        '-c', 'copy',
+    ]
+    if container in ('mp4', 'mov'):
+        cmd.extend(['-movflags', '+faststart'])
+    cmd.append(str(dst_path))
+    res = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
+    if res.returncode != 0:
+        err = (res.stderr or 'Container remux failed').strip()[-500:]
+        raise RuntimeError(err)
+
+def _drop_silent_linked_audio_clips(body, ff):
+    from app.video_composer import probe_video_audio_summary, resolve_ffprobe_binary
+    tracks = body.get('tracks') if isinstance(body, dict) else None
+    if not isinstance(tracks, list):
+        return
+    ffprobe = resolve_ffprobe_binary(ff)
+    cache = {}
+    for track in tracks:
+        if not isinstance(track, dict) or track.get('type') != 'audio':
+            continue
+        clips = track.get('clips')
+        if not isinstance(clips, list):
+            continue
+        kept = []
+        for clip in clips:
+            meta = clip.get('meta') if isinstance(clip, dict) and isinstance(clip.get('meta'), dict) else {}
+            if not meta.get('linked_from_video'):
+                kept.append(clip)
+                continue
+            fp_str = str(clip.get('file_path') or '').strip()
+            if not fp_str:
+                continue
+            if fp_str not in cache:
+                try:
+                    info = probe_video_audio_summary(Path(fp_str), ffprobe)
+                    cache[fp_str] = bool(info.get('has_audio'))
+                except Exception:
+                    cache[fp_str] = True
+            if cache[fp_str]:
+                kept.append(clip)
+        track['clips'] = kept
+
+def litecut_render(folder, project_file):
+    import time
+    from app.features.lite_cut.project_codec import serialize_project_body
+    from app.features.lite_cut.render_pipeline import export_lite_cut_project
+    folder = Path(folder)
+    folder.mkdir(parents=True, exist_ok=True)
+    state = folder / 'state.json'
+    started_at = time.monotonic()
+    save(state, dict(phase='exporting', progress=0, stageMessage='preparing', elapsedSeconds=0.0))
+    try:
+        cfg = read(Path(os.environ['APPDATA']) / 'CS2 Insight Agent/data/cs2-insight.config.json')
+        ff = Path(cfg['ffmpeg_path'])
+        if not ff.is_file():
+            raise FileNotFoundError(f'FFmpeg not found: {ff}')
+        os.environ['PATH'] = str(ff.parent) + os.pathsep + os.environ.get('PATH', '')
+        raw_body = read(Path(project_file))
+        post_cfg = raw_body.pop('_democraft_post', None) if isinstance(raw_body, dict) else None
+        svp_blur = bool(isinstance(post_cfg, dict) and (post_cfg.get('svpBlurEnabled') or post_cfg.get('ffmpegBlendEnabled')))
+        svp_blur_strength = str(post_cfg.get('svpBlurStrength') or post_cfg.get('ffmpegBlendStrength') or 'medium') if isinstance(post_cfg, dict) else 'medium'
+        svp_sharpen_enabled = bool(isinstance(post_cfg, dict) and post_cfg.get('sharpenEnabled'))
+        svp_sharpen_amount = float(post_cfg.get('sharpenAmount') or 0.15) if isinstance(post_cfg, dict) else 0.15
+        raw_format = str(post_cfg.get('outputFormat') or 'mp4').strip().lower().lstrip('.') if isinstance(post_cfg, dict) else 'mp4'
+        output_format = raw_format if raw_format in ('mp4', 'mov', 'mkv') else 'mp4'
+        body = serialize_project_body(raw_body)
+        _drop_silent_linked_audio_clips(body, ff)
+        out_dir = _export_dir(folder)
+        out_cfg = body.get('output') if isinstance(body.get('output'), dict) else {}
+        requested_name = str(out_cfg.get('filename') or '').strip()
+        if requested_name:
+            base_name = Path(requested_name).name
+            lower_name = base_name.lower()
+            for ext in ('.mp4', '.mov', '.mkv', '.avi', '.webm'):
+                if lower_name.endswith(ext):
+                    base_name = base_name[:-len(ext)]
+                    break
+            base_name = base_name.strip() or 'democraft_montage'
+            safe_name = f'{base_name}.{output_format}'
+        else:
+            summary = read(folder / 'summary.json') if (folder / 'summary.json').is_file() else {}
+            prefix = (summary.get('maps', [folder.name[:8]])[0] if summary.get('maps') else folder.name[:8])
+            stamp = time.strftime('%H%M%S')
+            safe_name = f'{prefix}_edit_{stamp}.{output_format}'
+        target = out_dir / safe_name
+        temp = out_dir / ('litecut-render-' + uuid.uuid4().hex + '.mp4')
+        blended_temp = out_dir / ('litecut-blend-' + uuid.uuid4().hex + '.mp4')
+        remux_temp = out_dir / ('litecut-remux-' + uuid.uuid4().hex + f'.{output_format}')
+        encoder = str(out_cfg.get('encoder') or cfg.get('montage_encoder') or 'auto')
+        encoder_tier = str(out_cfg.get('encoder_tier') or 'quality')
+        use_framemeld = bool(out_cfg.get('framemeld_enabled'))
+        use_svp_blur = svp_blur and not use_framemeld
+        last_write = [0.0]
+
+        def on_progress(progress, stage='encoding', detail=None):
+            now = time.monotonic()
+            scale = 68.0 if use_svp_blur else 98.0
+            pct = max(0, min(98, int(round(float(progress) * scale))))
+            if now - last_write[0] >= 0.25 or pct >= int(scale):
+                last_write[0] = now
+                elapsed = round(now - started_at, 1)
+                save(state, dict(phase='exporting', progress=pct, stageMessage=str(stage or 'encoding'), elapsedSeconds=elapsed))
+
+        def on_svp_progress(frac):
+            now = time.monotonic()
+            pct = max(70, min(98, int(round(70.0 + float(frac) * 28.0))))
+            if now - last_write[0] >= 0.25 or pct >= 98:
+                last_write[0] = now
+                elapsed = round(now - started_at, 1)
+                save(state, dict(phase='exporting', progress=pct, stageMessage='blending', elapsedSeconds=elapsed))
+
+        try:
+            export_lite_cut_project(
+                ffmpeg_bin=ff,
+                project_body=body,
+                clip_path_by_id={},
+                output_path_str=str(temp.resolve()),
+                montage_encoder=encoder,
+                progress_callback=on_progress,
+            )
+            final_mp4 = temp
+            if use_svp_blur:
+                save(state, dict(phase='exporting', progress=70, stageMessage='blending', elapsedSeconds=round(time.monotonic() - started_at, 1)))
+                _apply_framemeld_svp_blur(
+                    ff,
+                    temp,
+                    blended_temp,
+                    strength=svp_blur_strength,
+                    encoder=encoder,
+                    encoder_tier=encoder_tier,
+                    sharpen_enabled=svp_sharpen_enabled,
+                    sharpen_amount=svp_sharpen_amount,
+                    on_frame_progress=on_svp_progress,
+                )
+                final_mp4 = blended_temp
+            if output_format != 'mp4':
+                save(state, dict(phase='exporting', progress=99, stageMessage='remuxing', elapsedSeconds=round(time.monotonic() - started_at, 1)))
+                _remux_container(ff, final_mp4, remux_temp, output_format)
+                remux_temp.replace(target)
+            else:
+                final_mp4.replace(target)
+        finally:
+            temp.unlink(missing_ok=True)
+            blended_temp.unlink(missing_ok=True)
+            remux_temp.unlink(missing_ok=True)
+        _record_export_path(folder, target)
+        if (folder / 'results.json').is_file():
+            results = read(folder / 'results.json')
+            index_media(folder, results)
+        elapsed_total = round(time.monotonic() - started_at, 1)
+        save(state, dict(phase='completed', progress=100, lastExportPath=str(target.resolve()), elapsedSeconds=elapsed_total))
+    except Exception as exc:
+        save(state, dict(phase='failed', error=_format_error(exc)))
+        raise
+
 if __name__=='__main__':
     parser=argparse.ArgumentParser()
     parser.add_argument('job',type=uuid.UUID)
@@ -281,6 +526,9 @@ if __name__=='__main__':
     parser.add_argument('--export',action='store_true')
     parser.add_argument('--quick-cut',action='store_true')
     parser.add_argument('--litecut',action='store_true')
+    parser.add_argument('--litecut-render',action='store_true')
+    parser.add_argument('--project-file',default=None)
+    parser.add_argument('--folder',default=None)
     parser.add_argument('--keys-overlay',action='store_true')
     parser.add_argument('--transition',choices=['none','fade','flash','dip_black'],default='fade')
     parser.add_argument('--transition-seconds',type=float,default=0.35)
@@ -288,6 +536,10 @@ if __name__=='__main__':
     parser.add_argument('--clip-order-json',default=None)
     parser.add_argument('--transitions-json',default=None)
     args=parser.parse_args()
+    if args.litecut_render:
+        render_folder = Path(args.folder) if args.folder else (LIBRARY/str(args.job))
+        litecut_render(render_folder, args.project_file or str(render_folder/'timeline-project.json'))
+        raise SystemExit
     if args.litecut:
         create_edit(LIBRARY/str(args.job))
         raise SystemExit

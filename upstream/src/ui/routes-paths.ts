@@ -15,6 +15,7 @@ export const RoutePath = {
   MatchStudio: 'studio',
   Studio: '/studio',
   StudioSelect: '/studio/select',
+  StudioMedia: '/studio/media',
   StudioEditor: '/studio/editor',
   MatchChat: 'chat',
   MatchEconomy: 'economy',

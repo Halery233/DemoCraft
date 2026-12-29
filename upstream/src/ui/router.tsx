@@ -128,6 +128,10 @@ export const router = createHashRouter(
         lazy={async () => ({ Component: (await import('./studio/studio-select')).StudioSelect })}
       />
       <Route
+        path={RoutePath.StudioMedia}
+        lazy={async () => ({ Component: (await import('./studio/studio-media-manager')).StudioMediaManager })}
+      />
+      <Route
         path={RoutePath.StudioEditor}
         lazy={async () => ({ Component: (await import('./studio/studio-editor')).StudioEditor })}
       />

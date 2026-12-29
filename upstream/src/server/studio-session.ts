@@ -18,6 +18,7 @@ export const studioDataRoot =
   process.env.CS2_STUDIO_DATA ||
   (isPackagedStudio ? path.join(os.homedir(), '.democraft') : path.join(studioRoot, 'runs'));
 export const studioLibrary = process.env.CS2_STUDIO_LIBRARY || path.join(studioDataRoot, 'library');
+export const studioProjectsDir = path.join(studioDataRoot, 'projects');
 
 export function resolveStudioPython() {
   const portable = path.join(studioRoot, 'python', 'python.exe');
@@ -38,13 +39,23 @@ export function getStudioEnv(): NodeJS.ProcessEnv {
 export type StudioTransition = 'none' | 'fade' | 'flash' | 'dip_black';
 export type StudioControl = {
   id: string;
-  action: 'start' | 'pause' | 'resume' | 'cancel' | 'export' | 'quick-cut' | 'litecut' | 'keys-overlay';
+  action:
+    | 'start'
+    | 'pause'
+    | 'resume'
+    | 'cancel'
+    | 'export'
+    | 'quick-cut'
+    | 'litecut'
+    | 'litecut-render'
+    | 'keys-overlay';
   options?: {
     transition?: StudioTransition;
     transitionSeconds?: number;
     clipRequestId?: string;
     clipOrder?: string[];
     transitions?: StudioTransition[];
+    projectBody?: Record<string, unknown>;
   };
 };
 export type ControlReply = { accepted: boolean; reason?: string };
@@ -60,6 +71,17 @@ export function jobPath(id: string) {
     throw new Error('Invalid studio job ID');
   }
   return path.join(studioLibrary, id);
+}
+
+export function projectPath(id: string) {
+  if (typeof id !== 'string' || !/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/.test(id)) {
+    throw new Error('Invalid studio project ID');
+  }
+  return path.join(studioProjectsDir, id);
+}
+
+export function isProjectActive(id: string) {
+  return active?.id === id;
 }
 
 async function store(file: string, value: object) {
@@ -82,9 +104,18 @@ async function store(file: string, value: object) {
   }
 }
 
-export async function readJobState(id: string) {
-  const file = path.join(jobPath(id), 'state.json');
-  let state: { phase: string; error?: string } = { phase: 'ready' };
+async function readStateInFolder(id: string, folder: string) {
+  const file = path.join(folder, 'state.json');
+  let state: {
+    phase: string;
+    error?: string;
+    progress?: number;
+    stageMessage?: string;
+    lastExportPath?: string;
+    elapsedSeconds?: number;
+  } = {
+    phase: 'ready',
+  };
   try {
     state = JSON.parse(await readFile(file, 'utf8'));
   } catch (error) {
@@ -96,11 +127,20 @@ export async function readJobState(id: string) {
   return state;
 }
 
+export async function readJobState(id: string) {
+  return readStateInFolder(id, jobPath(id));
+}
+
+export async function readProjectState(id: string) {
+  return readStateInFolder(id, projectPath(id));
+}
+
 export async function controlJob(
   { id, action, options }: StudioControl,
   videoBusy: () => boolean,
 ): Promise<ControlReply> {
-  const folder = jobPath(id);
+  const isStandaloneProject = action === 'litecut-render' && existsSync(projectPath(id));
+  const folder = isStandaloneProject ? projectPath(id) : jobPath(id);
   const file = path.join(folder, 'state.json');
   if (active) {
     const current = active;
@@ -116,15 +156,23 @@ export async function controlJob(
     }
     return { accepted: true };
   }
-  const exporting = action === 'export' || action === 'quick-cut' || action === 'litecut' || action === 'keys-overlay';
-  const { phase } = await readJobState(id);
-  await readFile(path.join(folder, 'summary.json'), 'utf8');
+  const exporting =
+    action === 'export' ||
+    action === 'quick-cut' ||
+    action === 'litecut' ||
+    action === 'litecut-render' ||
+    action === 'keys-overlay';
+  const { phase } = await readStateInFolder(id, folder);
+  if (!isStandaloneProject) {
+    await readFile(path.join(folder, 'summary.json'), 'utf8');
+  }
   if (active || videoBusy()) return { accepted: false, reason: 'busy' };
   const allowed =
     (action === 'start' && phase === 'ready') ||
     (action === 'resume' && ['paused', 'failed', 'interrupted'].includes(phase)) ||
     (action === 'cancel' && ['ready', 'paused', 'failed', 'interrupted'].includes(phase)) ||
-    (exporting && ['completed', 'failed'].includes(phase));
+    (isStandaloneProject && ['ready', 'completed', 'failed', 'interrupted'].includes(phase)) ||
+    (exporting && !isStandaloneProject && ['completed', 'failed'].includes(phase));
   if (!allowed) return { accepted: false, reason: 'invalid-state' };
   const token = randomUUID();
   active = { id, token, exporting: exporting || action === 'cancel' };
@@ -134,10 +182,15 @@ export async function controlJob(
       active = undefined;
       return { accepted: true };
     }
-    await store(file, { phase: 'starting' });
+    await store(file, { phase: 'starting', progress: 0 });
     const args = ['-X', 'utf8', path.join(studioRoot, 'recording_worker.py'), id, token];
     if (exporting) {
       args.push('--' + action);
+      if (action === 'litecut-render' && options?.projectBody) {
+        const projectFile = path.join(folder, 'timeline-project.json');
+        await store(projectFile, options.projectBody);
+        args.push('--project-file', projectFile, '--folder', folder);
+      }
       if (action === 'export' && options?.transition) {
         args.push('--transition', options.transition);
       }

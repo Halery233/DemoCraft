@@ -2842,6 +2842,7 @@ msgstr "包括子文件夹"
 
 #: src/ui/demos/current-folder-select.tsx
 #: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/studio/studio-media-manager.tsx
 msgid "Open folder"
 msgstr "打开目录"
 
@@ -4010,13 +4011,16 @@ msgid "Clip selector"
 msgstr "选段规划"
 
 #: src/ui/left-bar/left-bar.tsx
-#: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
 msgid "Recording queue"
 msgstr "录制队列"
 
 #: src/ui/left-bar/left-bar.tsx
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Media library"
+msgstr "素材管理"
+
+#: src/ui/left-bar/left-bar.tsx
 msgid "Edit workstation"
 msgstr "剪辑工作站"
 
@@ -4504,6 +4508,7 @@ msgid "Average damage per round"
 msgstr "每回合平均伤害"
 
 #: src/ui/match/grenades/stats/labels/flashbang-labels.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/videos/video-entry.tsx
 msgid "Duration"
 msgstr "持续时间"
@@ -5616,7 +5621,6 @@ msgid "Grenades"
 msgstr "手雷"
 
 #: src/ui/match/rounds/round/players-information.tsx
-#: src/ui/studio/studio-editor.tsx
 msgid "Flash"
 msgstr "闪白"
 
@@ -6007,6 +6011,7 @@ msgstr "可用的占位符"
 
 #. Input placeholder
 #: src/ui/match/video/output-folder-path.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "Output folder"
 msgstr "输出文件夹"
 
@@ -6037,6 +6042,7 @@ msgstr "输出"
 
 #: src/ui/match/video/recording-output.tsx
 #: src/ui/settings/settings-tabs.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Video"
 msgstr "视频"
 
@@ -6853,14 +6859,17 @@ msgid "Size"
 msgstr "笔尖大小"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Color"
 msgstr "颜色"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Undo"
 msgstr "撤销"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
 msgid "Redo"
 msgstr "重做"
 
@@ -8771,7 +8780,6 @@ msgid "Fullscreen Windowed"
 msgstr "无边框全屏"
 
 #: src/ui/settings/playback/game-display-mode.tsx
-#: src/ui/studio/studio-editor.tsx
 msgid "Fullscreen"
 msgstr "全屏"
 
@@ -8821,8 +8829,8 @@ msgid "Launch parameters"
 msgstr "启动参数"
 
 #: src/ui/settings/playback/launch-parameters.tsx
-msgid "Additional launch parameters added to the game when it starts"
-msgstr "游戏开始时添加的附加参数"
+msgid "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
+msgstr "启动游戏时附加的额外启动参数（CS2 查看 Demo 默认附带 -worldwide；如需国服可在此填写 -perfectworld）"
 
 #: src/ui/settings/playback/launch-parameters.tsx
 msgctxt "Settings title"
@@ -9243,12 +9251,36 @@ msgid "Could not load Studio recording configuration."
 msgstr "无法读取录制环境配置。"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Executable"
-msgstr "可执行文件"
+msgid "FrameMeld FFmpeg {installedVersion} installed and configured automatically."
+msgstr "FrameMeld 帧融合版 FFmpeg {installedVersion} 已自动下载并配置完成。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld FFmpeg installed and configured automatically."
+msgstr "FrameMeld 帧融合版 FFmpeg 已自动下载并配置完成。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg installed and configured automatically."
+msgstr "标准版 FFmpeg 已自动下载并配置完成。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg download cancelled."
+msgstr "已取消下载 FFmpeg。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld download failed. Check your network, retry, or use the manual download link below."
+msgstr "FrameMeld 下载失败，请检查网络后重试，或点击下方链接手动下载。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
+msgstr "FFmpeg 下载失败，请检查网络连接或手动选择本地 ffmpeg.exe。"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Could not save Studio recording configuration."
 msgstr "无法保存录制环境配置。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Executable"
+msgstr "可执行文件"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Loading recording configuration…"
@@ -9259,21 +9291,20 @@ msgid "Studio recording setup guide"
 msgstr "创作中心录制环境向导"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Completed {readyCount} of 4 environment checks. Configure CS2, OBS, and FFmpeg below."
-msgstr "已完成 {readyCount} / 4 项环境检查，请按步骤完成 CS2、OBS 与 FFmpeg 配置。"
+msgid "Completed {readyCount} of 4 environment checks. All changes are saved automatically."
+msgstr "已完成 {readyCount} / 4 项环境检查，所有修改均会自动保存。"
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio.tsx
-msgid "Saved"
-msgstr "已保存"
+msgid "Auto-saving…"
+msgstr "正在自动保存…"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Saving…"
-msgstr "正在保存…"
+msgid "Auto-saved"
+msgstr "已自动保存"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "Save recording settings"
-msgstr "保存录制配置"
+msgid "Auto-save enabled"
+msgstr "自动保存已开启"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "1. Counter-Strike 2 executable"
@@ -9298,6 +9329,10 @@ msgstr "浏览"
 #: src/ui/settings/video/video-settings.tsx
 msgid "Extra CS2 launch options"
 msgstr "CS2 额外启动参数"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Recording automatically includes -console -novid -insecure -worldwide -allow_third_party_software. Any parameters above are appended afterward."
+msgstr "自动录制默认附带 -console -novid -insecure -worldwide -allow_third_party_software，上方填写的参数会追加在其后（例如 -fullscreen、-freq 240）。"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "2. OBS Studio & WebSocket"
@@ -9420,16 +9455,89 @@ msgid "Select ffmpeg.exe"
 msgstr "选择 ffmpeg.exe"
 
 #: src/ui/settings/video/video-settings.tsx
-msgid "FFmpeg installed and configured automatically."
-msgstr "FFmpeg 已自动下载并配置完成！"
-
-#: src/ui/settings/video/video-settings.tsx
-msgid "FFmpeg download failed. Check your network or select ffmpeg.exe manually."
-msgstr "FFmpeg 下载失败，请检查网络连接或手动选择本地 ffmpeg.exe。"
+msgid "Installing FrameMeld…"
+msgstr "正在安装 FrameMeld…"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "Download & configure FFmpeg"
 msgstr "一键下载并配置 FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld Edition FFmpeg"
+msgstr "FrameMeld 帧融合版 FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Recommended"
+msgstr "推荐"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Includes RIFE AI interpolation + motion blur frame blending & all normal editing exports. Downloads via mirror fallback and configures automatically."
+msgstr "内置 RIFE AI 补帧 + 动态模糊帧融合，同时兼容全部常规剪辑导出。自动走加速线路下载解压并配置路径。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg"
+msgstr "标准版 FFmpeg"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Lightweight"
+msgstr "轻量"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Smaller download for standard montage exports and basic FFmpeg blur (without RIFE AI)."
+msgstr "体积更小，适合仅使用常规导出与基础 FFmpeg 帧混合（不含 RIFE AI 补帧）。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Resolving latest release & fastest mirror…"
+msgstr "正在获取最新版本并选择最快加速线路…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Extracting archive and configuring path…"
+msgstr "正在解压并自动配置路径…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading FrameMeld FFmpeg ({installRoute})…"
+msgstr "正在下载 FrameMeld 帧融合版 FFmpeg（{installRoute}）…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading FrameMeld FFmpeg…"
+msgstr "正在下载 FrameMeld 帧融合版 FFmpeg…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading Standard FFmpeg ({installRoute})…"
+msgstr "正在下载标准版 FFmpeg（{installRoute}）…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Downloading Standard FFmpeg…"
+msgstr "正在下载标准版 FFmpeg…"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Cancel download"
+msgstr "取消下载"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld frame blending engine"
+msgstr "FrameMeld 帧融合引擎"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "FrameMeld {framemeldVersion} ready"
+msgstr "FrameMeld {framemeldVersion} 已就绪"
+
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "FrameMeld ready"
+msgstr "FrameMeld 已就绪"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Standard FFmpeg (not installed)"
+msgstr "标准 FFmpeg（未安装 FrameMeld）"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Use the download button above to one-click install FrameMeld FFmpeg, or browse to an existing FrameMeld ffmpeg.exe — detection updates automatically."
+msgstr "点击上方「一键下载并配置 FFmpeg」即可直接安装 FrameMeld 版，或点「浏览」选中已有 FrameMeld 的 ffmpeg.exe，系统会实时自动识别。"
+
+#: src/ui/settings/video/video-settings.tsx
+msgid "Manual release page"
+msgstr "手动下载页"
 
 #: src/ui/settings/video/video-settings.tsx
 msgid "4. Recording & export folders"
@@ -9603,6 +9711,580 @@ msgstr "未发现回合"
 msgid "No deaths found"
 msgstr "未找到死亡"
 
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Exported video preview"
+msgstr "成片预览"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas preview"
+msgstr "画布预览"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Back to timeline"
+msgstr "返回时间轴编辑"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas aspect ratio & background"
+msgstr "画布比例与模糊背景设置"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Canvas"
+msgstr "画布"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Add clips from the media library on the left to start editing"
+msgstr "从左侧素材库添加片段即可开始剪辑"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Jump to start"
+msgstr "回到开头"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Previous frame"
+msgstr "上一帧"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/studio.tsx
+msgid "Pause"
+msgstr "暂停"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Play"
+msgstr "播放"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+msgid "Next frame"
+msgstr "下一帧"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Hard cut"
+msgstr "硬切"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Cross fade"
+msgstr "淡化"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "White flash"
+msgstr "闪白"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Dip to black"
+msgstr "黑场过渡"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Zoom punch"
+msgstr "缩放"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Wipe left"
+msgstr "左擦"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Wipe right"
+msgstr "右擦"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Slide up"
+msgstr "上滑"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Slide down"
+msgstr "下滑"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Original"
+msgstr "原片"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Esports"
+msgstr "电竞"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Cool"
+msgstr "冷色"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Warm"
+msgstr "暖色"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Vintage"
+msgstr "复古"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "High contrast"
+msgstr "高对比"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Faded"
+msgstr "褪色"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Night ops"
+msgstr "夜战"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip properties"
+msgstr "片段属性"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Text properties"
+msgstr "文字属性"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Transition properties"
+msgstr "转场属性"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "BGM properties"
+msgstr "BGM 属性"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas settings"
+msgstr "画布设置"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "All clips properties"
+msgstr "全部片段属性"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Color & filter"
+msgstr "调色与滤镜"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim & speed"
+msgstr "裁剪与变速"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Speed"
+msgstr "变速与倒放"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip audio"
+msgstr "片段原声"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Applies to all clips"
+msgstr "全局生效（所有片段）"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "clips"
+msgstr "个片段"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Add clips to the timeline to adjust color, speed and audio for all clips."
+msgstr "添加片段到时间轴后，可在这里统一调节所有片段的调色、变速与原声。"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Filters"
+msgstr "滤镜"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Color adjustments"
+msgstr "画面调节"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Reset"
+msgstr "一键还原"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Brightness"
+msgstr "亮度"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Contrast"
+msgstr "对比度"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Saturation"
+msgstr "饱和度"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Playback speed"
+msgstr "播放倍速"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Reverse clip"
+msgstr "画面倒放"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Freeze last frame"
+msgstr "尾帧定格时长"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Off"
+msgstr "关闭"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Holds the clip's final frame while BGM continues playing and fading out."
+msgstr "静止拉长当前片段最后一帧，期间游戏原声静音，BGM 继续播放并可平滑淡出。"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim in"
+msgstr "入点"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim out"
+msgstr "出点"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Mute"
+msgstr "静音"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Volume"
+msgstr "音量"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fade in"
+msgstr "淡入时长"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fade out"
+msgstr "淡出时长"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Remove clip from timeline"
+msgstr "从时间轴移除片段"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Text content"
+msgstr "文字内容"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Font"
+msgstr "字体"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Font size"
+msgstr "字号"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Horizontal (X)"
+msgstr "水平位置 (X)"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Vertical (Y)"
+msgstr "垂直位置 (Y)"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Opacity"
+msgstr "不透明度"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Delete text layer"
+msgstr "删除文字层"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Transition duration"
+msgstr "转场时长"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Apply to all cut points"
+msgstr "应用到全部接缝"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Trim to match video end ({videoEndLabel})"
+msgstr "一键裁剪对齐视频结尾（{videoEndLabel}）"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "BGM volume"
+msgstr "BGM 音量"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Mute audio clip"
+msgstr "静音此音频片段"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Start offset"
+msgstr "开始时间"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete audio clip"
+msgstr "删除音频片段"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas aspect ratio"
+msgstr "画幅比例"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas fit mode"
+msgstr "画面填充方式"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fit"
+msgstr "完整适配"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Fill"
+msgstr "铺满裁切"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Blur BG"
+msgstr "模糊背景"
+
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Background blur"
+msgstr "背景模糊强度"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Plain text"
+msgstr "纯文本"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "ACE Esports"
+msgstr "ACE 电竞"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Clutch"
+msgstr "残局高光"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "CS2 Namecard"
+msgstr "CS2 名牌"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Creator"
+msgstr "创作者"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Big title"
+msgstr "大标题"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Retro"
+msgstr "复古霓虹"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Bubble"
+msgstr "气泡字幕"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Add to timeline"
+msgstr "添加到时间轴"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Media"
+msgstr "素材"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Text"
+msgstr "文本"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Transitions"
+msgstr "转场"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/videos/video-entry.tsx
+msgid "Audio"
+msgstr "音频"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Drop files to import"
+msgstr "松开鼠标即可导入"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports local videos and BGM audio"
+msgstr "支持本地视频与 BGM 音频文件"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "No recorded queues"
+msgstr "暂无已录队列"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "All recorded queues"
+msgstr "全部录制队列"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Importing..."
+msgstr "导入中…"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import"
+msgstr "+ 导入"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "No recorded clips yet. Record clips in Studio or drag local videos here to import."
+msgstr "暂无已录制片段。可先去录制队列录制，或直接拖入本地视频文件导入。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Imported videos"
+msgstr "外部导入视频"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Auto-generate kill captions"
+msgstr "一键生成击杀字幕"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Places 01 KILL / ACE!! callouts at every recorded kill marker."
+msgstr "按录制记录中的击杀打点自动添加 01 KILL / ACE!! 字幕。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a transition to apply to the selected cut point."
+msgstr "点击转场即可应用到当前选中的片段接缝。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a transition to apply to all cut points, or click a cut badge on V1 first."
+msgstr "点击转场可一键应用到所有接缝，或先点击 V1 轨道接缝徽章单独修改。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Apply selected transition to all cuts"
+msgstr "将此转场应用到全部接缝"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a filter to apply to the selected video clip."
+msgstr "点击滤镜即可应用到当前选中的视频片段。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Click a filter to apply to all video clips on the timeline."
+msgstr "点击滤镜可应用到时间轴上的所有视频片段。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Apply filter to all clips"
+msgstr "将该滤镜应用到全部片段"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import local BGM music"
+msgstr "+ 导入本地 BGM 音乐"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim on A1."
+msgstr "支持 MP3、WAV、M4A、AAC、FLAC、OGG，可直接拖入或在 A1 轨道自由分割与裁剪。"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Edit audio"
+msgstr "编辑音频"
+
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio.tsx
+msgid "Remove"
+msgstr "移除"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "REV"
+msgstr "倒放"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze {freezeSec}s"
+msgstr "定格 {freezeSec}s"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split clip at playhead"
+msgstr "在指针处分割片段"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split"
+msgstr "分割"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Razor tool — click anywhere on a clip to cut (Esc to exit)"
+msgstr "刀片工具 — 点击视频片段任意位置直接切开（按 Esc 退出）"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Razor"
+msgstr "刀片"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze current frame for 2s (adjustable in right panel)"
+msgstr "定格当前画面 2 秒（可在右侧属性栏自由调节时长）"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze"
+msgstr "定格"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete selected"
+msgstr "删除选中项"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete"
+msgstr "删除"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "+ Text"
+msgstr "+ 文字"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Auto kill captions"
+msgstr "一键击杀字幕"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Magnetic snap (hold Alt to temporarily disable)"
+msgstr "磁吸对齐（拖动时按住 Alt 可临时关闭）"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Snap"
+msgstr "磁吸"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Fit timeline to window"
+msgstr "时间轴适配窗口"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Fit view"
+msgstr "适配"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Zoom out (or scroll wheel)"
+msgstr "缩小时间轴（支持鼠标滚轮）"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Zoom in (or scroll wheel)"
+msgstr "放大时间轴（支持鼠标滚轮）"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "BGM"
+msgstr "配乐"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Drag clips from the left library or drop local video files here"
+msgstr "从左侧素材库拖入片段，或直接从桌面拖入本地视频文件到这里"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "+ Add background music (BGM)"
+msgstr "+ 添加背景音乐 (BGM)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Split here"
+msgstr "在此处分割"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Freeze frame here (+2s)"
+msgstr "定格此处画面 (+2s)"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Trim to video end"
+msgstr "对齐视频结尾"
+
+#: src/ui/studio/editor/editor-timeline.tsx
+msgid "Delete clip"
+msgstr "删除片段"
+
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "No clips match this selection. Try a lower kill threshold."
@@ -9677,7 +10359,7 @@ msgid "Visual preset"
 msgstr "画面预设"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgid "Include victim viewpoints"
 msgstr "包含受害者视角"
 
@@ -9759,7 +10441,6 @@ msgid "Player POV"
 msgstr "本人视角"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 msgid "{roundSegments, plural, one {# segment} other {# segments}}"
 msgstr "{roundSegments} 段"
 
@@ -9780,6 +10461,9 @@ msgid "Confirm recording parameters"
 msgstr "确认录制参数"
 
 #: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
 msgid "Cancel"
 msgstr "取消"
 
@@ -9984,182 +10668,388 @@ msgid "Confirm & start recording"
 msgstr "确认并开始录制"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/videos/video-entry.tsx
-msgid "None"
-msgstr "无转场"
+msgid "{mins}m {rem}s"
+msgstr "{mins} 分 {rem} 秒"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Fade"
-msgstr "淡入淡出"
+msgid "{rem}s"
+msgstr "{rem} 秒"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Dip to black"
-msgstr "黑场过渡"
+msgid "Export failed. Check FFmpeg settings and try again."
+msgstr "导出失败，请检查 FFmpeg 路径配置后重试。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project 1"
+msgstr "未命名项目 1"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project"
+msgstr "未命名项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Untitled project {nextNum}"
+msgstr "未命名项目 {nextNum}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly."
+msgstr "请先将播放头移至视频或音频片段内部再点分割，或按 B 启用「刀片」直接点击切开。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Unsupported file type. Drop MP4/MOV/MKV videos or MP3/WAV audio files."
+msgstr "不支持的文件格式，请拖入 MP4/MOV/MKV 等视频或 MP3/WAV 音频文件。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Failed to inspect imported media file."
+msgstr "读取拖入的媒体文件信息失败。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Another recording or export task is currently running."
+msgstr "当前有其他录制或导出任务正在运行。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Unable to start export right now."
+msgstr "当前无法启动导出任务。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Loading edit workstation..."
+msgstr "正在加载剪辑工作站…"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Back"
+msgstr "返回"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "New blank project"
+msgstr "新建空白剪辑项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "New project"
+msgstr "新建项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Rename project"
+msgstr "重命名项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Delete project"
+msgstr "删除当前项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Saving..."
+msgstr "正在保存…"
 
 #: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
-msgid "Could not load the recording library."
-msgstr "无法加载录制任务库。"
+msgid "Saved"
+msgstr "已保存"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "Another video task is running."
-msgstr "当前已有其他视频任务正在运行。"
+msgid "Clear timeline"
+msgstr "清空时间轴"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "This action is unavailable for the current task."
-msgstr "当前任务状态无法执行此操作。"
+msgid "Exporting {exportProgress}%..."
+msgstr "正在导出 {exportProgress}%…"
 
 #: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "The recording service could not perform this action."
-msgstr "录制服务未能执行该操作。"
+msgid "Export video"
+msgstr "导出成片"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Drag clips to reorder, set transitions between cuts, and export montages."
-msgstr "拖动调整素材顺序，单独设置每段之间的转场效果，一键导出成片。"
+msgid "FrameMeld AI frame blending: {exportProgress}%"
+msgstr "正在执行 FrameMeld AI 帧融合：{exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Output folders"
-msgstr "输出目录设置"
+msgid "Applying motion blur frame blend: {exportProgress}%"
+msgstr "正在执行 FFmpeg 动态模糊帧混合：{exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Open output folder"
-msgstr "打开输出目录"
+msgid "Packaging output format: {exportProgress}%"
+msgstr "正在封装视频格式：{exportProgress}%"
 
 #: src/ui/studio/studio-editor.tsx
+msgid "Rendering montage with LiteCut: {exportProgress}%"
+msgstr "正在使用 LiteCut 渲染成片：{exportProgress}%"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Elapsed {elapsedLabel}"
+msgstr "已耗时 {elapsedLabel}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Dismiss"
+msgstr "关闭"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Export complete:"
+msgstr "成片已导出："
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Duration {successElapsedLabel}"
+msgstr "耗时 {successElapsedLabel}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Play exported"
+msgstr "播放成片"
+
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Project & output name"
+msgstr "项目与导出名称"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Syncs project name on export"
+msgstr "导出后自动同步项目名"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Output format"
+msgstr "输出格式"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+msgstr "MP4 通用推荐；MOV 适合 PR/达芬奇剪辑，MKV 容错率高，均无损秒转。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Frame rate"
+msgstr "帧率"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Quality"
+msgstr "画质档位"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "High quality"
+msgstr "高画质"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast export"
+msgstr "快速导出"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Encoder"
+msgstr "编码器"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Auto (GPU hardware first)"
+msgstr "自动（优先显卡硬件加速）"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Frame blending & motion blur"
+msgstr "帧融合与动态模糊"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast optical flow"
+msgstr "极速光流模糊"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "FrameMeld AI"
+msgstr "FrameMeld AI"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Blur strength"
+msgstr "动态模糊强度"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Light"
+msgstr "轻度"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Standard"
+msgstr "标准"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Cinematic"
+msgstr "电影感"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+msgstr "使用 FrameMeld 内置 SVP 显卡光流插帧（60→240 FPS）合成自然动态模糊，无重影且速度极快（1 分钟 1080p 成片仅约 15～30 秒）。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Final sharpening"
+msgstr "成片锐化增强"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Sharpen amount"
+msgstr "锐化强度"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
+msgstr "极速光流动态模糊需要 FrameMeld 版 FFmpeg。请前往「设置 → 视频」一键安装（或先切到「关闭」以原画质快速导出）。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Open Video Settings"
+msgstr "去视频设置配置 FrameMeld"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+msgstr "调用原版 FrameMeld（RIFE 光流 AI 补帧 + 动态模糊帧融合），输出丝滑 60 FPS 成片。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+msgstr "耗时提示：AI 帧融合会调用显卡逐帧插帧并合成动态模糊，显卡将满载运行，耗时通常为视频时长的 3～8 倍（1 分钟 1080p 成片约需 4～8 分钟），请耐心等待。如需快速出片，可改用「极速光流模糊」或「关闭」。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+msgstr "当前 FFmpeg 未包含 FrameMeld 引擎。请前往「设置 → 视频」一键安装（或切到「关闭」以原画质导出）。"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Change export folder in Settings"
+msgstr "在设置中修改成片导出目录"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Start export"
+msgstr "开始导出"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Preview"
+msgstr "预览"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Reveal"
+msgstr "定位"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not load recorded media."
+msgstr "无法加载已录制素材。"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete selected media."
+msgstr "删除所选素材失败。"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{queueCount} queues"
+msgstr "{queueCount} 个队列"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{totalClipCount} clips"
+msgstr "{totalClipCount} 个片段"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Record new clips"
+msgstr "录制新片段"
+
+#: src/ui/studio/studio-media-manager.tsx
 #: src/ui/studio/studio.tsx
 msgid "Refresh"
 msgstr "刷新"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Rendering quick-cut highlight video…"
-msgstr "正在生成按击杀精剪视频…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed {deletedFilesCount} video file(s) and freed"
+msgstr "已删除 {deletedFilesCount} 个视频文件，释放空间"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Rendering keystrokes overlay video…"
-msgstr "正在渲染按键轨迹叠加视频…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed from media library."
+msgstr "已从素材库移除。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Building LiteCut multi-track project…"
-msgstr "正在生成 LiteCut 多轨工程…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Recorded queues"
+msgstr "已录队列"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Exporting montage video… Please wait."
-msgstr "正在导出合辑视频，请稍候…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{clipCount} clips"
+msgstr "{clipCount} 个片段"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "LiteCut project created successfully."
-msgstr "LiteCut 多轨工程已生成！"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{activeClipCount} clips"
+msgstr "{activeClipCount} 个片段"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Export finished! Preview updated below."
-msgstr "导出完成！下方已自动切换为最新成片预览。"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Edit in workstation"
+msgstr "去剪辑"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Loading recorded media…"
-msgstr "正在加载已录制素材…"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete queue"
+msgstr "删除此队列"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "No recorded clips ready for editing yet."
-msgstr "还没有录制完成的素材可剪辑。"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Select all ({activeClipCount})"
+msgstr "全选 ({activeClipCount})"
 
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+msgid "{selectedClipCount} selected"
+msgstr "已选 {selectedClipCount} 个"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Clear selection"
+msgstr "取消选择"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete selected ({selectedClipCount})"
+msgstr "删除所选 ({selectedClipCount})"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "No video clips remain in this queue."
+msgstr "该录制队列下已没有剩余素材片段。"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "You can remove this empty queue record to keep your media library clean."
+msgstr "可以删除这条空队列记录，保持素材库整洁。"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Remove empty queue"
+msgstr "删除空队列记录"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "No recorded media yet"
+msgstr "暂无已录制素材"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Recorded clips will appear here grouped by recording queue for quick preview and cleanup."
+msgstr "录制完成的视频片段会按录制队列分组显示在这里，方便预览、定位与清理磁盘空间。"
+
+#: src/ui/studio/studio-media-manager.tsx
 #: src/ui/studio/studio.tsx
 msgid "Select clips to record"
 msgstr "前往选段规划"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Recorded sessions"
-msgstr "已录制任务包"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Loading recorded media…"
+msgstr "正在加载已录制素材…"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "{mediaCount} clips · {editCount} projects"
-msgstr "{mediaCount} 个成片 · {editCount} 个工程"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Reveal in Explorer"
+msgstr "在文件夹中显示"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "No video files exported yet."
-msgstr "暂无视频文件。"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete recording queue?"
+msgstr "确认删除此录制队列？"
 
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio.tsx
-msgid "Pause"
-msgstr "暂停"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Delete {promptClipCount} clip(s)?"
+msgstr "确认删除 {promptClipCount} 个片段？"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Play"
-msgstr "播放"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
+msgstr "将从 DemoCraft 移除该录制队列记录，不会删除你已导出的成片视频。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Unmute"
-msgstr "取消静音"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
+msgstr "将从当前录制队列移除所选片段，不会影响已导出的成片视频。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Mute"
-msgstr "静音"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Also delete original video file(s) from disk"
+msgstr "同时删除硬盘上的原视频文件"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quick tools"
-msgstr "快捷工具"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Frees approximately"
+msgstr "预计可释放空间"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quick cut"
-msgstr "快速精剪"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Original MP4 files on disk will be kept."
+msgstr "仅移出列表记录，硬盘上的原 MP4 文件将被保留。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Keys overlay"
-msgstr "按键轨迹叠加"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Deleting…"
+msgstr "正在删除…"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Create LiteCut project"
-msgstr "生成 LiteCut 工程"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Montage sequence"
-msgstr "合辑片段编排"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Drag to reorder"
-msgstr "拖动可调顺序"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "No recorded clips found in this session."
-msgstr "当前任务包暂无录屏素材。"
-
-#. placeholder {0}: item.kills
-#: src/ui/studio/studio-editor.tsx
-msgid "{0, plural, one {# kill} other {# kills}}"
-msgstr "{0} 杀"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Transition"
-msgstr "转场"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Exporting…"
-msgstr "导出中…"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Export montage"
-msgstr "导出合辑"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Exported videos & projects"
-msgstr "已导出成片与工程"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Click Export montage above to render your edited highlight video here."
-msgstr "点击上方「导出合辑」后，剪辑完成的成片会显示在这里。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "LiteCut project"
-msgstr "LiteCut 多轨工程"
-
-#. placeholder {0}: edit.markers
-#: src/ui/studio/studio-editor.tsx
-msgid "{0, plural, one {# kill marker} other {# kill markers}}"
-msgstr "{0} 个击杀标记"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Confirm delete"
+msgstr "确认删除"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Could not load analyzed CS2 matches."
@@ -10234,8 +11124,8 @@ msgid "HS"
 msgstr "爆头"
 
 #: src/ui/studio/studio-select.tsx
-msgid "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · {totalSelectedSegments} segments · Est."
-msgstr "已跨 {selectedMatchCount} 场 Demo 选中 {totalSelectedRounds} 个回合 · 共 {totalSelectedSegments} 段 · 预计"
+msgid "Selected {totalSelectedRounds} rounds across {selectedMatchCount} matches · Est."
+msgstr "已跨 {selectedMatchCount} 场 Demo 选中 {totalSelectedRounds} 个回合 · 预计"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Click rounds above to select clips for recording."
@@ -10250,8 +11140,8 @@ msgid "Adding to queue…"
 msgstr "正在加入队列…"
 
 #: src/ui/studio/studio-select.tsx
-msgid "Create recording queue ({totalSelectedSegments})"
-msgstr "整理并加入录制队列（{totalSelectedSegments} 段）"
+msgid "Create recording queue ({totalSelectedRounds} rounds)"
+msgstr "整理并加入录制队列（{totalSelectedRounds} 个回合）"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "{remainder} s"
@@ -10334,8 +11224,8 @@ msgid "Failed"
 msgstr "失败"
 
 #: src/ui/studio/studio.tsx
-msgid "{segments} segments"
-msgstr "共 {segments} 段"
+msgid "{roundClipCount} rounds"
+msgstr "共 {roundClipCount} 个回合"
 
 #: src/ui/studio/studio.tsx
 msgid "{completed}/{total} tasks"
@@ -10368,10 +11258,6 @@ msgstr "待录制"
 #: src/ui/studio/studio.tsx
 msgid "Recorded"
 msgstr "已录制"
-
-#: src/ui/studio/studio.tsx
-msgid "Remove"
-msgstr "移除"
 
 #: src/ui/studio/studio.tsx
 msgid "Recording settings"
@@ -10418,20 +11304,24 @@ msgid "Always expanded"
 msgstr "始终展开"
 
 #: src/ui/studio/studio.tsx
-msgid "Resolution & timing"
-msgstr "分辨率与缓冲"
+msgid "Advanced options"
+msgstr "高级选项"
 
 #: src/ui/studio/studio.tsx
-msgid "Custom"
-msgstr "自定义"
+msgid "{activeAdvancedCount} active"
+msgstr "已启 {activeAdvancedCount} 项"
 
 #: src/ui/studio/studio.tsx
-msgid "W"
-msgstr "宽"
+msgid "Numeric team counter"
+msgstr "数字显示存活人数"
 
 #: src/ui/studio/studio.tsx
-msgid "H"
-msgstr "高"
+msgid "Keystroke audio"
+msgstr "按键机械音效"
+
+#: src/ui/studio/studio.tsx
+msgid "Also records each killed opponent's first-person POV for kill clips."
+msgstr "为击杀片段额外录制被击杀对手的第一人称视角。"
 
 #: src/ui/studio/studio.tsx
 msgid "Pre-kill padding"
@@ -10450,20 +11340,32 @@ msgid "{afterSec}s"
 msgstr "{afterSec} 秒"
 
 #: src/ui/studio/studio.tsx
-msgid "Advanced options"
-msgstr "高级选项"
+msgid "Victim pre-kill"
+msgstr "受害者被杀前缓冲"
 
 #: src/ui/studio/studio.tsx
-msgid "{activeAdvancedCount} active"
-msgstr "已启 {activeAdvancedCount} 项"
+msgid "{victimPreSec}s"
+msgstr "{victimPreSec} 秒"
 
 #: src/ui/studio/studio.tsx
-msgid "Numeric team counter"
-msgstr "数字显示存活人数"
+msgid "Victim post-kill"
+msgstr "受害者被杀后缓冲"
 
 #: src/ui/studio/studio.tsx
-msgid "Keystroke audio"
-msgstr "按键机械音效"
+msgid "{victimPostSec}s"
+msgstr "{victimPostSec} 秒"
+
+#: src/ui/studio/studio.tsx
+msgid "Victim POV order"
+msgstr "受害者视角排布"
+
+#: src/ui/studio/studio.tsx
+msgid "After killer clips"
+msgstr "先主视角后受害者"
+
+#: src/ui/studio/studio.tsx
+msgid "Interleave per kill (K→V)"
+msgstr "每次击杀紧跟受害者 (K→V)"
 
 #: src/ui/studio/studio.tsx
 msgid "Keystrokes position"
@@ -10480,6 +11382,34 @@ msgstr "小地图下方"
 #: src/ui/studio/studio.tsx
 msgid "Right of weapon"
 msgstr "武器栏右侧"
+
+#: src/ui/studio/studio.tsx
+msgid "Custom"
+msgstr "自定义"
+
+#: src/ui/studio/studio.tsx
+msgid "W"
+msgstr "宽"
+
+#: src/ui/studio/studio.tsx
+msgid "H"
+msgstr "高"
+
+#: src/ui/studio/studio.tsx
+msgid "Could not load the recording library."
+msgstr "无法加载录制任务库。"
+
+#: src/ui/studio/studio.tsx
+msgid "Another video task is running."
+msgstr "当前已有其他视频任务正在运行。"
+
+#: src/ui/studio/studio.tsx
+msgid "This action is unavailable for the current task."
+msgstr "当前任务状态无法执行此操作。"
+
+#: src/ui/studio/studio.tsx
+msgid "The recording service could not perform this action."
+msgstr "录制服务未能执行该操作。"
 
 #: src/ui/studio/studio.tsx
 msgid "Could not update recording parameters."
@@ -10506,8 +11436,36 @@ msgid "Add clips"
 msgstr "添加片段"
 
 #: src/ui/studio/studio.tsx
+msgid "Anti-cheat detected ({blockerNames}) — please exit it before recording"
+msgstr "检测到反作弊正在运行（{blockerNames}）— 录制前请先退出"
+
+#: src/ui/studio/studio.tsx
+msgid "{blockerNames} is currently running"
+msgstr "检测到 {blockerNames} 正在运行"
+
+#: src/ui/studio/studio.tsx
+msgid "Kernel anti-cheat blocks automated CS2 recording launches (Access Denied). Right-click its tray icon to exit, then click Re-check."
+msgstr "内核级反作弊会拦截录制器自动启动 CS2（导致「拒绝访问」报错）。请先在桌面右下角系统托盘右键退出反作弊，再点击重新检测。"
+
+#: src/ui/studio/studio.tsx
+msgid "Close the running CS2 window first so DemoCraft can launch it cleanly for demo recording."
+msgstr "请先关闭当前运行中的 CS2 游戏窗口，以便 DemoCraft 使用录制参数干净启动。"
+
+#: src/ui/studio/studio.tsx
+msgid "Checking…"
+msgstr "检测中…"
+
+#: src/ui/studio/studio.tsx
+msgid "I have exited — Re-check"
+msgstr "我已退出，重新检测"
+
+#: src/ui/studio/studio.tsx
 msgid "Recording tasks"
 msgstr "录制任务"
+
+#: src/ui/studio/studio.tsx
+msgid "{clipCount} rounds"
+msgstr "共 {clipCount} 个回合"
 
 #: src/ui/studio/studio.tsx
 msgid "Start recording"
@@ -10550,8 +11508,32 @@ msgid "Open in edit workstation"
 msgstr "前往剪辑工作站"
 
 #: src/ui/studio/studio.tsx
+msgid "Manage recorded media"
+msgstr "管理已录素材"
+
+#: src/ui/studio/studio.tsx
 msgid "Loading recording tasks…"
 msgstr "正在加载录制任务…"
+
+#: src/ui/studio/studio.tsx
+msgid "Blocking process detected before recording"
+msgstr "录制前检测到冲突进程"
+
+#: src/ui/studio/studio.tsx
+msgid "The following background programs can prevent DemoCraft from launching CS2 for recording (Access Denied). Please exit them from the Windows system tray first."
+msgstr "以下后台程序可能会拦截 DemoCraft 自动启动 CS2 进行录制（报「拒绝访问」）。请先在 Windows 右下角系统托盘将其完全退出。"
+
+#: src/ui/studio/studio.tsx
+msgid "Still detected in background. Please make sure the anti-cheat client is fully exited."
+msgstr "后台仍检测到相关进程，请确认反作弊客户端已在系统托盘彻底退出。"
+
+#: src/ui/studio/studio.tsx
+msgid "Try anyway"
+msgstr "仍要尝试录制"
+
+#: src/ui/studio/studio.tsx
+msgid "Re-check and start"
+msgstr "重新检测并开始录制"
 
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Won percentage"
@@ -10846,10 +11828,6 @@ msgid "Assists"
 msgstr "助攻"
 
 #: src/ui/videos/video-entry.tsx
-msgid "Audio"
-msgstr "音频"
-
-#: src/ui/videos/video-entry.tsx
 msgid "Player voices"
 msgstr "玩家语音"
 
@@ -10860,6 +11838,10 @@ msgstr "相机"
 #: src/ui/videos/video-entry.tsx
 msgid "First camera on"
 msgstr "将第一幕聚焦于"
+
+#: src/ui/videos/video-entry.tsx
+msgid "None"
+msgstr "无转场"
 
 #: src/ui/videos/videos.tsx
 msgid "Video queue"

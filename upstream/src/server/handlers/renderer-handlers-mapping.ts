@@ -66,7 +66,18 @@ import type {
   StudioStatus,
   StudioTestObsResult,
   StudioCalibrateObsResult,
+  StudioProbeMediaResult,
+  StudioTimelineSavePayload,
+  StudioProjectSummary,
+  StudioCreateProjectPayload,
+  StudioCreateProjectResult,
+  StudioFfmpegInstallStartResult,
+  FfmpegInstallEdition,
+  FfmpegInstallState,
   StudioUpdateJobRequest,
+  StudioDeleteMediaClipsPayload,
+  StudioDeleteJobPayload,
+  StudioDeleteMediaResult,
 } from './renderer-process/video/studio-handler';
 import {
   planStudioHandler,
@@ -79,6 +90,17 @@ import {
   studioSaveConfigHandler,
   studioTestObsHandler,
   studioCalibrateObsHandler,
+  studioProbeMediaHandler,
+  studioSaveTimelineHandler,
+  studioLoadTimelineHandler,
+  studioListProjectsHandler,
+  studioCreateProjectHandler,
+  studioDeleteProjectHandler,
+  studioStartFfmpegInstallHandler,
+  studioGetFfmpegInstallStateHandler,
+  studioCancelFfmpegInstallHandler,
+  studioDeleteMediaClipsHandler,
+  studioDeleteJobHandler,
 } from './renderer-process/video/studio-handler';
 import { addVideoToQueueHandler } from './renderer-process/video/add-video-to-queue-handler';
 import type { UpdateMatchDemoLocationPayload } from './renderer-process/match/update-match-demo-location-handler';
@@ -341,6 +363,20 @@ export interface RendererMessageHandlers {
     StudioTestObsResult
   >;
   [RendererClientMessageName.StudioCalibrateObs]: Handler<undefined, StudioCalibrateObsResult>;
+  [RendererClientMessageName.StudioProbeMedia]: Handler<string, StudioProbeMediaResult>;
+  [RendererClientMessageName.StudioSaveTimeline]: Handler<StudioTimelineSavePayload, { ok: boolean }>;
+  [RendererClientMessageName.StudioLoadTimeline]: Handler<string, Record<string, unknown> | null>;
+  [RendererClientMessageName.StudioListProjects]: Handler<undefined, StudioProjectSummary[]>;
+  [RendererClientMessageName.StudioCreateProject]: Handler<
+    StudioCreateProjectPayload | undefined,
+    StudioCreateProjectResult
+  >;
+  [RendererClientMessageName.StudioDeleteProject]: Handler<string, { ok: boolean }>;
+  [RendererClientMessageName.StudioStartFfmpegInstall]: Handler<FfmpegInstallEdition, StudioFfmpegInstallStartResult>;
+  [RendererClientMessageName.StudioGetFfmpegInstallState]: Handler<undefined, FfmpegInstallState>;
+  [RendererClientMessageName.StudioCancelFfmpegInstall]: Handler<undefined, FfmpegInstallState>;
+  [RendererClientMessageName.StudioDeleteMediaClips]: Handler<StudioDeleteMediaClipsPayload, StudioDeleteMediaResult>;
+  [RendererClientMessageName.StudioDeleteJob]: Handler<StudioDeleteJobPayload, StudioDeleteMediaResult>;
   [RendererClientMessageName.AddVideoToQueue]: Handler<AddVideoPayload>;
   [RendererClientMessageName.ResumeVideoQueue]: Handler;
   [RendererClientMessageName.PauseVideoQueue]: Handler;
@@ -481,6 +517,17 @@ export const rendererHandlers: RendererMessageHandlers = {
   [RendererClientMessageName.StudioSaveConfig]: studioSaveConfigHandler,
   [RendererClientMessageName.StudioTestObs]: studioTestObsHandler,
   [RendererClientMessageName.StudioCalibrateObs]: studioCalibrateObsHandler,
+  [RendererClientMessageName.StudioProbeMedia]: studioProbeMediaHandler,
+  [RendererClientMessageName.StudioSaveTimeline]: studioSaveTimelineHandler,
+  [RendererClientMessageName.StudioLoadTimeline]: studioLoadTimelineHandler,
+  [RendererClientMessageName.StudioListProjects]: studioListProjectsHandler,
+  [RendererClientMessageName.StudioCreateProject]: studioCreateProjectHandler,
+  [RendererClientMessageName.StudioDeleteProject]: studioDeleteProjectHandler,
+  [RendererClientMessageName.StudioStartFfmpegInstall]: studioStartFfmpegInstallHandler,
+  [RendererClientMessageName.StudioGetFfmpegInstallState]: studioGetFfmpegInstallStateHandler,
+  [RendererClientMessageName.StudioCancelFfmpegInstall]: studioCancelFfmpegInstallHandler,
+  [RendererClientMessageName.StudioDeleteMediaClips]: studioDeleteMediaClipsHandler,
+  [RendererClientMessageName.StudioDeleteJob]: studioDeleteJobHandler,
   [RendererClientMessageName.AddVideoToQueue]: addVideoToQueueHandler,
   [RendererClientMessageName.ResumeVideoQueue]: resumeVideoQueueHandler,
   [RendererClientMessageName.PauseVideoQueue]: pauseVideoQueueHandler,

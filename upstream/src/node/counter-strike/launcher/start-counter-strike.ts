@@ -197,6 +197,10 @@ async function startCounterStrikeProcess(options: StartCounterStrikeOptions) {
     '-insecure',
     '-novid',
   ];
+  const combinedCustomArgs = [...(additionalLaunchParameters ?? []), userLaunchParameters].join(' ').toLowerCase();
+  if (game === Game.CS2 && !/(?:^|\s)-(?:worldwide|perfectworld)(?:\s|$)/.test(combinedCustomArgs)) {
+    launchParameters.push('-worldwide');
+  }
   if (demoPath) {
     if (game === Game.CS2 && execUserCfg && (await userCfgExists(game))) {
       launchParameters.push('+exec', USER_CFG_FILE_NAME);

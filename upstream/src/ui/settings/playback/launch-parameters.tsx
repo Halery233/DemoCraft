@@ -29,7 +29,12 @@ export function LaunchParameters() {
           })}
         />
       }
-      description={<Trans>Additional launch parameters added to the game when it starts</Trans>}
+      description={
+        <Trans>
+          Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add
+          -perfectworld if you need Perfect World mode)
+        </Trans>
+      }
       title={<Trans context="Settings title">Launch parameters</Trans>}
     />
   );
