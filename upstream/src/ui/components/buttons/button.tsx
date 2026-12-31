@@ -41,12 +41,13 @@ export function Button({
     <button
       ref={ref}
       className={clsx(
-        'relative flex h-32 cursor-pointer items-center gap-4 rounded-8 border border-transparent px-12 text-caption leading-none whitespace-nowrap transition-colors duration-85 aria-disabled:cursor-not-allowed aria-disabled:opacity-45',
+        'relative flex h-[36px] cursor-pointer items-center gap-8 rounded-full border border-transparent px-16 text-caption leading-none font-medium whitespace-nowrap transition-all duration-85 active:scale-[0.98] aria-disabled:cursor-not-allowed aria-disabled:border-transparent aria-disabled:opacity-40',
         {
           [ButtonVariant.Default]:
-            'bg-gray-100 text-gray-800 hover:bg-gray-200 hover:text-gray-900 active:bg-gray-300 focus-visible:outline-hidden',
-          [ButtonVariant.Danger]: 'bg-red-600 text-white hover:bg-red-700 active:bg-red-500',
-          [ButtonVariant.Primary]: 'bg-blue-600 text-white hover:bg-blue-700 active:bg-blue-700',
+            'border-gray-300/60 bg-gray-100 text-gray-800 hover:bg-gray-200 hover:text-gray-900 active:bg-gray-300',
+          [ButtonVariant.Danger]:
+            'border-red-500/30 bg-red-600/15 text-red-400 hover:bg-red-600 hover:text-white active:bg-red-700',
+          [ButtonVariant.Primary]: 'bg-gray-900 font-semibold text-gray-50 hover:opacity-90 active:opacity-80',
         }[variant],
       )}
       aria-disabled={isDisabled}

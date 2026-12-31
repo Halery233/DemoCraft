@@ -46,7 +46,7 @@ export function DownloadDemosButton({ downloads, loadingStatus }: Props) {
   };
 
   return (
-    <Button variant={ButtonVariant.Primary} onClick={onClick} isDisabled={isDisabled}>
+    <Button variant={ButtonVariant.Default} onClick={onClick} isDisabled={isDisabled}>
       <Trans context="Button">Download all</Trans>
     </Button>
   );

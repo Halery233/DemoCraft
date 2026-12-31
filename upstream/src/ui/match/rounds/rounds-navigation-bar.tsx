@@ -1,4 +1,5 @@
 import React from 'react';
+import clsx from 'clsx';
 import { useParams, NavLink, useLocation } from 'react-router';
 import { Trans } from '@lingui/react/macro';
 import { useCurrentMatch } from '../use-current-match';
@@ -15,16 +16,19 @@ function Link({ children, to, end }: LinkProps) {
 
   return (
     <NavLink
-      className={({ isActive }) => {
-        return `flex flex-col items-center justify-center h-[50px] cursor-pointer border-r border-r-gray-300 ${
-          isActive ? 'bg-gray-200 hover:bg-gray-200' : 'bg-gray-50 hover:bg-gray-100'
-        }`;
-      }}
+      className={({ isActive }) =>
+        clsx(
+          'flex h-30 min-w-32 shrink-0 cursor-pointer items-center justify-center rounded-full px-10 text-caption font-medium tabular-nums no-underline transition-all duration-85 active:scale-[0.98]',
+          isActive
+            ? 'bg-gray-900 font-semibold text-gray-50'
+            : 'bg-transparent text-gray-700 hover:bg-gray-100 hover:text-gray-900',
+        )
+      }
       to={to}
       end={end}
       state={state}
     >
-      <div className="flex min-w-40 items-center justify-center px-8">{children}</div>
+      {children}
     </NavLink>
   );
 }
@@ -48,27 +52,23 @@ export function RoundsNavigationBar() {
   }
 
   return (
-    <div className="mt-auto flex h-[50px] border-t border-t-gray-300">
-      <Link to={buildMatchRoundsPath(checksum)} end={true}>
-        <p>
+    <div className="mt-auto shrink-0 border-t border-t-gray-300/30 bg-gray-50 px-24 py-8">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center gap-4">
+        <Link to={buildMatchRoundsPath(checksum)} end={true}>
           <Trans>Overview</Trans>
-        </p>
-      </Link>
-      <Link to={previousRoundUrl}>
-        <p className="text-body-strong">{`<`}</p>
-      </Link>
-      <div className="flex overflow-x-auto overflow-y-hidden">
-        {rounds.map((round) => {
-          return (
-            <Link key={`round-${round.number}`} to={buildMatchRoundPath(checksum, round.number)} end={true}>
-              {round.number}
-            </Link>
-          );
-        })}
+        </Link>
+        <Link to={previousRoundUrl}>{`<`}</Link>
+        <div className="flex flex-1 items-center gap-4 overflow-x-auto overflow-y-hidden py-2">
+          {rounds.map((round) => {
+            return (
+              <Link key={`round-${round.number}`} to={buildMatchRoundPath(checksum, round.number)} end={true}>
+                {round.number}
+              </Link>
+            );
+          })}
+        </div>
+        <Link to={nextRoundUrl}>{`>`}</Link>
       </div>
-      <Link to={nextRoundUrl}>
-        <p className="text-body-strong">{`>`}</p>
-      </Link>
     </div>
   );
 }

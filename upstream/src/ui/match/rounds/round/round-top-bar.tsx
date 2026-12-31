@@ -11,21 +11,29 @@ export function RoundTopBar() {
   const match = useCurrentMatch();
 
   return (
-    <div className="relative">
-      <div className="flex w-full items-center border-b border-b-gray-300 px-12 py-8">
-        <p className="mr-auto">#{round.number}</p>
-        <div className="flex items-center gap-x-4">
-          <TeamText teamNumber={round.teamASide}>{match.teamA.name}</TeamText>
+    <div className="shrink-0 bg-gray-50 px-24 pt-12">
+      <div className="mx-auto flex w-full max-w-[1440px] items-center rounded-16 border border-gray-300/35 bg-gray-75 px-20 py-10">
+        <span className="mr-auto rounded-full bg-gray-100 px-12 py-4 text-body-strong text-gray-900 tabular-nums">
+          #{round.number}
+        </span>
+        <div className="flex items-center gap-x-8">
           <TeamText teamNumber={round.teamASide} className="text-body-strong">
+            {match.teamA.name}
+          </TeamText>
+          <TeamText teamNumber={round.teamASide} className="text-subtitle tabular-nums">
             {round.teamAScore}
           </TeamText>
         </div>
-        <p className="mx-12">{formatMillisecondsToTimer(round.duration)}</p>
-        <div className="flex items-center gap-x-4">
-          <TeamText teamNumber={round.teamBSide} className="text-body-strong">
+        <span className="mx-16 rounded-full bg-gray-100 px-12 py-4 text-caption text-gray-700 tabular-nums">
+          {formatMillisecondsToTimer(round.duration)}
+        </span>
+        <div className="flex items-center gap-x-8">
+          <TeamText teamNumber={round.teamBSide} className="text-subtitle tabular-nums">
             {round.teamBScore}
           </TeamText>
-          <TeamText teamNumber={round.teamBSide}>{match.teamB.name}</TeamText>
+          <TeamText teamNumber={round.teamBSide} className="text-body-strong">
+            {match.teamB.name}
+          </TeamText>
         </div>
         <div className="ml-auto">
           <PlayDemoAtTickButton

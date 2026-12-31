@@ -101,7 +101,7 @@ export function Table<DataType extends Data>({ table }: Props<DataType>) {
                 <th
                   key={column.id}
                   className={clsx(
-                    'sticky top-0 z-1 h-32 bg-gray-100 p-0 text-gray-700 outline-hidden',
+                    'sticky top-0 z-1 h-32 bg-gray-75 p-0 text-gray-600 outline-hidden',
                     sortEnabled ? 'cursor-pointer hover:text-gray-900' : 'cursor-default',
                     dragEnabled ? 'drag-element' : 'drag-none',
                   )}
@@ -114,8 +114,8 @@ export function Table<DataType extends Data>({ table }: Props<DataType>) {
                 >
                   <div
                     className={clsx(
-                      'relative flex h-full items-center justify-between border-b border-gray-300 px-8',
-                      hasDragOver ? 'border-l-2 border-l-blue-600' : 'border-l-transparent',
+                      'relative flex h-full items-center justify-between border-b border-gray-300/40 px-8',
+                      hasDragOver ? 'border-l-2 border-l-blue-500' : 'border-l-transparent',
                     )}
                   >
                     <span
@@ -146,7 +146,11 @@ export function Table<DataType extends Data>({ table }: Props<DataType>) {
               <tr
                 className={clsx(
                   'h-(--table-row-height) outline-hidden transition-colors duration-85',
-                  isSelected ? 'bg-blue-600/12!' : isSelectionEnabled && 'bg-gray-75 hover:bg-gray-100!',
+                  isSelected
+                    ? 'bg-gray-100!'
+                    : isSelectionEnabled
+                      ? 'bg-transparent hover:bg-gray-100/70!'
+                      : 'hover:bg-gray-100/60',
                 )}
                 key={rowId}
                 role="row"
@@ -167,7 +171,7 @@ export function Table<DataType extends Data>({ table }: Props<DataType>) {
                     <td
                       key={column.id}
                       className={clsx(
-                        'max-w-0 selectable truncate overflow-hidden border-b border-gray-200 tabular-nums',
+                        'max-w-0 selectable truncate overflow-hidden tabular-nums',
                         column.textAlign === 'right' ? 'text-right' : 'text-left',
                         column.noPadding ? 'p-0' : 'px-8',
                       )}

@@ -58,7 +58,7 @@ function Wrapper({ x, y, refs, children, strategy, placement, arrowOffset, getFl
     <div
       ref={setFloating}
       className={clsx(
-        'z-10 rounded-4 border border-gray-400 bg-gray-75 p-8 transition-opacity duration-300 select-none',
+        'z-50 rounded-8 border border-gray-300/70 bg-gray-75 px-10 py-4 text-caption text-gray-900 shadow-xl transition-opacity duration-150 select-none',
         arrowClassName,
       )}
       style={
@@ -91,7 +91,7 @@ export function Tooltip({
   content,
   delay = 500, // 500ms is the default on Windows/Linux. It's 2000ms on macOS but it's too long and annoying.
   placement,
-  renderInPortal,
+  renderInPortal = true,
   isEnabled = true,
   keepOpenOnHover = false,
 }: Props) {
@@ -117,6 +117,7 @@ export function Tooltip({
     placement: finalPlacement,
   } = useFloating({
     placement,
+    strategy: renderInPortal ? 'fixed' : 'absolute',
     open: isVisible,
     onOpenChange: setIsVisible,
     middleware: middleware,

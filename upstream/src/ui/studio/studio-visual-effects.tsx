@@ -149,8 +149,10 @@ function SegmentedRow<T extends string>({
               disabled={disabled}
               onClick={() => onChange(opt.value)}
               className={clsx(
-                'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
-                active ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+                active
+                  ? 'bg-blue-500/15 font-semibold text-blue-400'
+                  : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
               )}
             >
               {opt.label}
@@ -174,7 +176,7 @@ type Props = {
 export function VisualEffectsSection({ skybox, material, weather, disabled, compact = false, onPatch }: Props) {
   const { t } = useLingui();
   const getSkyboxDisplayName = useSkyboxDisplayName();
-  const [skyboxGalleryOpen, setSkyboxGalleryOpen] = useState(!compact);
+  const [skyboxGalleryOpen, setSkyboxGalleryOpen] = useState(false);
   const scene = readLayeredScene(weather);
   const normalizedWeather = writeLayeredScene(scene);
 
@@ -203,7 +205,7 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
   const currentChroma = CHROMA_SKYBOXES.find((item) => item.id === skybox);
 
   return (
-    <section className="flex flex-col gap-12 rounded-8 bg-gray-100/80 p-12">
+    <section className="flex flex-col gap-12 rounded-16 bg-gray-100/70 p-12">
       <div className="flex items-start justify-between gap-8">
         <div className="flex flex-col gap-2">
           <h3 className="text-body-strong text-gray-900">
@@ -273,8 +275,10 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
                   disabled={disabled}
                   onClick={() => onPatch({ skybox: item.id })}
                   className={clsx(
-                    'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 disabled:opacity-50',
-                    skybox === item.id ? 'bg-blue-600 text-white' : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+                    'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 disabled:opacity-50',
+                    skybox === item.id
+                      ? 'bg-blue-500/15 font-semibold text-blue-400'
+                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                   )}
                 >
                   {item.label}
@@ -388,8 +392,10 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
                   })
                 }
                 className={clsx(
-                  'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
-                  active ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                  'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+                  active
+                    ? 'bg-blue-500/15 font-semibold text-blue-400'
+                    : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                 )}
               >
                 {presetLabels[preset.id]}

@@ -29,20 +29,32 @@ export function PlayerCharts() {
         }
       />
       <Content>
-        <div className="flex">
-          <MatchCountChart axis={axis} />
-          <HeadshotPercentageChart axis={axis} />
-        </div>
-        <div className="flex">
-          <KillDeathRatioChart axis={axis} />
-          <AverageDamagePerRoundChart axis={axis} />
-        </div>
-        <div className="flex">
-          <ClutchWonPercentageChart axis={axis} />
-        </div>
-        <div className="flex items-center gap-x-12">
-          <CompetitiveRankRepartitionChart />
-          <PremierRankRepartitionChart />
+        <div className="flex flex-col gap-16">
+          <div className="grid grid-cols-1 gap-16 xl:grid-cols-2">
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <MatchCountChart axis={axis} />
+            </div>
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <HeadshotPercentageChart axis={axis} />
+            </div>
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <KillDeathRatioChart axis={axis} />
+            </div>
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <AverageDamagePerRoundChart axis={axis} />
+            </div>
+          </div>
+          <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+            <ClutchWonPercentageChart axis={axis} />
+          </div>
+          <div className="grid grid-cols-1 gap-16 xl:grid-cols-2">
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <CompetitiveRankRepartitionChart />
+            </div>
+            <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+              <PremierRankRepartitionChart />
+            </div>
+          </div>
         </div>
       </Content>
     </>

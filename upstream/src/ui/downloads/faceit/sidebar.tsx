@@ -30,7 +30,7 @@ export function Sidebar() {
   const dispatch = useDispatch();
 
   return (
-    <div className="min-w-fit overflow-auto border-r border-r-gray-300">
+    <div className="flex w-[308px] shrink-0 [scrollbar-gutter:stable] flex-col gap-8 overflow-y-auto px-12 pt-8 pb-12">
       {matches.map((match) => {
         return (
           <MatchEntry

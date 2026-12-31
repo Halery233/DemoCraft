@@ -18,7 +18,7 @@ export function useOpeningDuelsMapColumns() {
         context: 'Table header tooltip',
         message: 'Round',
       }),
-      width: 40,
+      width: 64,
       maxWidth: 100,
     },
     {

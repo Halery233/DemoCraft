@@ -59,8 +59,8 @@ function ClipAssetCard({
   return (
     <div
       className={clsx(
-        'group flex flex-col overflow-hidden rounded-12 border bg-gray-100/80 transition-colors duration-85',
-        isSelected ? 'border-blue-600 bg-blue-600/8' : 'border-gray-300/60 hover:border-gray-400',
+        'group flex flex-col overflow-hidden rounded-16 border bg-gray-75 transition-all duration-85',
+        isSelected ? 'border-blue-500/80 bg-blue-500/8' : 'border-gray-300/45 hover:border-gray-400/70',
       )}
     >
       <div className="relative aspect-video w-full overflow-hidden bg-gray-200">
@@ -322,20 +322,20 @@ export function StudioMediaManager() {
   const deletedFilesCount = notice?.deletedFiles ?? 0;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-gray-50 p-16">
-      <header className="mb-12 flex flex-wrap items-center justify-between gap-12 rounded-12 bg-gray-75 px-16 py-10">
+    <div className="mx-auto flex size-full min-h-0 max-w-[1480px] flex-col overflow-hidden bg-gray-50 px-24 pt-8 pb-20">
+      <header className="mb-12 flex flex-wrap items-center justify-between gap-12 rounded-20 border border-gray-300/30 bg-gray-75 px-20 py-12">
         <div className="flex flex-wrap items-center gap-12">
-          <h1 className="text-subtitle text-gray-900">
+          <h1 className="text-subtitle/tight font-semibold tracking-tight text-gray-900">
             <Trans>Media library</Trans>
           </h1>
           <div className="flex flex-wrap items-center gap-8 text-caption text-gray-600 tabular-nums">
-            <span className="rounded-6 bg-gray-100 px-8 py-4 text-gray-800">
+            <span className="rounded-full bg-gray-100 px-10 py-4 text-gray-800">
               <Trans>{queueCount} queues</Trans>
             </span>
-            <span className="rounded-6 bg-gray-100 px-8 py-4 text-gray-800">
+            <span className="rounded-full bg-gray-100 px-10 py-4 text-gray-800">
               <Trans>{totalClipCount} clips</Trans>
             </span>
-            <span className="rounded-6 bg-gray-100 px-8 py-4 text-gray-800">
+            <span className="rounded-full bg-gray-100 px-10 py-4 text-gray-800">
               <FileSizeLabel bytes={totals.bytes} />
             </span>
           </div>
@@ -343,7 +343,7 @@ export function StudioMediaManager() {
         <div className="flex items-center gap-8">
           <Link
             to={RoutePath.StudioSelect}
-            className="rounded-8 bg-blue-600 px-12 py-8 text-caption text-white no-underline transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+            className="inline-flex h-32 items-center rounded-full border border-gray-300/40 bg-gray-100 px-16 text-caption font-medium text-gray-900 no-underline transition-all duration-85 hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]"
           >
             <Trans>Record new clips</Trans>
           </Link>
@@ -389,8 +389,8 @@ export function StudioMediaManager() {
 
       {jobs ? (
         mediaJobs.length > 0 && activeJob ? (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-12 lg:grid-cols-[276px_minmax(0,1fr)]">
-            <aside className="flex min-h-0 flex-col rounded-12 bg-gray-75 p-12">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-16 lg:grid-cols-[276px_minmax(0,1fr)]">
+            <aside className="flex min-h-0 flex-col rounded-20 border border-gray-300/30 bg-gray-75 p-12">
               <h2 className="mb-8 px-4 text-body-strong text-gray-900">
                 <Trans>Recorded queues</Trans>
               </h2>
@@ -412,10 +412,16 @@ export function StudioMediaManager() {
                       aria-pressed={isSelected}
                       onClick={() => handleSelectQueue(job.id)}
                       className={clsx(
-                        'flex w-full cursor-pointer flex-col gap-8 rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600',
-                        isSelected ? 'bg-blue-600/12' : 'bg-gray-100/80 hover:bg-gray-200/70',
+                        'relative flex w-full cursor-pointer flex-col gap-8 overflow-hidden rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500',
+                        isSelected ? 'bg-gray-200 ring-1 ring-gray-400/60' : 'bg-gray-100/60 hover:bg-gray-100',
                       )}
                     >
+                      {isSelected && (
+                        <span
+                          className="pointer-events-none absolute inset-y-10 left-0 w-[3px] rounded-r-full bg-blue-500"
+                          aria-hidden="true"
+                        />
+                      )}
                       <div className="flex items-center gap-10">
                         {primaryMap && (
                           <img
@@ -447,8 +453,8 @@ export function StudioMediaManager() {
               </div>
             </aside>
 
-            <section className="flex min-h-0 min-w-0 flex-col gap-12">
-              <div className="flex flex-wrap items-center justify-between gap-12 rounded-12 bg-gray-75 p-16">
+            <section className="flex min-h-0 min-w-0 flex-col gap-16">
+              <div className="flex flex-wrap items-center justify-between gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
                 <div className="flex min-w-0 items-center gap-12">
                   {activeJob.maps?.[0] && (
                     <img
@@ -486,7 +492,7 @@ export function StudioMediaManager() {
                         pathname: RoutePath.StudioEditor,
                         search: new URLSearchParams({ job: activeJob.id }).toString(),
                       }}
-                      className="rounded-8 bg-blue-600 px-16 py-8 text-body-strong text-white no-underline transition-colors hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+                      className="inline-flex h-32 items-center rounded-full bg-gray-900 px-20 text-caption font-semibold text-gray-50 no-underline transition-all duration-85 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]"
                     >
                       <Trans>Edit in workstation</Trans>
                     </Link>
@@ -503,14 +509,14 @@ export function StudioMediaManager() {
                       setDeleteDiskFiles(true);
                       setDeletePrompt({ kind: 'queue', job: activeJob, clips: activeClips });
                     }}
-                    className="cursor-pointer rounded-8 bg-red-500/15 px-12 py-8 text-caption font-medium text-red-600 transition-colors hover:bg-red-500/25 hover:text-red-500 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                    className="h-32 cursor-pointer rounded-full bg-red-500/15 px-16 text-caption font-medium text-red-400 transition-colors hover:bg-red-500/25 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50"
                   >
                     <Trans>Delete queue</Trans>
                   </button>
                 </div>
               </div>
 
-              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-12 bg-gray-75 p-16">
+              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
                 <div className="flex flex-wrap items-center justify-between gap-12">
                   <div className="flex items-center gap-12">
                     {activeClips.length > 0 && (

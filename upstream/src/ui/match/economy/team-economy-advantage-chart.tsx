@@ -36,6 +36,8 @@ export function TeamEconomyAdvantageChart() {
   const option: ChartOption = {
     color: [colors.teamA, colors.teamB],
     legend: {
+      top: 0,
+      right: 8,
       data: [
         {
           name: match.teamA.name,
@@ -141,9 +143,9 @@ export function TeamEconomyAdvantageChart() {
       },
     ],
     grid: {
-      top: 40,
-      left: 52,
-      right: 24,
+      top: 48,
+      left: 60,
+      right: 48,
       bottom: 32,
     },
     yAxis: [

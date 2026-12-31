@@ -90,8 +90,10 @@ function PillRow<T extends string | number>({
             disabled={disabled}
             onClick={() => onChange(opt.value)}
             className={clsx(
-              'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
-              value === opt.value ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+              'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+              value === opt.value
+                ? 'bg-blue-500/15 font-semibold text-blue-400'
+                : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
             )}
           >
             {opt.label}
@@ -153,10 +155,16 @@ const JobQueueItem = memo(function JobQueueItem({
       aria-pressed={isSelected}
       onClick={() => onSelect(job.id)}
       className={clsx(
-        'flex w-full cursor-pointer flex-col gap-8 rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600',
-        isSelected ? 'bg-blue-600/12' : 'bg-gray-100/80 hover:bg-gray-200/70',
+        'relative flex w-full cursor-pointer flex-col gap-8 overflow-hidden rounded-16 p-10 text-left transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500',
+        isSelected ? 'bg-gray-200 ring-1 ring-gray-400/60' : 'bg-gray-100/60 hover:bg-gray-100',
       )}
     >
+      {isSelected && (
+        <span
+          className="pointer-events-none absolute inset-y-10 left-0 w-[3px] rounded-r-full bg-blue-500"
+          aria-hidden="true"
+        />
+      )}
       <div className="flex w-full items-center gap-10">
         {primaryMap && (
           <img
@@ -248,33 +256,33 @@ function VirtualClipList({
                     <Trans>Round {round}</Trans>
                   </span>
                   {kills >= 3 ? (
-                    <span className="shrink-0 rounded-4 bg-orange-400/20 px-8 py-px text-caption font-semibold text-orange-700 tabular-nums">
+                    <span className="shrink-0 rounded-full bg-blue-500/15 px-8 py-px text-caption font-semibold text-blue-400 tabular-nums">
                       <Trans>{kills}K highlight</Trans>
                     </span>
                   ) : (
-                    <span className="shrink-0 rounded-4 bg-blue-600/12 px-8 py-px text-caption text-blue-700 tabular-nums">
+                    <span className="shrink-0 rounded-full bg-gray-200 px-8 py-px text-caption text-gray-800 tabular-nums">
                       <Plural value={kills} one="# kill" other="# kills" />
                     </span>
                   )}
                   {clip.mapName && (
-                    <span className="shrink-0 rounded-4 bg-gray-200 px-8 py-px text-caption text-gray-800">
+                    <span className="shrink-0 rounded-full bg-gray-200 px-8 py-px text-caption text-gray-800">
                       {clip.mapName}
                     </span>
                   )}
                   {clip.playerName && <span className="truncate text-caption text-gray-600">{clip.playerName}</span>}
-                  <span className="shrink-0 rounded-4 bg-gray-75 px-8 py-px text-caption text-gray-700">
+                  <span className="shrink-0 text-caption text-gray-600">
                     {clip.perspective === 'victim' ? <Trans>Victim POV</Trans> : <Trans>Player POV</Trans>}
                   </span>
                 </div>
 
                 <div className="flex min-w-0 items-center gap-8 text-caption text-gray-600">
                   {clip.weapons.length > 0 && (
-                    <span className="shrink-0 rounded-4 bg-gray-75 px-8 py-px text-gray-800">
+                    <span className="shrink-0 rounded-full bg-gray-75 px-8 py-px text-gray-800">
                       {clip.weapons.join(' / ')}
                     </span>
                   )}
                   {headshots > 0 && (
-                    <span className="shrink-0 rounded-4 bg-red-500/12 px-8 py-px text-red-600 tabular-nums">
+                    <span className="shrink-0 rounded-full bg-blue-500/15 px-8 py-px text-blue-400 tabular-nums">
                       <Trans>{headshots} HS</Trans>
                     </span>
                   )}
@@ -361,7 +369,7 @@ function RecordingConfigPanel({
   };
 
   return (
-    <aside className="flex min-h-0 flex-col gap-12 rounded-12 bg-gray-75 p-12">
+    <aside className="flex min-h-0 flex-col gap-12 rounded-18 border border-gray-300/40 bg-gray-75 p-12">
       <div className="flex items-center justify-between gap-8 px-4">
         <div className="flex items-center gap-8">
           <h2 className="text-body-strong text-gray-900">
@@ -394,7 +402,7 @@ function RecordingConfigPanel({
           onPatch={patch}
         />
 
-        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
+        <section className="flex flex-col gap-10 rounded-16 bg-gray-100/70 p-12">
           <h3 className="text-body-strong text-gray-900">
             <Trans>In-game HUD mode</Trans>
           </h3>
@@ -429,8 +437,10 @@ function RecordingConfigPanel({
                   })
                 }
                 className={clsx(
-                  'flex cursor-pointer flex-col gap-2 rounded-8 px-10 py-8 text-left transition-colors duration-85 disabled:opacity-50',
-                  hud === opt.value ? 'bg-blue-600/15 text-blue-600' : 'bg-gray-75 text-gray-900 hover:bg-gray-200',
+                  'flex cursor-pointer flex-col gap-2 rounded-12 px-12 py-8 text-left transition-all duration-85 disabled:opacity-50',
+                  hud === opt.value
+                    ? 'bg-blue-500/15 text-blue-400 ring-1 ring-blue-500/30'
+                    : 'bg-gray-75 text-gray-900 hover:bg-gray-200',
                 )}
               >
                 <span className="text-caption font-semibold">{opt.title}</span>
@@ -461,10 +471,10 @@ function RecordingConfigPanel({
                       disabled={disabled}
                       onClick={() => patch({ radar_mode: opt.value })}
                       className={clsx(
-                        'cursor-pointer rounded-6 px-8 py-4 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                        'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
                         (overrides.radar_mode ?? 0) === opt.value
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
+                          ? 'bg-blue-500/15 font-semibold text-blue-400'
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                       )}
                     >
                       {opt.label}
@@ -476,7 +486,7 @@ function RecordingConfigPanel({
           </div>
         </section>
 
-        <section className="flex flex-col rounded-8 bg-gray-100/80">
+        <section className="flex flex-col rounded-16 bg-gray-100/70">
           <button
             type="button"
             aria-expanded={advancedOpen}
@@ -783,7 +793,7 @@ function RecordingConfigPanel({
           )}
         </section>
 
-        <section className="flex flex-col gap-10 rounded-8 bg-gray-100/80 p-12">
+        <section className="flex flex-col gap-10 rounded-16 bg-gray-100/70 p-12">
           <h3 className="text-body-strong text-gray-900">
             <Trans>Resolution</Trans>
           </h3>
@@ -814,10 +824,10 @@ function RecordingConfigPanel({
                         disabled={disabled}
                         onClick={() => patch({ resolution: opt.value })}
                         className={clsx(
-                          'cursor-pointer rounded-6 px-8 py-4 text-center text-caption tabular-nums transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                          'cursor-pointer rounded-full px-8 py-4 text-center text-caption font-medium tabular-nums transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
                           currentRes === opt.value
-                            ? 'bg-blue-600 text-white'
-                            : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                            ? 'bg-blue-500/15 font-semibold text-blue-400'
+                            : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                         )}
                       >
                         {opt.label}
@@ -830,10 +840,10 @@ function RecordingConfigPanel({
                       disabled={disabled}
                       onClick={() => patch({ resolution: 'native' })}
                       className={clsx(
-                        'cursor-pointer rounded-6 px-8 py-4 text-center text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
+                        'cursor-pointer rounded-full px-8 py-4 text-center text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
                         currentRes === 'native'
-                          ? 'bg-blue-600 text-white'
-                          : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                          ? 'bg-blue-500/15 font-semibold text-blue-400'
+                          : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                       )}
                     >
                       <Trans>Native</Trans>
@@ -847,8 +857,10 @@ function RecordingConfigPanel({
                         }
                       }}
                       className={clsx(
-                        'cursor-pointer rounded-6 px-8 py-4 text-center text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50',
-                        isCustom ? 'bg-blue-600 text-white' : 'bg-gray-75 text-gray-800 hover:bg-gray-200',
+                        'cursor-pointer rounded-full px-8 py-4 text-center text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+                        isCustom
+                          ? 'bg-blue-500/15 font-semibold text-blue-400'
+                          : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                       )}
                     >
                       <Trans>Custom</Trans>
@@ -1243,8 +1255,8 @@ export function Studio() {
   const latestCompleted = completedJobs[0];
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-gray-50 p-16">
-      <header className="mb-12 flex flex-wrap items-center justify-between gap-12 rounded-12 bg-gray-75 px-16 py-10">
+    <div className="mx-auto flex size-full min-h-0 max-w-[1480px] flex-col overflow-hidden bg-gray-50 px-24 pt-8 pb-20">
+      <header className="mb-12 flex flex-wrap items-center justify-between gap-12 rounded-20 border border-gray-300/30 bg-gray-75 px-20 py-12">
         <div className="flex flex-wrap items-center gap-10">
           <h1 className="text-subtitle text-gray-900">
             <Trans>Recording queue</Trans>
@@ -1292,7 +1304,7 @@ export function Studio() {
           </span>
           <Link
             to={RoutePath.StudioSelect}
-            className="rounded-8 bg-blue-600 px-12 py-8 text-caption text-white no-underline transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600"
+            className="inline-flex h-32 items-center rounded-full border border-gray-300/40 bg-gray-100 px-16 text-caption font-medium text-gray-900 no-underline transition-all duration-85 hover:bg-gray-200 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]"
           >
             <Trans>Add clips</Trans>
           </Link>
@@ -1365,8 +1377,11 @@ export function Studio() {
 
       {jobs ? (
         filteredJobs.length > 0 ? (
-          <div className="grid min-h-0 flex-1 grid-cols-1 gap-12 lg:grid-cols-[250px_minmax(0,1fr)] xl:grid-cols-[250px_minmax(0,1fr)_360px]">
-            <aside className="flex min-h-0 flex-col rounded-12 bg-gray-75 p-12" aria-labelledby="studio-queue">
+          <div className="grid min-h-0 flex-1 grid-cols-1 gap-16 lg:grid-cols-[260px_minmax(0,1fr)] xl:grid-cols-[260px_minmax(0,1fr)_360px]">
+            <aside
+              className="flex min-h-0 flex-col rounded-20 border border-gray-300/30 bg-gray-75 p-12"
+              aria-labelledby="studio-queue"
+            >
               <h2 id="studio-queue" className="mb-8 px-4 text-body-strong text-gray-900">
                 <Trans>Recording tasks</Trans>
               </h2>
@@ -1378,8 +1393,8 @@ export function Studio() {
             </aside>
 
             {selected && (
-              <section className="flex min-h-0 min-w-0 flex-col gap-12">
-                <div className="flex flex-col gap-12 rounded-12 bg-gray-75 p-16">
+              <section className="flex min-h-0 min-w-0 flex-col gap-16">
+                <div className="flex flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
                   <div className="flex flex-wrap items-center justify-between gap-12">
                     <div className="flex min-w-0 items-center gap-12">
                       {selected.maps?.[0] && (
@@ -1417,7 +1432,7 @@ export function Studio() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleStartWithDraft(selected, 'start')}
-                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-blue-600 px-20 py-10 text-body-strong text-white transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                          className="inline-flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-900 px-20 text-caption font-semibold text-gray-50 transition-all duration-85 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98] disabled:opacity-50"
                         >
                           <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                             <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
@@ -1430,7 +1445,7 @@ export function Studio() {
                           type="button"
                           disabled={busy}
                           onClick={() => void run(selected.id, 'pause')}
-                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-gray-200 px-16 py-10 text-body-strong text-gray-900 transition-colors duration-85 hover:bg-gray-300 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                          className="inline-flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-200 px-16 text-caption font-semibold text-gray-900 transition-all duration-85 hover:bg-gray-300 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98] disabled:opacity-50"
                         >
                           <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="none" aria-hidden="true">
                             <path
@@ -1448,7 +1463,7 @@ export function Studio() {
                           type="button"
                           disabled={busy}
                           onClick={() => void handleStartWithDraft(selected, 'resume')}
-                          className="inline-flex cursor-pointer items-center gap-8 rounded-8 bg-blue-600 px-20 py-10 text-body-strong text-white transition-colors duration-85 hover:bg-blue-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                          className="inline-flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-900 px-20 text-caption font-semibold text-gray-50 transition-all duration-85 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98] disabled:opacity-50"
                         >
                           <svg className="size-12 shrink-0" viewBox="0 0 16 16" fill="currentColor" aria-hidden="true">
                             <path d="M4.5 3.2L12.5 8L4.5 12.8V3.2Z" />
@@ -1467,7 +1482,7 @@ export function Studio() {
                           type="button"
                           disabled={busy}
                           onClick={() => void run(selected.id, 'cancel')}
-                          className="cursor-pointer rounded-8 bg-gray-100 px-12 py-10 text-caption text-gray-600 transition-colors duration-85 hover:bg-red-500/15 hover:text-red-600 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                          className="h-32 cursor-pointer rounded-full bg-gray-100 px-16 text-caption font-medium text-gray-700 transition-colors duration-85 hover:bg-red-500/15 hover:text-red-400 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50"
                         >
                           <Trans>Cancel task</Trans>
                         </button>
@@ -1500,7 +1515,7 @@ export function Studio() {
                   )}
                 </div>
 
-                <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-12 bg-gray-75 p-16">
+                <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
                   <h3 className="text-body-strong text-gray-900">
                     <Trans>Planned clips ({clipCount})</Trans>
                   </h3>

@@ -26,9 +26,9 @@ export function PlayersTable() {
   }
 
   return (
-    <>
+    <section className="flex min-h-0 flex-1 flex-col overflow-hidden rounded-20 border border-gray-300/30 bg-gray-75">
       <Table<PlayerTable> table={table} />
       <PlayersTableStatusBar />
-    </>
+    </section>
   );
 }

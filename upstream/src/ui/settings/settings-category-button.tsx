@@ -21,8 +21,8 @@ export function SettingsCategoryButton({ children, category, hasDot = false }: P
     <button
       type="button"
       className={clsx(
-        'flex w-full cursor-pointer items-center justify-between gap-8 rounded-8 px-10 py-8 text-left text-body-strong no-underline transition-colors duration-85',
-        isActive ? 'bg-blue-600/12 text-blue-600' : 'text-gray-700 hover:bg-gray-200/70 hover:text-gray-900',
+        'flex w-full cursor-pointer items-center justify-between gap-8 rounded-full px-12 py-8 text-left text-caption font-medium no-underline transition-all duration-85 active:scale-[0.99]',
+        isActive ? 'bg-gray-900 font-semibold text-gray-50' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
       )}
       onClick={onClick}
     >

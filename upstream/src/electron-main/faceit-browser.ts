@@ -126,6 +126,41 @@ function ensureDownloadListener() {
   });
 }
 
+export async function getFaceitSessionStatus(): Promise<{ signedIn: boolean }> {
+  try {
+    const faceitSession = session.fromPartition(FACEIT_PARTITION);
+    const [wwwCookies, accountsCookies] = await Promise.all([
+      faceitSession.cookies.get({ url: 'https://www.faceit.com' }),
+      faceitSession.cookies.get({ url: 'https://accounts.faceit.com' }),
+    ]);
+    const cookies = [...wwwCookies, ...accountsCookies];
+    const now = Date.now() / 1000;
+    const hasAuthCookie = cookies.some((cookie) => {
+      if (!cookie.value) {
+        return false;
+      }
+      if (cookie.expirationDate !== undefined && cookie.expirationDate <= now) {
+        return false;
+      }
+      const name = cookie.name;
+      const lower = name.toLowerCase();
+      return (
+        name === 't' ||
+        name === '__Host-FaceitGatewayAuthorization' ||
+        name === '__Host-AuthSession' ||
+        name === '__Host-session' ||
+        lower === 'session' ||
+        lower.includes('authsession') ||
+        lower.includes('gatewayauthorization') ||
+        lower.includes('faceit_session')
+      );
+    });
+    return { signedIn: hasAuthCookie };
+  } catch {
+    return { signedIn: false };
+  }
+}
+
 export async function openFaceitBrowserWindow(options?: {
   url?: string;
   downloadFolderPath?: string;

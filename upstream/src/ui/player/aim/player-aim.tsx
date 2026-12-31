@@ -63,11 +63,11 @@ export function PlayerAim() {
 
   return (
     <Content>
-      <div className="flex flex-col gap-y-12">
+      <div className="flex flex-col gap-y-16">
         {sprayGames.map((game) => (
-          <div key={game} className="flex flex-col gap-y-8">
+          <div key={game} className="flex flex-col gap-y-12">
             {sprayGames.length > 1 && <h2 className="text-subtitle">{getGameName(game)}</h2>}
-            <div className="grid grid-cols-[repeat(auto-fill,minmax(260px,1fr))] gap-12">
+            <div className="grid grid-cols-[repeat(auto-fill,minmax(272px,1fr))] gap-16">
               {averages
                 .filter((average) => average.game === game)
                 .map((average) => (

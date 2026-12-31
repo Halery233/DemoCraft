@@ -30,6 +30,7 @@ export const RoutePath = {
   PinnerPlayer: '/pinned-player',
   Search: '/search',
   Downloads: '/downloads',
+  DownloadsValve: 'valve',
   DownloadsFaceit: 'faceit',
   DownloadsRenown: 'renown',
   Downloads5EPlay: '5eplay',

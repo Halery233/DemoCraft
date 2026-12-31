@@ -67,12 +67,12 @@ export function Dialog({
   return (
     <div
       id={id}
-      className="absolute inset-0 flex items-center justify-center bg-black/75 pt-(--title-bar-height)"
+      className="absolute inset-0 flex items-center justify-center bg-black/75 pt-(--title-bar-height) backdrop-blur-xs"
       onMouseDown={onBackgroundLayerClick}
     >
       <div
         ref={container}
-        className="flex max-h-[calc(100vh-140px)] min-w-[524px] flex-col overflow-y-auto rounded-4 bg-gray-50 text-gray-800 shadow-[0_0_0_1px_var(--color-gray-300)] focus-visible:outline-hidden"
+        className="flex max-h-[calc(100vh-140px)] min-w-[524px] flex-col overflow-y-auto rounded-20 border border-gray-300/70 bg-gray-75 text-gray-800 shadow-2xl focus-visible:outline-hidden"
         tabIndex={-1}
         onMouseDown={onMouseDown}
         onKeyDown={onKeyDown}
@@ -107,7 +107,9 @@ type FooterProps = {
 
 export function DialogFooter({ children }: FooterProps) {
   return (
-    <footer className="flex flex-1 items-center justify-end gap-x-8 border-t border-gray-200 p-24">{children}</footer>
+    <footer className="flex flex-1 items-center justify-end gap-x-8 border-t border-gray-300/50 p-24">
+      {children}
+    </footer>
   );
 }
 

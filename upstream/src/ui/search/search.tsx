@@ -212,8 +212,8 @@ export function Search() {
   });
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col gap-12 overflow-hidden p-16">
-      <section className="flex shrink-0 flex-col gap-12 rounded-12 border border-gray-200 bg-gray-75 p-12">
+    <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col gap-16 overflow-hidden px-24 pt-8 pb-20">
+      <section className="flex shrink-0 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
         <div className="grid grid-cols-1 items-start gap-12 lg:grid-cols-12">
           <div className="lg:col-span-3">
             <SearchEventInput />
@@ -253,10 +253,10 @@ export function Search() {
               type="button"
               onClick={() => setShowAdvanced((prev) => !prev)}
               className={clsx(
-                'flex h-30 cursor-pointer items-center gap-4 rounded-8 border px-10 text-caption transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-600',
+                'flex h-32 cursor-pointer items-center gap-4 rounded-full border px-12 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]',
                 showAdvanced || activeAdvancedCount > 0
-                  ? 'border-blue-600/40 bg-blue-600/15 text-blue-600'
-                  : 'border-gray-300 bg-gray-100 text-gray-800 hover:bg-gray-200',
+                  ? 'border-blue-500/35 bg-blue-500/15 text-blue-400'
+                  : 'border-gray-300/60 bg-gray-100 text-gray-800 hover:bg-gray-200 hover:text-gray-900',
               )}
             >
               <Trans>More filters</Trans>

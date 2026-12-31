@@ -107,12 +107,9 @@ export function GrenadesFinder({ map, grenadesThrow }: Props) {
   const selectedGrenadeThrow = table.getSelectedRows()[0] ?? undefined;
 
   return (
-    <div className="flex h-full overflow-hidden">
-      <aside
-        className="flex shrink-0 flex-col gap-12 overflow-hidden border-r border-r-gray-300 bg-gray-50 p-12"
-        style={{ width: 460 }}
-      >
-        <section className="flex flex-col gap-10 rounded-12 bg-gray-75 p-12">
+    <div className="flex min-h-0 flex-1 gap-16 overflow-hidden">
+      <aside className="flex w-[440px] shrink-0 flex-col gap-12 overflow-hidden">
+        <section className="flex flex-col gap-10 rounded-16 border border-gray-300/35 bg-gray-75 p-16">
           <GrenadeNameSelect />
           <div className="flex items-center justify-between gap-8 border-t border-t-gray-200 pt-10">
             <FinderSideSelect />
@@ -124,11 +121,14 @@ export function GrenadesFinder({ map, grenadesThrow }: Props) {
             <FinderRoundsSelect />
           </div>
         </section>
-        <section className="min-h-0 flex-1 overflow-hidden rounded-12 bg-gray-75">
+        <section className="min-h-0 flex-1 overflow-hidden rounded-16 border border-gray-300/35 bg-gray-75">
           <Table<GrenadeThrow> table={table} />
         </section>
       </aside>
-      <div className="relative flex flex-1 bg-gray-50" ref={setWrapper}>
+      <div
+        className="relative flex min-h-0 flex-1 overflow-hidden rounded-16 border border-gray-300/35 bg-gray-75"
+        ref={setWrapper}
+      >
         <div className="absolute top-0 size-full overflow-hidden">
           <canvas ref={(el) => setCanvas(el)} width={canvasSize.width} height={canvasSize.height} />
         </div>

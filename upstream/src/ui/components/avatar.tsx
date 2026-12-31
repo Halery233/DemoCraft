@@ -43,7 +43,7 @@ export function Avatar({ avatarUrl, playerName, playerColor, size, showNameOnHov
         aria-label={playerName}
         title={title}
         className={clsx(
-          'flex size-[100px] shrink-0 items-center justify-center leading-none font-semibold text-gray-900 select-none',
+          'flex size-[100px] shrink-0 items-center justify-center rounded-12 leading-none font-semibold text-gray-900 select-none',
           borderClassName,
           getPlayerColorFillClassName(playerColor),
         )}
@@ -64,7 +64,7 @@ export function Avatar({ avatarUrl, playerName, playerColor, size, showNameOnHov
 
   return (
     <img
-      className={clsx('size-[100px]', borderClassName)}
+      className={clsx('size-[100px] rounded-12 object-cover', borderClassName)}
       style={{
         width: size,
         height: size,

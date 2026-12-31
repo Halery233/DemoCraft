@@ -39,11 +39,14 @@ export function ChatMessagesList({ chatMessages }: Props) {
 
   return (
     <Content>
-      <div className="select-text" ref={chatRef}>
+      <section
+        className="flex flex-col gap-8 rounded-16 border border-gray-300/35 bg-gray-75 p-20 select-text"
+        ref={chatRef}
+      >
         {chatMessages.map((chat) => {
           return <ChatMessageRow key={chat.id} chatMessage={chat} />;
         })}
-      </div>
+      </section>
     </Content>
   );
 }

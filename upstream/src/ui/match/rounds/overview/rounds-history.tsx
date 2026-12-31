@@ -61,26 +61,28 @@ export function RoundsHistory() {
   const openEditTags = useEditRoundTags(checksum);
 
   return (
-    <div
-      className="mb-12 grid max-w-fit flex-none grid-flow-col grid-rows-[30px_repeat(3,35px)] gap-px overflow-x-auto border border-gray-300 bg-gray-300"
-      style={{
-        gridTemplateColumns: `auto repeat(${rounds.length}, 40px)`,
-      }}
-    >
-      <TitleCell title={t`Round`} />
-      <TitleCell title={teamA.name} />
-      <TitleCell title={teamB.name} />
-      <TitleCell title={t`Tags`} />
-      {rounds.map((round) => {
-        return (
-          <React.Fragment key={`round-${round.number}`}>
-            <Cell>{round.number}</Cell>
-            <Cell>{round.winnerTeamName === teamA.name && <RoundEndReasonIcon round={round} />}</Cell>
-            <Cell>{round.winnerTeamName === teamB.name && <RoundEndReasonIcon round={round} />}</Cell>
-            <Tags tagIds={round.tagIds} roundNumber={round.number} onClick={() => openEditTags(round)} />
-          </React.Fragment>
-        );
-      })}
+    <div className="overflow-x-auto rounded-18 border border-gray-300/30 bg-gray-75 p-12">
+      <div
+        className="grid max-w-fit flex-none grid-flow-col grid-rows-[30px_repeat(3,35px)] gap-px overflow-hidden rounded-12 bg-gray-300/40"
+        style={{
+          gridTemplateColumns: `auto repeat(${rounds.length}, 40px)`,
+        }}
+      >
+        <TitleCell title={t`Round`} />
+        <TitleCell title={teamA.name} />
+        <TitleCell title={teamB.name} />
+        <TitleCell title={t`Tags`} />
+        {rounds.map((round) => {
+          return (
+            <React.Fragment key={`round-${round.number}`}>
+              <Cell>{round.number}</Cell>
+              <Cell>{round.winnerTeamName === teamA.name && <RoundEndReasonIcon round={round} />}</Cell>
+              <Cell>{round.winnerTeamName === teamB.name && <RoundEndReasonIcon round={round} />}</Cell>
+              <Tags tagIds={round.tagIds} roundNumber={round.number} onClick={() => openEditTags(round)} />
+            </React.Fragment>
+          );
+        })}
+      </div>
     </div>
   );
 }

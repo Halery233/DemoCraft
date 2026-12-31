@@ -104,8 +104,8 @@ export function BanStats() {
 
   return (
     <Content>
-      <div className="flex flex-col gap-y-12">
-        <div className="flex flex-wrap gap-12">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-y-16">
+        <div className="grid grid-cols-2 gap-12 md:grid-cols-3 xl:grid-cols-6">
           <Panel
             header={
               <>
@@ -171,10 +171,12 @@ export function BanStats() {
             }
           />
         </div>
-        <LastBans bannedAccounts={bannedAccounts} />
-        <BanPerCompetitiveRankChart bannedAccounts={bannedAccounts} />
-        <BanPerPremierRankChart bannedAccounts={bannedAccounts} />
-        <BanPerDateChart bannedAccounts={bannedAccounts} />
+        <div className="grid grid-cols-1 gap-16 xl:grid-cols-2">
+          <LastBans bannedAccounts={bannedAccounts} />
+          <BanPerDateChart bannedAccounts={bannedAccounts} />
+          <BanPerCompetitiveRankChart bannedAccounts={bannedAccounts} />
+          <BanPerPremierRankChart bannedAccounts={bannedAccounts} />
+        </div>
       </div>
     </Content>
   );

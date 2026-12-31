@@ -44,6 +44,7 @@ export const IPCChannel = {
   ClearClipboard: 'clear-clipboard',
   GetClipboardText: 'get-clipboard-text',
   OpenFaceitBrowser: 'open-faceit-browser',
+  GetFaceitSessionStatus: 'get-faceit-session-status',
   DownloadFaceitDemo: 'download-faceit-demo',
   FaceitDemoDownloaded: 'faceit-demo-downloaded',
 } as const;

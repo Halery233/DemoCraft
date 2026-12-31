@@ -42,8 +42,10 @@ export function Rounds() {
   return (
     <>
       <Content>
-        <RoundsHistory />
-        <RoundsEntries />
+        <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16">
+          <RoundsHistory />
+          <RoundsEntries />
+        </div>
       </Content>
       <RoundsNavigationBar />
     </>

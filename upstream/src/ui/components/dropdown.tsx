@@ -34,7 +34,7 @@ export function Dropdown({ togglerContent, children, isDisabled = false }: Props
       <div ref={content}>
         {isOpened && (
           <div className="absolute right-0 z-2 mt-8">
-            <div className="flex flex-col overflow-hidden rounded-8 bg-gray-75 shadow-[0_0_4px_0_var(--color-gray-500)]">
+            <div className="flex flex-col overflow-hidden rounded-12 border border-gray-300/70 bg-gray-75 p-4 shadow-2xl">
               {children}
             </div>
           </div>

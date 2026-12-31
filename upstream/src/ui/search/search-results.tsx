@@ -17,16 +17,38 @@ import { useMatchChecksums } from 'csdm/ui/cache/use-match-checksums';
 import { RoundsResult } from './results/rounds-result';
 import type { RoundResult } from 'csdm/common/types/search/round-result';
 
+function SearchEmptyState({ title, description }: { title: React.ReactNode; description?: React.ReactNode }) {
+  return (
+    <div className="flex h-full min-h-[320px] items-center justify-center rounded-20 border border-gray-300/30 bg-gray-75 p-24">
+      <div className="flex max-w-[360px] flex-col items-center gap-12 text-center">
+        <div className="flex size-48 items-center justify-center rounded-full bg-gray-100 text-gray-600">
+          <svg viewBox="0 0 24 24" className="size-20" fill="none" aria-hidden="true">
+            <circle cx="11" cy="11" r="6.5" stroke="currentColor" strokeWidth="1.6" />
+            <path d="M16 16L20 20" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
+          </svg>
+        </div>
+        <p className="text-body-strong text-gray-900">{title}</p>
+        {description && <p className="text-caption text-gray-600">{description}</p>}
+      </div>
+    </div>
+  );
+}
+
 export function SearchResults() {
   const { status, result, event } = useSearchState();
   const matchChecksums = useMatchChecksums();
 
   if (matchChecksums.length === 0) {
-    return <Message message={<Trans>You have to analyze demos first to search for events.</Trans>} />;
+    return <SearchEmptyState title={<Trans>You have to analyze demos first to search for events.</Trans>} />;
   }
 
   if (status === Status.Idle) {
-    return <Message message={<Trans>Click on the search button to reveal events.</Trans>} />;
+    return (
+      <SearchEmptyState
+        title={<Trans>Click on the search button to reveal events.</Trans>}
+        description={<Trans>Filter by event type, player, map, or weapon across all analyzed demos.</Trans>}
+      />
+    );
   }
 
   if (status === Status.Loading) {
@@ -38,7 +60,7 @@ export function SearchResults() {
   }
 
   if (status === Status.Success && result.length === 0) {
-    return <Message message={<Trans>No results found.</Trans>} />;
+    return <SearchEmptyState title={<Trans>No results found.</Trans>} />;
   }
 
   switch (event) {

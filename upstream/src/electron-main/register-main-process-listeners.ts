@@ -5,7 +5,7 @@ import { isWindows } from 'csdm/node/os/is-windows';
 import { windowManager } from './window-manager';
 import { getSystemStartupBehavior, updateSystemStartupBehavior } from 'csdm/electron-main/system-startup-behavior';
 import type { StartupBehavior } from 'csdm/common/types/startup-behavior';
-import { downloadFaceitDemoWithSession, openFaceitBrowserWindow } from './faceit-browser';
+import { downloadFaceitDemoWithSession, getFaceitSessionStatus, openFaceitBrowserWindow } from './faceit-browser';
 
 // Automatic files selection doesn't work with forward slashes on Windows.
 function sanitizePathForFileSelection(path: string) {
@@ -105,6 +105,10 @@ export function registerMainProcessListeners() {
       await openFaceitBrowserWindow(options);
     },
   );
+
+  ipcMain.handle(IPCChannel.GetFaceitSessionStatus, async () => {
+    return await getFaceitSessionStatus();
+  });
 
   ipcMain.handle(
     IPCChannel.DownloadFaceitDemo,

@@ -133,7 +133,7 @@ function DownloadDemoFromShareCodeDialog() {
     >
       <DialogHeader>
         <DialogTitle>
-          <Trans context="Dialog title">Share code</Trans>
+          <Trans context="Dialog title">Download via share code</Trans>
         </DialogTitle>
       </DialogHeader>
       <DialogContent>
@@ -168,7 +168,7 @@ export function DownloadDemoFromShareCodeButton() {
 
   return (
     <Button onClick={onClick}>
-      <Trans context="Button">Share code</Trans>
+      <Trans context="Button">Download via share code</Trans>
     </Button>
   );
 }

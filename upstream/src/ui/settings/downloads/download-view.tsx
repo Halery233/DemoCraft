@@ -1,28 +1,23 @@
 import React from 'react';
 import { Trans } from '@lingui/react/macro';
-import { DownloadFolderPath } from './download-folder-path';
 import { FaceitSettings } from './faceit-settings';
 import { ValveSettings } from './valve-settings';
 import { FiveEPlaySettings } from './5eplay-settings';
-import { AnalyzeDownloadedDemos } from './analyze-downloaded-demos';
 
 export function DownloadSettings() {
   return (
     <div className="flex flex-col gap-16">
-      <section className="flex flex-col gap-12 rounded-12 bg-gray-100/80 p-16">
-        <div className="flex flex-col gap-2">
-          <h3 className="text-body-strong text-gray-900">
-            <Trans>General download settings</Trans>
-          </h3>
-          <p className="text-caption text-gray-600">
-            <Trans>Choose where downloaded demos are stored. Automatic downloads are disabled by default.</Trans>
-          </p>
-        </div>
-        <DownloadFolderPath />
-        <div className="border-t border-t-gray-200 pt-8">
-          <AnalyzeDownloadedDemos />
-        </div>
-      </section>
+      <div className="flex flex-col gap-2">
+        <h2 className="text-subtitle text-gray-900">
+          <Trans>Platform binding</Trans>
+        </h2>
+        <p className="text-caption text-gray-600">
+          <Trans>
+            Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in
+            one click.
+          </Trans>
+        </p>
+      </div>
 
       <ValveSettings />
       <FaceitSettings />

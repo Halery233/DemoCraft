@@ -29,22 +29,25 @@ export function LastBans({ bannedAccounts }: Props) {
         ) : (
           bannedAccounts.slice(0, 8).map((account) => {
             return (
-              <div key={account.steamId} className="flex flex-none items-center gap-12 rounded-8 bg-gray-100/70 p-8">
+              <div
+                key={account.steamId}
+                className="flex flex-none items-center gap-12 rounded-16 border border-gray-300/40 bg-gray-100/60 p-10 transition-colors duration-85 hover:bg-gray-100"
+              >
                 <Link
-                  className="flex items-center gap-8 rounded-4 no-underline hover:opacity-85"
+                  className="flex items-center gap-10 rounded-8 no-underline hover:opacity-90"
                   to={buildPlayerPath(account.steamId)}
                 >
                   <Avatar avatarUrl={account.avatar} playerName={account.name} size={44} />
-                  <div className="flex flex-col justify-center gap-2">
+                  <div className="flex flex-col justify-center gap-4">
                     <div className="flex items-center gap-8">
                       <p className="text-body-strong text-gray-900">{account.name}</p>
                       {account.vacBanCount > 0 && (
-                        <span className="rounded-4 bg-red-600/15 px-8 py-2 text-caption text-red-600">
+                        <span className="rounded-full bg-red-500/15 px-8 py-2 text-caption font-medium text-red-400">
                           <Trans>VAC ban</Trans>
                         </span>
                       )}
                       {account.gameBanCount > 0 && (
-                        <span className="rounded-4 bg-orange-600/15 px-8 py-2 text-caption text-orange-600">
+                        <span className="rounded-full bg-orange-500/15 px-8 py-2 text-caption font-medium text-orange-400">
                           <Trans>Game ban</Trans>
                         </span>
                       )}
@@ -62,7 +65,7 @@ export function LastBans({ bannedAccounts }: Props) {
                 {account.lastMatchChecksum && (
                   <Link
                     to={buildMatchPath(account.lastMatchChecksum)}
-                    className="rounded-4 bg-blue-600/15 px-8 py-4 text-caption text-blue-600 no-underline hover:bg-blue-600/25"
+                    className="rounded-full bg-blue-500/15 px-12 py-4 text-caption font-medium text-blue-400 no-underline transition-colors duration-85 hover:bg-blue-500/25"
                   >
                     <Trans>See match</Trans>
                   </Link>

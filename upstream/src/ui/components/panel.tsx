@@ -28,7 +28,7 @@ type PanelValueProps = {
 export function PanelValue({ children }: PanelValueProps) {
   const isEmpty = children === '-' || children === 0;
 
-  return <p className={clsx('selectable', isEmpty ? 'text-gray-700' : 'text-gray-900')}>{children}</p>;
+  return <p className={clsx('selectable tabular-nums', isEmpty ? 'text-gray-700' : 'text-gray-900')}>{children}</p>;
 }
 
 type ComparisonBarProps = {
@@ -55,8 +55,8 @@ function ComparisonBar({ value, reference, best, tooltip }: ComparisonBarProps) 
   return (
     <Tooltip content={tooltip} placement="bottom">
       <div className="relative flex h-12 items-center" aria-hidden={true}>
-        <div className="h-4 w-full overflow-hidden rounded-full bg-gray-400">
-          <div className="h-full bg-gray-700" style={{ width: `${toPercentage(value)}%` }} />
+        <div className="h-4 w-full overflow-hidden rounded-full bg-gray-200">
+          <div className="h-full rounded-full bg-blue-500" style={{ width: `${toPercentage(value)}%` }} />
         </div>
         <div
           className="absolute h-12 w-2 -translate-x-1/2 rounded-full bg-gray-900"
@@ -104,7 +104,7 @@ export function PanelBigValue({ children, caption, comparison }: PanelBigValuePr
   return (
     <>
       <div className="flex items-baseline justify-between gap-x-8">
-        <p className={clsx('selectable text-title', children === '-' ? 'text-gray-700' : 'text-gray-900')}>
+        <p className={clsx('selectable text-title tabular-nums', children === '-' ? 'text-gray-700' : 'text-gray-900')}>
           {children}
         </p>
         {caption !== undefined && <div className="selectable text-caption text-gray-700">{caption}</div>}
@@ -140,7 +140,7 @@ export function Panel({ header, children, fitHeight, minWidth, overflowX = true 
   return (
     <div
       className={clsx(
-        'flex min-w-[152px] flex-col rounded-4 border border-gray-300 bg-gray-75 p-8',
+        'flex min-w-[152px] flex-col rounded-18 border border-gray-300/30 bg-gray-75 p-20',
         fitHeight ? 'h-fit' : 'h-auto',
         overflowX && 'overflow-x-auto',
       )}

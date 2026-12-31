@@ -1,18 +1,12 @@
 import React from 'react';
 import clsx from 'clsx';
+import { useLingui } from '@lingui/react/macro';
 import type { ValvePlayerRound } from 'csdm/common/types/valve-match';
-import { EliminationIcon } from 'csdm/ui/icons/elimination-icon';
-import { StarIcon } from 'csdm/ui/icons/star-icon';
-import { EliminationHeadshotIcon } from 'csdm/ui/icons/elimination-headshot-icon';
 import { hexToRgba } from 'csdm/ui/shared/colors';
 import { getTeamColor } from 'csdm/ui/styles/get-team-color';
 import { useContextMenu } from 'csdm/ui/components/context-menu/use-context-menu';
 import { RoundContextMenu } from './round-context-menu';
-import { Game } from 'csdm/common/types/counter-strike';
-
-function DeathElimination({ deathCount }: { deathCount: number }) {
-  return <EliminationIcon height={20} className="text-red-600" opacity={deathCount === 0 ? 0 : 1} />;
-}
+import { Game, TeamNumber } from 'csdm/common/types/counter-strike';
 
 type Props = {
   round: ValvePlayerRound;
@@ -21,9 +15,7 @@ type Props = {
 };
 
 export function PerformanceTimeLineBar({ round, demoPath, game }: Props) {
-  const regularKillCount = round.killCount - round.headshotCount;
-  const headshotKillCount = round.headshotCount;
-  const hiddenCount = 5 - regularKillCount - headshotKillCount;
+  const { t } = useLingui();
   const color = getTeamColor(round.teamNumber);
   const { showContextMenu } = useContextMenu();
   // TODO CS2 Allow it when the playdemo command in CS2 supports the startround argument
@@ -37,57 +29,71 @@ export function PerformanceTimeLineBar({ round, demoPath, game }: Props) {
     showContextMenu(event.nativeEvent, <RoundContextMenu round={round} demoPath={demoPath} />);
   };
 
+  const hasKills = round.killCount > 0;
+  const isMultiKill = round.killCount >= 2;
+  const isHighlight = round.killCount >= 3;
+  const died = round.deathCount > 0;
+  const sideLabel = round.teamNumber === TeamNumber.CT ? 'CT' : 'T';
+  const roundNum = round.number;
+  const killCount = round.killCount;
+  const hsCount = round.headshotCount;
+  const resultLabel = round.hasWon ? t`Won` : t`Lost`;
+  const deathLabel = died ? t`Died` : t`Survived`;
+  const tooltipText = t`R${roundNum} · ${sideLabel} ${resultLabel} · ${killCount}K (${hsCount} HS) · ${deathLabel}`;
+
   return (
     <div
-      className={clsx('flex flex-col', {
-        'from-gray-300 hover:bg-linear-to-t': canOpenContextMenu,
-      })}
+      title={tooltipText}
       onContextMenu={showRoundContextMenu}
       onClick={showRoundContextMenu}
+      className={clsx(
+        'flex flex-col items-center gap-4 rounded-8 px-2 py-4 transition-colors duration-85',
+        canOpenContextMenu ? 'cursor-pointer hover:bg-gray-200' : 'hover:bg-gray-100',
+      )}
+      style={{
+        backgroundColor: isHighlight
+          ? hexToRgba(color, 0.16)
+          : hasKills
+            ? hexToRgba(color, 0.08)
+            : 'rgba(255, 255, 255, 0.02)',
+      }}
     >
-      <div
-        className="relative flex flex-1 flex-col pb-8"
+      {/* Top win/side bar */}
+      <span
+        className="block h-4 w-full rounded-full"
         style={{
-          color,
-          background: round.hasWon
-            ? `linear-gradient(to top, ${hexToRgba(color, 0.8)} 0%, ${hexToRgba(color, 0.2)} 2%, ${hexToRgba(
-                color,
-                0.03,
-              )} 60%, ${hexToRgba(color, 0)} 100%)`
-            : 'none',
+          backgroundColor: round.hasWon ? color : hexToRgba(color, 0.18),
         }}
-      >
-        {Array.from({ length: hiddenCount })
-          .fill(0)
-          .map((value, index) => {
-            return <EliminationIcon key={`hidden-${round.number}-${index}`} opacity={0} height={20} />;
-          })}
-        {regularKillCount > 0 &&
-          Array.from({ length: regularKillCount })
-            .fill(0)
-            .map((value, index) => {
-              return <EliminationIcon key={`elimination-${round.number}-${index}`} height={20} color={color} />;
-            })}
-        {headshotKillCount > 0 &&
-          Array.from({ length: headshotKillCount })
-            .fill(0)
-            .map((value, index) => {
-              return <EliminationHeadshotIcon key={`hs-${round.number}-${index}`} height={20} color={color} />;
-            })}
+        aria-hidden="true"
+      />
+
+      {/* Compact horizontal kill & MVP readout */}
+      <div className="flex h-24 items-center justify-center gap-2 tabular-nums">
+        {hasKills ? (
+          <span
+            className={clsx(
+              'leading-none',
+              isMultiKill ? 'text-body-strong font-semibold' : 'text-caption font-medium',
+            )}
+            style={{ color: isHighlight ? color : undefined }}
+          >
+            {round.killCount}K
+          </span>
+        ) : (
+          <span className="text-caption leading-none text-gray-500">·</span>
+        )}
         {round.mvpCount > 0 && (
-          <div className="absolute -bottom-8">
-            <StarIcon height={20} color={color} />
-          </div>
+          <span className="text-[10px] leading-none" style={{ color }} aria-hidden="true">
+            ★
+          </span>
         )}
       </div>
-      <div
-        className={clsx('pt-8 opacity-25', {
-          'bg-linear-to-b from-red-600 via-transparent': round.deathCount > 0,
-        })}
-      >
-        <DeathElimination deathCount={round.deathCount} />
+
+      {/* Round number + death indicator dot */}
+      <div className="flex items-center gap-2">
+        <span className="text-[11px] leading-none text-gray-600 tabular-nums">{round.number}</span>
+        {died && <span className="size-4 rounded-full bg-red-500/80" aria-hidden="true" />}
       </div>
-      <p className="self-center text-caption text-gray-600 tabular-nums">{round.number}</p>
     </div>
   );
 }

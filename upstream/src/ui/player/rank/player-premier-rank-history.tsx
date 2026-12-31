@@ -72,7 +72,13 @@ export function PlayerPremierRankHistory() {
         fontWeight: 500,
       },
     },
-    color: ['#5ba7fe'],
+    grid: {
+      left: 96,
+      right: 48,
+      top: 56,
+      bottom: 40,
+    },
+    color: ['#38bdf8'],
     xAxis: {
       type: 'time',
       name: t({
@@ -126,13 +132,32 @@ export function PlayerPremierRankHistory() {
     series: [
       {
         type: 'line',
-        smooth: true,
+        smooth: 0.25,
+        symbolSize: 7,
+        lineStyle: { width: 2.5 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(56, 189, 248, 0.18)' },
+              { offset: 1, color: 'rgba(56, 189, 248, 0.01)' },
+            ],
+          },
+        },
         data: premierRankHistory.map((history) => {
           return [history.matchDate, history.rank, history.winCount];
         }),
         label: {
           show: true,
+          distance: 8,
           color: colors.labelTextColor,
+        },
+        labelLayout: {
+          hideOverlap: true,
         },
       },
     ],
@@ -142,5 +167,5 @@ export function PlayerPremierRankHistory() {
     option,
   });
 
-  return <div className="min-h-[600px]" ref={ref} />;
+  return <div className="h-[460px] w-full" ref={ref} />;
 }

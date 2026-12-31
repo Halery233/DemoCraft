@@ -22,7 +22,7 @@ export function UpdateAvailableButton() {
 
   return (
     <div className="mr-4 flex items-center no-drag">
-      <Tooltip content={tooltipContent} placement="bottom" delay={0}>
+      <Tooltip content={tooltipContent} placement="bottom" delay={0} renderInPortal={true}>
         <button
           type="button"
           onClick={openAppUpdateSettings}

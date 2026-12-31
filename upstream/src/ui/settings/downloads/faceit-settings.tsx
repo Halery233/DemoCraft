@@ -19,6 +19,7 @@ import { ThirdPartyAccounts } from './third-party-accounts';
 import { FaceitLogo } from 'csdm/ui/logos/faceit-logo';
 import { Button } from 'csdm/ui/components/buttons/button';
 import { useDownloadFolderPath } from './use-download-folder-path';
+import { useFaceitSessionStatus } from 'csdm/ui/downloads/faceit/use-faceit-session-status';
 
 function AddAccountDialog() {
   const [nickname, setNickname] = useState('');
@@ -80,6 +81,7 @@ export function FaceitSettings() {
   const updateCurrentAccount = useUpdateCurrentFaceitAccount();
   const { showDialog } = useDialog();
   const downloadFolderPath = useDownloadFolderPath();
+  const { signedIn: faceitSignedIn } = useFaceitSessionStatus();
 
   const deleteAccount = async (accountId: string) => {
     try {
@@ -104,15 +106,29 @@ export function FaceitSettings() {
       autoDownloadAtStartupSettingsKey="downloadFaceitDemosAtStartup"
       autoDownloadInBackgroundSettingsKey="downloadFaceitDemosInBackground"
       warning={
-        <div className="flex flex-wrap items-center justify-between gap-12 rounded-8 bg-gray-75 p-12">
-          <p className="min-w-0 flex-1 text-caption text-gray-600">
-            <Trans>
-              Sign in once in the built-in FACEIT browser to download demos directly into your replays folder and
-              auto-extract them.
-            </Trans>
-          </p>
+        <div className="flex flex-wrap items-center justify-between gap-12 rounded-12 bg-gray-75 p-12">
+          <div className="flex min-w-0 flex-1 items-center gap-10">
+            <span
+              className={
+                faceitSignedIn
+                  ? 'size-8 shrink-0 rounded-full bg-green-500'
+                  : 'size-8 shrink-0 rounded-full bg-orange-400'
+              }
+              aria-hidden="true"
+            />
+            <p className="min-w-0 flex-1 text-caption text-gray-700">
+              {faceitSignedIn ? (
+                <Trans>FACEIT web session active — demos can be downloaded and extracted directly.</Trans>
+              ) : (
+                <Trans>
+                  Sign in once in the built-in FACEIT browser to download demos directly into your replays folder and
+                  auto-extract them.
+                </Trans>
+              )}
+            </p>
+          </div>
           <Button onClick={() => void window.csdm.openFaceitBrowser({ downloadFolderPath })}>
-            <Trans>Sign in to FACEIT</Trans>
+            {faceitSignedIn ? <Trans>Re-sign in</Trans> : <Trans>Sign in to FACEIT</Trans>}
           </Button>
         </div>
       }

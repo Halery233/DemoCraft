@@ -80,6 +80,19 @@ msgstr "Logs:"
 msgid "No demo analysis in progress."
 msgstr "No demo analysis in progress."
 
+#: src/ui/analyses/no-analysis.tsx
+msgid "New and downloaded demos will appear here while they are being parsed."
+msgstr "New and downloaded demos will appear here while they are being parsed."
+
+#: src/ui/analyses/no-analysis.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/left-bar/demos-link.tsx
+#: src/ui/left-bar/matches-link.tsx
+#: src/ui/navigation/top-navigation.tsx
+msgctxt "Tooltip"
+msgid "Matches"
+msgstr "Matches"
+
 #: src/ui/analyses/table/context-menu/remove-demo-from-analyses-item.tsx
 #: src/ui/match/video/sequence/match-timeline/camera-item.tsx
 #: src/ui/match/video/sequence/match-timeline/custom-camera-item.tsx
@@ -588,7 +601,6 @@ msgstr "See demo"
 #: src/ui/components/buttons/see-match-button.tsx
 #: src/ui/demo/demo-hero-header.tsx
 #: src/ui/demo/see-match-button.tsx
-#: src/ui/demos/demos-card-grid.tsx
 msgctxt "Button"
 msgid "See match"
 msgstr "See match"
@@ -1528,6 +1540,8 @@ msgid "Port"
 msgstr "Port"
 
 #: src/ui/components/inputs/radio/radio-group-tri-state.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/demo-hub-tabs.tsx
 #: src/ui/player/matches/player-matches-table.tsx
 msgid "All"
 msgstr "All"
@@ -1704,6 +1718,7 @@ msgstr "Win"
 
 #: src/ui/components/maps-stats.tsx
 #: src/ui/components/panels/clutches.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/match/players/round-summary.tsx
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Lost"
@@ -1727,6 +1742,7 @@ msgid "ADR"
 msgstr "ADR"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "KAST"
 msgstr "KAST"
 
@@ -2305,6 +2321,7 @@ msgid "Total"
 msgstr "Total"
 
 #: src/ui/components/panels/clutches.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/match/players/round-summary.tsx
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Won"
@@ -2632,9 +2649,39 @@ msgstr "Map not supported."
 msgid "You can add custom maps from settings, please read the<0> documentation </0>for more details."
 msgstr "You can add custom maps from settings, please read the<0> documentation </0>for more details."
 
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+#: src/ui/match/players/player-rounds.tsx
+msgid "Died"
+msgstr "Died"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+msgid "Survived"
+msgstr "Survived"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+msgid "R{roundNum} · {sideLabel} {resultLabel} · {killCount}K ({hsCount} HS) · {deathLabel}"
+msgstr "R{roundNum} · {sideLabel} {resultLabel} · {killCount}K ({hsCount} HS) · {deathLabel}"
+
 #: src/ui/components/valve-match/player-performance/performance-timeline.tsx
 msgid "<0>{playerName}</0> Round performance"
 msgstr "<0>{playerName}</0> Round performance"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{totalKills}K"
+msgstr "{totalKills}K"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "({totalHs} HS)"
+msgstr "({totalHs} HS)"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{multiKillRounds} multi-kills"
+msgstr "{multiKillRounds} multi-kills"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{totalDeaths} deaths"
+msgstr "{totalDeaths} deaths"
 
 #: src/ui/components/valve-match/player-performance/round-context-menu.tsx
 msgid "Watch round"
@@ -2853,18 +2900,62 @@ msgstr "Include subfolders"
 
 #: src/ui/demos/current-folder-select.tsx
 #: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Open folder"
 msgstr "Open folder"
 
 #: src/ui/demos/demos-card-grid.tsx
-msgid "Analyzed"
-msgstr "Analyzed"
+#~ msgid "{filteredCount} demos"
+#~ msgstr "{filteredCount} demos"
 
 #: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/table/demo-status-cell.tsx
-msgid "Analyze error"
-msgstr "Analyze error"
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{analyzedCount} analyzed of {totalDemoCount} demos"
+#~ msgstr "{analyzedCount} analyzed of {totalDemoCount} demos"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "{totalDemoCount} demos"
+#~ msgstr "{totalDemoCount} demos"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "View all {totalDemoCount} matches"
+#~ msgstr "View all {totalDemoCount} matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "Open in Downloads"
+#~ msgstr "Open in Downloads"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "{filteredLocalCount} demos"
+#~ msgstr "{filteredLocalCount} demos"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "Rating"
+#~ msgstr "Rating"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "View all {totalLocalCount} local matches"
+#~ msgstr "View all {totalLocalCount} local matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Victory"
+msgstr "Victory"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Defeat"
+msgstr "Defeat"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Tied"
+msgstr "Tied"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Analyzed"
+msgstr "Analyzed"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "Not analyzed"
@@ -2875,6 +2966,60 @@ msgstr "Not analyzed"
 #: src/ui/settings/database/import-v2-data-button.tsx
 msgid "No folders found."
 msgstr "No folders found."
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Added to pending downloads"
+msgstr "Added to pending downloads"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgid "This match is already in your downloads folder."
+msgstr "This match is already in your downloads folder."
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/download-demos-button.tsx
+msgid "A download folder is required. You can change it from settings."
+msgstr "A download folder is required. You can change it from settings."
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/download-demos-button.tsx
+msgid "The download folder doesn't exist, please change it from the settings."
+msgstr "The download folder doesn't exist, please change it from the settings."
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgid "This match is already in pending downloads."
+msgstr "This match is already in pending downloads."
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/pending/download-actions.tsx
+msgid "The download link has expired."
+msgstr "The download link has expired."
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Other"
+msgstr "Other"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Cloud"
+msgstr "Cloud"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "ADR {itemAdrVal}"
+msgstr "ADR {itemAdrVal}"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "K/D {itemKdVal}"
+msgstr "K/D {itemKdVal}"
 
 #: src/ui/demos/demos-card-grid.tsx
 #: src/ui/dialogs/tags-dialog.tsx
@@ -2891,9 +3036,265 @@ msgstr "Watch"
 msgid "Reveal in explorer"
 msgstr "Reveal in explorer"
 
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/faceit/current-match.tsx
+msgid "Downloading…"
+msgstr "Downloading…"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgctxt "Button"
+msgid "Download"
+msgstr "Download"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/faceit/current-match.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Expired"
+msgstr "Expired"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/match/rounds/rounds-navigation-bar.tsx
+msgid "Overview"
+msgstr "Overview"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "All ({allCountInScope})"
+msgstr "All ({allCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Downloaded ({localCountInScope})"
+msgstr "Downloaded ({localCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Cloud only ({cloudCountInScope})"
+msgstr "Cloud only ({cloudCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Filter map or platform…"
+msgstr "Filter map or platform…"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "All matches"
+msgstr "All matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{filteredCount} matches"
+msgstr "{filteredCount} matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "No matches found for this filter."
+msgstr "No matches found for this filter."
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Map & platform"
+msgstr "Map & platform"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Score"
+msgstr "Score"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Stats / ADR"
+msgstr "Stats / ADR"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Status"
+msgstr "Status"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} analyzed locally"
+msgstr "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} analyzed locally"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Recent matches"
+msgstr "Recent matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{totalCrossMatches} matches"
+msgstr "{totalCrossMatches} matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "View all {totalCrossMatches} matches"
+msgstr "View all {totalCrossMatches} matches"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Recent {recentCount} matches Rating"
+#~ msgstr "Recent {recentCount} matches Rating"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
+#~ msgstr "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
+#~ msgstr "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Avg Rating"
+#~ msgstr "Avg Rating"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Multi-kills (3K+)"
+#~ msgstr "Multi-kills (3K+)"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Matches in library"
+#~ msgstr "Matches in library"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Most played map"
+#~ msgstr "Most played map"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{topMapCount} matches"
+#~ msgstr "{topMapCount} matches"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Avg match length"
+#~ msgstr "Avg match length"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{avgDurationMin} min"
+#~ msgstr "{avgDurationMin} min"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Banned players seen"
+#~ msgstr "Banned players seen"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Pinned player"
+#~ msgstr "Pinned player"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "ADR {activeAdrVal}"
+msgstr "ADR {activeAdrVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "K/D {activeKdVal}"
+msgstr "K/D {activeKdVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Rating {activeRatingVal}"
+msgstr "Rating {activeRatingVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Overall performance · Rating 2.0"
+msgstr "Overall performance · Rating 2.0"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Overall performance · Avg K/D"
+msgstr "Overall performance · Avg K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{wins}W"
+msgstr "{wins}W"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{losses}L"
+msgstr "{losses}L"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{ties}T"
+msgstr "{ties}T"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{totalMatches} matches total"
+msgstr "{totalMatches} matches total"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{progressPercent}% win rate"
+msgstr "{progressPercent}% win rate"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{progressPercent}% analyzed"
+msgstr "{progressPercent}% analyzed"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Recent {recentCount} matches ADR"
+msgstr "Recent {recentCount} matches ADR"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Recent {recentCount} matches K/D"
+msgstr "Recent {recentCount} matches K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Click any bar to inspect match details"
+msgstr "Click any bar to inspect match details"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Open analytics"
+msgstr "Open analytics"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "My stats"
+msgstr "My stats"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Avg ADR"
+msgstr "Avg ADR"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Analyzed demos"
+msgstr "Analyzed demos"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Match time"
+msgstr "Match time"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{totalHoursText}h"
+msgstr "{totalHoursText}h"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Avg K/D"
+msgstr "Avg K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Headshot rate"
+msgstr "Headshot rate"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Multi-kill rounds (3K+)"
+msgstr "Multi-kill rounds (3K+)"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#: src/ui/player/matches/player-matches-table.tsx
+msgid "Highlights"
+msgstr "Highlights"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{multiKillRounds} rounds"
+msgstr "{multiKillRounds} rounds"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Map performance"
+msgstr "Map performance"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Top maps"
+msgstr "Top maps"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{matchCount} matches"
+msgstr "{matchCount} matches"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "ADR {mapAdrVal}"
+msgstr "ADR {mapAdrVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "K/D {mapKdVal}"
+msgstr "K/D {mapKdVal}"
+
 #: src/ui/demos/table/demo-status-cell.tsx
 msgid "Pending analysis…"
 msgstr "Pending analysis…"
+
+#: src/ui/demos/table/demo-status-cell.tsx
+msgid "Analyze error"
+msgstr "Analyze error"
 
 #: src/ui/demos/table/demo-status-cell.tsx
 msgid "Insertion error"
@@ -3122,52 +3523,36 @@ msgstr "It will override the name of the player identified by his Steam ID every
 msgid "Leave it empty to remove the override."
 msgstr "Leave it empty to remove the override."
 
-#: src/ui/downloads/demo-hub-tabs.tsx
-#: src/ui/downloads/pending-downloads-link.tsx
-msgctxt "Link"
-msgid "Pending downloads"
-msgstr "Pending downloads"
+#: src/ui/downloads/all/all-last-matches.tsx
+msgid "No matches found across connected platforms yet."
+msgstr "No matches found across connected platforms yet."
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-msgid "Auto-analyze downloaded demos"
-msgstr "Auto-analyze downloaded demos"
+#~ msgid "Auto-analyze downloaded demos"
+#~ msgstr "Auto-analyze downloaded demos"
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-msgid "Change download folder"
-msgstr "Change download folder"
+#~ msgid "Change download folder"
+#~ msgstr "Change download folder"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+msgid "Platform binding · FACEIT sign-in needed"
+msgstr "Platform binding · FACEIT sign-in needed"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+msgid "Platform binding ({boundCount}/3)"
+msgstr "Platform binding ({boundCount}/3)"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/settings/downloads/download-view.tsx
+#: src/ui/settings/settings-tabs.tsx
+msgid "Platform binding"
+msgstr "Platform binding"
 
 #: src/ui/downloads/dowload-required-tooltip.tsx
 msgctxt "Tooltip"
 msgid "You must download the demo first"
 msgstr "You must download the demo first"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgid "This match is already in your downloads folder."
-msgstr "This match is already in your downloads folder."
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/download-demos-button.tsx
-msgid "A download folder is required. You can change it from settings."
-msgstr "A download folder is required. You can change it from settings."
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/download-demos-button.tsx
-msgid "The download folder doesn't exist, please change it from the settings."
-msgstr "The download folder doesn't exist, please change it from the settings."
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgid "This match is already in pending downloads."
-msgstr "This match is already in pending downloads."
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/pending/download-actions.tsx
-msgid "The download link has expired."
-msgstr "The download link has expired."
 
 #: src/ui/downloads/download-demo-button.tsx
 msgctxt "Tooltip"
@@ -3195,12 +3580,6 @@ msgctxt "Tooltip"
 msgid "Demo already downloaded"
 msgstr "Demo already downloaded"
 
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgctxt "Button"
-msgid "Download"
-msgstr "Download"
-
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgid "Invalid share code."
 msgstr "Invalid share code."
@@ -3211,8 +3590,8 @@ msgstr "An error occurred while decoding the share code."
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgctxt "Dialog title"
-msgid "Share code"
-msgstr "Share code"
+msgid "Download via share code"
+msgstr "Download via share code"
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgid "Enter a share code"
@@ -3220,8 +3599,8 @@ msgstr "Enter a share code"
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgctxt "Button"
-msgid "Share code"
-msgstr "Share code"
+msgid "Download via share code"
+msgstr "Download via share code"
 
 #: src/ui/downloads/download-demos-button.tsx
 msgctxt "Button"
@@ -3250,6 +3629,10 @@ msgid "Select downloads folder"
 msgstr "Select downloads folder"
 
 #: src/ui/downloads/faceit/action-bar.tsx
+msgid "FACEIT signed in"
+msgstr "FACEIT signed in"
+
+#: src/ui/downloads/faceit/action-bar.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "Sign in to FACEIT"
@@ -3267,14 +3650,6 @@ msgstr "Demo generating…"
 msgctxt "Tooltip"
 msgid "FACEIT demos expire after 30 days"
 msgstr "FACEIT demos expire after 30 days"
-
-#: src/ui/downloads/faceit/current-match.tsx
-msgid "Expired"
-msgstr "Expired"
-
-#: src/ui/downloads/faceit/current-match.tsx
-msgid "Downloading…"
-msgstr "Downloading…"
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgid "Download demo"
@@ -3530,6 +3905,12 @@ msgctxt "Dropdown column visibility"
 msgid "First Deaths"
 msgstr "First Deaths"
 
+#: src/ui/downloads/pending-downloads-link.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgctxt "Link"
+msgid "Pending downloads"
+msgstr "Pending downloads"
+
 #: src/ui/downloads/pending/download-actions.tsx
 msgid "The downloaded demo is corrupted. You can retry later."
 msgstr "The downloaded demo is corrupted. You can retry later."
@@ -3539,8 +3920,47 @@ msgid "An error occurred while downloading the demo."
 msgstr "An error occurred while downloading the demo."
 
 #: src/ui/downloads/pending/pending-downloads-list.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
 msgid "No pending downloads."
 msgstr "No pending downloads."
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Pending downloads ({pendingCount})"
+msgstr "Pending downloads ({pendingCount})"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Pending downloads"
+msgstr "Pending downloads"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Download queue"
+msgstr "Download queue"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+msgid "Clear"
+msgstr "Clear"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Done"
+msgstr "Done"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Failed"
+msgstr "Failed"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Queued"
+msgstr "Queued"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio.tsx
+msgid "Remove"
+msgstr "Remove"
 
 #: src/ui/downloads/pending/remove-downloads-button.tsx
 msgctxt "Button"
@@ -3653,18 +4073,6 @@ msgstr "Corrupted"
 msgctxt "Download status"
 msgid "Downloaded"
 msgstr "Downloaded"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Defeat"
-msgstr "Defeat"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Victory"
-msgstr "Victory"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Tied"
-msgstr "Tied"
 
 #: src/ui/downloads/sidebar/match-result-text.tsx
 msgid "Unplayed"
@@ -3984,20 +4392,16 @@ msgid "Select demo's path"
 msgstr "Select demo's path"
 
 #: src/ui/left-bar/analyses-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "Analyses"
 msgstr "Analyses"
 
 #: src/ui/left-bar/bans-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "VAC bans"
 msgstr "VAC bans"
-
-#: src/ui/left-bar/demos-link.tsx
-#: src/ui/left-bar/matches-link.tsx
-msgctxt "Tooltip"
-msgid "Matches"
-msgstr "Matches"
 
 #: src/ui/left-bar/downloads-link.tsx
 msgctxt "Tooltip"
@@ -4005,10 +4409,12 @@ msgid "Downloads"
 msgstr "Downloads"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Light mode"
 msgstr "Light mode"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Dark mode"
 msgstr "Dark mode"
 
@@ -4017,29 +4423,35 @@ msgid "Library"
 msgstr "Library"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Analytics"
 msgstr "Analytics"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Studio"
 msgstr "Studio"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "Clip selector"
 msgstr "Clip selector"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio.tsx
 msgid "Recording queue"
 msgstr "Recording queue"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Media library"
 msgstr "Media library"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Edit workstation"
 msgstr "Edit workstation"
 
@@ -4057,22 +4469,27 @@ msgid "Pinned player"
 msgstr "Pinned player"
 
 #: src/ui/left-bar/players-link.tsx
+#: src/ui/navigation/top-navigation.tsx
+#: src/ui/players/action-bar.tsx
 msgctxt "Tooltip"
 msgid "Players"
 msgstr "Players"
 
 #: src/ui/left-bar/search-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "Search"
 msgstr "Search"
 
 #: src/ui/left-bar/settings-button.tsx
 #: src/ui/match/viewer-2d/playback-bar/settings-button.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/settings/settings-tabs.tsx
 msgid "Settings"
 msgstr "Settings"
 
 #: src/ui/left-bar/settings-button.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Settings ({shortcut})"
 msgstr "Settings ({shortcut})"
 
@@ -5221,10 +5638,6 @@ msgid "{damage} damage"
 msgstr "{damage} damage"
 
 #: src/ui/match/players/player-rounds.tsx
-msgid "Died"
-msgstr "Died"
-
-#: src/ui/match/players/player-rounds.tsx
 msgid "1v{opponentCount} clutch won"
 msgstr "1v{opponentCount} clutch won"
 
@@ -5709,10 +6122,6 @@ msgstr "Edit"
 #: src/ui/match/viewer-2d/viewer-2d-loader.tsx
 msgid "Round number {roundNumber} not found."
 msgstr "Round number {roundNumber} not found."
-
-#: src/ui/match/rounds/rounds-navigation-bar.tsx
-msgid "Overview"
-msgstr "Overview"
 
 #: src/ui/match/video/add-video-to-queue-button.tsx
 msgid "Disk space warning"
@@ -6901,12 +7310,6 @@ msgid "Redo"
 msgstr "Redo"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Clear"
-msgstr "Clear"
-
-#: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
 msgid "Stop drawing"
 msgstr "Stop drawing"
 
@@ -7166,6 +7569,27 @@ msgstr "No match found yet, you have to analyze demos to generate matches."
 msgid "{0, plural, one {# match selected} other {# matches selected}}"
 msgstr "{0, plural, one {# match selected} other {# matches selected}}"
 
+#: src/ui/navigation/top-navigation.tsx
+#~ msgid "Analyses"
+#~ msgstr "Analyses"
+
+#: src/ui/navigation/top-navigation.tsx
+#~ msgid "Pending downloads ({pendingDownloadCount})"
+#~ msgstr "Pending downloads ({pendingDownloadCount})"
+
+#: src/ui/navigation/top-navigation.tsx
+msgid "Main navigation"
+msgstr "Main navigation"
+
+#: src/ui/navigation/top-navigation.tsx
+msgid "Downloads"
+msgstr "Downloads"
+
+#: src/ui/navigation/top-navigation.tsx
+msgctxt "Nav"
+msgid "Me"
+msgstr "Me"
+
 #: src/ui/player/aim/player-aim.tsx
 msgid "Loading sprays…"
 msgstr "Loading sprays…"
@@ -7334,10 +7758,6 @@ msgstr "Match history"
 msgctxt "Table header"
 msgid "Score"
 msgstr "Score"
-
-#: src/ui/player/matches/player-matches-table.tsx
-msgid "Highlights"
-msgstr "Highlights"
 
 #: src/ui/player/overview/matchmaking-panel.tsx
 msgctxt "Panel title"
@@ -7513,6 +7933,10 @@ msgstr "Premier mode rank history"
 #: src/ui/player/rank/use-get-win-count-translation.ts
 msgid "Win count: {winCount}"
 msgstr "Win count: {winCount}"
+
+#: src/ui/players/action-bar.tsx
+msgid "Double-click any player to inspect stats"
+msgstr "Double-click any player to inspect stats"
 
 #: src/ui/players/action-bar/ban-filter.tsx
 msgctxt "Select option Steam ban status"
@@ -7772,6 +8196,10 @@ msgstr "You have to analyze demos first to search for events."
 #: src/ui/search/search-results.tsx
 msgid "Click on the search button to reveal events."
 msgstr "Click on the search button to reveal events."
+
+#: src/ui/search/search-results.tsx
+msgid "Filter by event type, player, map, or weapon across all analyzed demos."
+msgstr "Filter by event type, player, map, or weapon across all analyzed demos."
 
 #: src/ui/search/search-results.tsx
 msgid "Searching…"
@@ -8399,12 +8827,16 @@ msgid "Download folder"
 msgstr "Download folder"
 
 #: src/ui/settings/downloads/download-view.tsx
-msgid "General download settings"
-msgstr "General download settings"
+#~ msgid "General download settings"
+#~ msgstr "General download settings"
 
 #: src/ui/settings/downloads/download-view.tsx
-msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
-msgstr "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
+#~ msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
+#~ msgstr "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
+
+#: src/ui/settings/downloads/download-view.tsx
+msgid "Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in one click."
+msgstr "Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in one click."
 
 #: src/ui/settings/downloads/faceit-downloads-warning.tsx
 msgid "FACEIT restricted demo downloads through a <0>private API</0> and recently gave us a server-side API key with the maximum rate limit."
@@ -8433,8 +8865,16 @@ msgid "Nickname"
 msgstr "Nickname"
 
 #: src/ui/settings/downloads/faceit-settings.tsx
+msgid "FACEIT web session active — demos can be downloaded and extracted directly."
+msgstr "FACEIT web session active — demos can be downloaded and extracted directly."
+
+#: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in once in the built-in FACEIT browser to download demos directly into your replays folder and auto-extract them."
 msgstr "Sign in once in the built-in FACEIT browser to download demos directly into your replays folder and auto-extract them."
+
+#: src/ui/settings/downloads/faceit-settings.tsx
+msgid "Re-sign in"
+msgstr "Re-sign in"
 
 #: src/ui/settings/downloads/renown-settings.tsx
 msgid "Add Renown account"
@@ -8497,9 +8937,20 @@ msgid "This folder contains characters that will prevent demo playback when star
 msgstr "This folder contains characters that will prevent demo playback when starting CS:GO! (not CS2)"
 
 #: src/ui/settings/folders/folders-settings.tsx
-#: src/ui/settings/settings-tabs.tsx
-msgid "Folders"
-msgstr "Folders"
+msgid "Default download folder"
+msgstr "Default download folder"
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "New demos downloaded from Valve, FACEIT, and 5EPlay are saved here and automatically added to your scanned library below."
+msgstr "New demos downloaded from Valve, FACEIT, and 5EPlay are saved here and automatically added to your scanned library below."
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "Scanned demo folders"
+msgstr "Scanned demo folders"
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "DemoCraft scans these folders to list your local replays in Matches."
+msgstr "DemoCraft scans these folders to list your local replays in Matches."
 
 #: src/ui/settings/folders/include-sub-folders-switch.tsx
 msgid "Include subfolders"
@@ -8931,6 +9382,10 @@ msgid "Wait for round end"
 msgstr "Wait for round end"
 
 #: src/ui/settings/settings-tabs.tsx
+#~ msgid "Download"
+#~ msgstr "Download"
+
+#: src/ui/settings/settings-tabs.tsx
 msgid "General"
 msgstr "General"
 
@@ -8939,16 +9394,16 @@ msgid "UI"
 msgstr "UI"
 
 #: src/ui/settings/settings-tabs.tsx
+msgid "Folders"
+msgstr "Folders"
+
+#: src/ui/settings/settings-tabs.tsx
 msgid "Maps"
 msgstr "Maps"
 
 #: src/ui/settings/settings-tabs.tsx
 msgid "Demos & Playback"
 msgstr "Demos & Playback"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Download"
-msgstr "Download"
 
 #: src/ui/settings/settings-tabs.tsx
 msgid "Playback"
@@ -10168,11 +10623,6 @@ msgstr "Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim o
 msgid "Edit audio"
 msgstr "Edit audio"
 
-#: src/ui/studio/editor/editor-media-panel.tsx
-#: src/ui/studio/studio.tsx
-msgid "Remove"
-msgstr "Remove"
-
 #: src/ui/studio/editor/editor-timeline.tsx
 msgid "REV"
 msgstr "REV"
@@ -11176,10 +11626,6 @@ msgstr "Interrupted"
 #: src/ui/studio/studio-shared.tsx
 msgid "Completed"
 msgstr "Completed"
-
-#: src/ui/studio/studio-shared.tsx
-msgid "Failed"
-msgstr "Failed"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Default"

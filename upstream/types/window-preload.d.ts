@@ -71,6 +71,7 @@ declare global {
     showMainWindow: () => void;
     onOpenDemoFile: (callback: (event: IpcRendererEvent, demoPath: string) => void) => () => void;
     openFaceitBrowser: (options?: { url?: string; downloadFolderPath?: string; matchId?: string }) => Promise<void>;
+    getFaceitSessionStatus: () => Promise<{ signedIn: boolean }>;
     downloadFaceitDemo: (options: {
       matchId: string;
       demoUrl?: string;

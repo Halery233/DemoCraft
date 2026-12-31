@@ -155,23 +155,23 @@ export function AnalysisLogs() {
   };
 
   return (
-    <div className="mt-auto h-[420px] w-full overflow-y-auto border-t border-t-gray-300 p-16">
-      <div className="flex flex-col justify-end">
+    <div className="mx-16 mt-auto mb-16 h-[380px] overflow-y-auto rounded-18 border border-gray-300/45 bg-gray-75 p-16">
+      <div className="flex flex-col justify-end gap-4 text-caption text-gray-800">
         {logs.map((log, index) => {
           return <p key={`${log}${index}`}>{log}</p>;
         })}
         {isAnalysisErrorStatus(selectedAnalysis.status) && renderError()}
       </div>
       {selectedAnalysis.output && (
-        <div className="mt-12 flex w-full flex-col gap-y-4">
+        <div className="mt-12 flex w-full flex-col gap-y-8">
           <div className="flex items-center gap-x-8">
-            <p className="text-body-strong">
+            <p className="text-body-strong text-gray-900">
               <Trans>Logs:</Trans>
             </p>
             <CopyButton data={selectedAnalysis.output} />
           </div>
-          <div className="max-h-[600px] overflow-auto rounded-8 bg-gray-100">
-            <pre className="p-8 select-text">{selectedAnalysis.output}</pre>
+          <div className="max-h-[600px] overflow-auto rounded-12 border border-gray-300/40 bg-gray-50">
+            <pre className="p-12 text-caption text-gray-800 select-text">{selectedAnalysis.output}</pre>
           </div>
         </div>
       )}

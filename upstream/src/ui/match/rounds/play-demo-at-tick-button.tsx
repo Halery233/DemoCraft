@@ -1,5 +1,4 @@
 import React, { useState, type ReactNode } from 'react';
-import { PlayCircleIcon } from 'csdm/ui/icons/play-circle-icon';
 import { isCounterStrikeStartable, useCounterStrike } from 'csdm/ui/hooks/use-counter-strike';
 import { CounterStrikeRunningDialog } from 'csdm/ui/components/dialogs/counter-strike-running-dialog';
 import { Tooltip } from 'csdm/ui/components/tooltip';
@@ -49,13 +48,16 @@ export function PlayDemoAtTickButton({ tick, focusSteamId, demoPath, game, toolt
   }
 
   return (
-    <Tooltip content={tooltip} placement="left">
+    <Tooltip content={tooltip} placement="left" renderInPortal={true}>
       <button
         type="button"
-        className="relative flex cursor-pointer transition duration-300 hover:text-gray-900"
+        style={{ width: size, height: size }}
+        className="relative flex cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-900 hover:text-gray-50 active:scale-[0.98]"
         onClick={onClick}
       >
-        <PlayCircleIcon height={size} aria-hidden={true} />
+        <svg viewBox="0 0 16 16" className="size-12 translate-x-px" fill="currentColor" aria-hidden="true">
+          <path d="M4.2 3L13 8L4.2 13V3Z" />
+        </svg>
         <span className="sr-only">{tooltip}</span>
       </button>
     </Tooltip>

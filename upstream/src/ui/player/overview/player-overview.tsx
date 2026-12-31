@@ -51,7 +51,7 @@ export function PlayerOverview() {
 
   return (
     <Content>
-      <div className="flex w-full flex-col gap-16">
+      <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-16">
         <div className="grid grid-cols-1 gap-12 lg:grid-cols-12">
           <div className="flex flex-col gap-12 *:flex-1 lg:col-span-4">
             <MatchmakingPanel />

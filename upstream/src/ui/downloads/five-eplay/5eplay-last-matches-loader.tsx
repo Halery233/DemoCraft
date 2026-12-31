@@ -1,4 +1,4 @@
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect } from 'react';
 import { Trans } from '@lingui/react/macro';
 import { Status } from 'csdm/common/types/status';
 import { Message } from 'csdm/ui/components/message';
@@ -18,17 +18,15 @@ export function FiveEPlayLastMatchesLoader() {
   const { status, errorCode, matches, isRefreshing } = use5EPlayState();
   const currentAccount = useCurrent5EPlayAccount();
   const downloadFolderPath = useDownloadFolderPath();
-  const lastAutoRefreshedAccountRef = useRef<string | undefined>(undefined);
 
   useEffect(() => {
     if (currentAccount === undefined || downloadFolderPath === undefined || isRefreshing) {
       return;
     }
-    if (status === Status.Idle || lastAutoRefreshedAccountRef.current !== currentAccount.id) {
-      lastAutoRefreshedAccountRef.current = currentAccount.id;
+    if (status === Status.Idle && matches.length === 0) {
       void fetchLastMatches();
     }
-  }, [status, currentAccount, downloadFolderPath, isRefreshing, fetchLastMatches]);
+  }, [status, matches.length, currentAccount, downloadFolderPath, isRefreshing, fetchLastMatches]);
 
   if (downloadFolderPath === undefined) {
     return <DownloadsFolderRequired />;
@@ -40,7 +38,7 @@ export function FiveEPlayLastMatchesLoader() {
 
   if (matches.length > 0) {
     return (
-      <div className="flex flex-1 overflow-hidden">
+      <div className="mx-auto flex w-full max-w-[1640px] flex-1 overflow-hidden">
         <FiveEPlayDownloadSidebar />
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden">
           <FiveEPlayActionBar />

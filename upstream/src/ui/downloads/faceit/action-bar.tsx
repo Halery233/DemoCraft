@@ -13,6 +13,7 @@ import { useFaceitState } from './use-faceit-state';
 import { Button } from 'csdm/ui/components/buttons/button';
 import { useDownloadFolderPath } from 'csdm/ui/settings/downloads/use-download-folder-path';
 import { DownloadPlatformToolbar } from '../download-platform-toolbar';
+import { useFaceitSessionStatus } from './use-faceit-session-status';
 
 function AccountSelect() {
   const status = useFaceitStatus();
@@ -49,6 +50,7 @@ function RefreshMatchesButton() {
 export function ActionBar() {
   const { isFromCache, isRefreshing, refreshedCount } = useFaceitState();
   const downloadFolderPath = useDownloadFolderPath();
+  const { signedIn } = useFaceitSessionStatus();
 
   return (
     <DownloadPlatformToolbar
@@ -56,7 +58,11 @@ export function ActionBar() {
         <>
           <AccountSelect />
           <Button onClick={() => void window.csdm.openFaceitBrowser({ downloadFolderPath })}>
-            <Trans>Sign in to FACEIT</Trans>
+            <span
+              className={signedIn ? 'size-8 rounded-full bg-green-500' : 'size-8 rounded-full bg-orange-400'}
+              aria-hidden="true"
+            />
+            {signedIn ? <Trans>FACEIT signed in</Trans> : <Trans>Sign in to FACEIT</Trans>}
           </Button>
         </>
       }

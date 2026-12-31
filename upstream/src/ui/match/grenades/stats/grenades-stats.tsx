@@ -26,7 +26,7 @@ export function GrenadesStats() {
   return (
     <Content>
       <div className="flex flex-col gap-16">
-        <section className="flex flex-col gap-16 rounded-12 bg-gray-75 p-16">
+        <section className="flex flex-col gap-16 rounded-16 border border-gray-300/35 bg-gray-75 p-20">
           <div className="flex items-center justify-between gap-12">
             <GrenadeSelect
               selectedGrenade={filters.grenade}
@@ -38,14 +38,14 @@ export function GrenadesStats() {
               }}
             />
           </div>
-          <div className="grid self-start overflow-x-auto">
+          <div className="mx-auto grid max-w-full overflow-x-auto">
             <PlayersStatsGrid grenade={filters.grenade} players={playersTeamA} teamName={match.teamA.name} />
             <StatsLabel grenade={filters.grenade} />
             <div />
             <PlayersStatsGrid grenade={filters.grenade} players={playersTeamB} teamName={match.teamB.name} />
           </div>
         </section>
-        <section className="rounded-12 bg-gray-75 p-16">
+        <section className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
           <PlayersFlashbangMatrix />
         </section>
       </div>

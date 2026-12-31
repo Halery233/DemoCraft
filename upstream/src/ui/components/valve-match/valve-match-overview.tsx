@@ -51,7 +51,7 @@ export function ValveMatchOverview({ match, demoPath, selectedPlayer, onPlayerSe
       )}
 
       <div className="flex flex-col gap-12">
-        <section className="flex min-w-0 flex-col rounded-12 border border-gray-300/70 bg-gray-75 p-16">
+        <section className="flex min-w-0 flex-col rounded-18 border border-gray-300/30 bg-gray-75 p-16">
           <TeamScore teamScore={match.scoreTeamStartedCT} teamName={match.teamNameStartedCT} side={TeamNumber.CT} />
           <div className="overflow-x-auto">
             <ValveMatchScoreboard
@@ -63,7 +63,7 @@ export function ValveMatchOverview({ match, demoPath, selectedPlayer, onPlayerSe
           </div>
         </section>
 
-        <section className="flex min-w-0 flex-col rounded-12 border border-gray-300/70 bg-gray-75 p-16">
+        <section className="flex min-w-0 flex-col rounded-18 border border-gray-300/30 bg-gray-75 p-16">
           <TeamScore teamScore={match.scoreTeamStartedT} teamName={match.teamNameStartedT} side={TeamNumber.T} />
           <div className="overflow-x-auto">
             <ValveMatchScoreboard
@@ -76,7 +76,7 @@ export function ValveMatchOverview({ match, demoPath, selectedPlayer, onPlayerSe
         </section>
       </div>
 
-      <section className="rounded-12 border border-gray-300/70 bg-gray-75 px-16 py-12">
+      <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-12">
         <PerformanceTimeline player={selectedPlayer} demoPath={demoPath} game={match.game} />
       </section>
     </div>

@@ -73,7 +73,13 @@ export function PlayerCompetitiveRankHistory() {
         fontWeight: 500,
       },
     },
-    color: ['#5ba7fe'],
+    grid: {
+      left: 96,
+      right: 48,
+      top: 56,
+      bottom: 40,
+    },
+    color: ['#38bdf8'],
     xAxis: {
       type: 'time',
       name: t({
@@ -124,12 +130,19 @@ export function PlayerCompetitiveRankHistory() {
     series: [
       {
         type: 'line',
+        smooth: 0.25,
+        symbolSize: 7,
+        lineStyle: { width: 2.5 },
         data: competitiveRankHistory.map((history) => {
           return [history.matchDate, history.rank, history.oldRank, history.winCount];
         }),
         label: {
           show: true,
+          distance: 8,
           color: colors.labelTextColor,
+        },
+        labelLayout: {
+          hideOverlap: true,
         },
       },
     ],
@@ -139,5 +152,5 @@ export function PlayerCompetitiveRankHistory() {
     option,
   });
 
-  return <div className="min-h-[800px]" ref={ref} />;
+  return <div className="h-[560px] w-full" ref={ref} />;
 }

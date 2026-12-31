@@ -4,7 +4,7 @@ import type { Game, TeamNumber } from 'csdm/common/types/counter-strike';
 import { MatchScore } from 'csdm/ui/downloads/sidebar/match-score';
 import { MatchDate } from 'csdm/ui/downloads/sidebar/match-date';
 import { MatchResultText } from './match-result-text';
-import { MatchResult } from 'csdm/ui/downloads/match-result';
+import type { MatchResult } from 'csdm/ui/downloads/match-result';
 import { MatchDownloadStatus } from './match-download-status';
 import type { DownloadStatus } from 'csdm/common/types/download-status';
 import { useGetMapThumbnailSrc } from 'csdm/ui/maps/use-get-map-thumbnail-src';
@@ -42,25 +42,23 @@ export function MatchEntry({
   const getMapThumbnailSrc = useGetMapThumbnailSrc();
   const secondsToFormattedMinutes = useSecondsToFormattedMinutes();
 
-  const dotClasses = {
-    [MatchResult.Defeat]: 'bg-red-500',
-    [MatchResult.Victory]: 'bg-green-500',
-    [MatchResult.Tied]: 'bg-blue-500',
-    [MatchResult.Unplayed]: 'bg-gray-500',
-  };
-
   return (
     <button
       type="button"
       onClick={selectMatch}
       className={clsx(
-        'mx-8 my-4 flex w-[256px] cursor-pointer items-center gap-10 rounded-12 p-8 text-left transition-colors duration-85',
-        isSelected ? 'bg-blue-600/12' : 'bg-gray-75 hover:bg-gray-100',
+        'relative flex w-full shrink-0 cursor-pointer items-center gap-10 overflow-hidden rounded-16 p-10 text-left transition-all duration-85 active:scale-[0.99]',
+        isSelected ? 'bg-gray-200 ring-1 ring-gray-400/60' : 'bg-gray-75 hover:bg-gray-100',
       )}
     >
-      <div className="relative shrink-0 overflow-hidden rounded-8" style={{ width: 84, height: 54 }}>
+      {isSelected && (
+        <span
+          className="pointer-events-none absolute inset-y-10 left-0 w-[3px] rounded-r-full bg-blue-500"
+          aria-hidden="true"
+        />
+      )}
+      <div className="relative shrink-0 overflow-hidden rounded-12" style={{ width: 80, height: 52 }}>
         <img className="size-full object-cover" src={getMapThumbnailSrc(mapName, game)} alt={mapName} />
-        <span className={clsx('absolute top-4 left-4 size-8 rounded-full', dotClasses[result])} />
       </div>
 
       <div className="flex min-w-0 flex-1 flex-col gap-4">

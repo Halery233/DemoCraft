@@ -12,28 +12,29 @@ import { useCurrentMatchSequences } from 'csdm/ui/match/video/sequences/use-curr
 import { TabLinkNumberBadge } from 'csdm/ui/components/tabs/tab-link-number-badge';
 import { modifierKey } from '../keyboard/keyboard-shortcut';
 
-function PreviousMatchLink() {
+function MatchSiblingNavigation() {
   const location = useLocation();
   const siblingChecksums: string[] = location.state?.siblingChecksums ?? [];
   const { checksum: currentChecksum } = useParams<string>();
-  const currentMatchIndex = siblingChecksums?.findIndex((checksum) => checksum === currentChecksum);
+
+  if (siblingChecksums.length <= 1) {
+    return null;
+  }
+
+  const currentMatchIndex = siblingChecksums.findIndex((checksum) => checksum === currentChecksum);
   const previousMatchChecksum = siblingChecksums[currentMatchIndex - 1];
-  const to = previousMatchChecksum === undefined ? '' : buildMatchPath(previousMatchChecksum);
-  const shortcut = `${modifierKey}+←`;
-
-  return <PreviousLink to={to} tooltip={<Trans>Previous match ({shortcut})</Trans>} />;
-}
-
-function NextMatchLink() {
-  const { checksum: currentChecksum } = useParams<string>();
-  const location = useLocation();
-  const siblingChecksums: string[] = location.state?.siblingChecksums ?? [];
-  const currentMatchIndex = siblingChecksums?.findIndex((checksum) => checksum === currentChecksum);
   const nextMatchChecksum = siblingChecksums[currentMatchIndex + 1];
-  const to = nextMatchChecksum === undefined ? '' : buildMatchPath(nextMatchChecksum);
-  const shortcut = `${modifierKey}+→`;
+  const previousTo = previousMatchChecksum === undefined ? '' : buildMatchPath(previousMatchChecksum);
+  const nextTo = nextMatchChecksum === undefined ? '' : buildMatchPath(nextMatchChecksum);
+  const previousShortcut = `${modifierKey}+←`;
+  const nextShortcut = `${modifierKey}+→`;
 
-  return <NextLink to={to} tooltip={<Trans>Next match ({shortcut})</Trans>} />;
+  return (
+    <div className="ml-auto flex shrink-0 items-center gap-4">
+      <PreviousLink to={previousTo} tooltip={<Trans>Previous match ({previousShortcut})</Trans>} />
+      <NextLink to={nextTo} tooltip={<Trans>Next match ({nextShortcut})</Trans>} />
+    </div>
+  );
 }
 
 export function MatchTabs() {
@@ -42,7 +43,6 @@ export function MatchTabs() {
 
   return (
     <TabLinks>
-      <PreviousMatchLink />
       <TabLink url="">
         <Trans context="Tab link">Overview</Trans>
       </TabLink>
@@ -81,7 +81,7 @@ export function MatchTabs() {
       <TabLink url={RoutePath.MatchChat}>
         <Trans context="Tab link">Chat</Trans>
       </TabLink>
-      <NextMatchLink />
+      <MatchSiblingNavigation />
     </TabLinks>
   );
 }

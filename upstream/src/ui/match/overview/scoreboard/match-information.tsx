@@ -87,19 +87,19 @@ export function MatchInformation({ match }: Props) {
   };
 
   return (
-    <section className="flex flex-col gap-10 rounded-12 bg-gray-75 px-16 py-10">
+    <section className="flex flex-col gap-12 rounded-18 border border-gray-300/40 bg-gray-75 px-20 py-16">
       <div className="flex flex-wrap items-center justify-between gap-12">
         <div className="flex min-w-0 items-center gap-12">
           <img
             src={getMapThumbnailSrc(match.mapName, match.game)}
             alt={match.mapName}
-            className="h-40 shrink-0 rounded-8 object-cover"
-            style={{ width: 72 }}
+            className="h-48 shrink-0 rounded-12 object-cover"
+            style={{ width: 80 }}
           />
-          <div className="flex min-w-0 flex-col gap-2">
+          <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-8">
               <h1 className="truncate text-subtitle text-gray-900">{match.mapName}</h1>
-              <span className="rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-800">
+              <span className="rounded-full bg-gray-100 px-10 py-2 text-caption text-gray-800">
                 {getDemoSourceName(match.source)}
               </span>
               <Tags tagIds={match.tagIds} onEditClick={onEditTagsClick} />
@@ -112,7 +112,7 @@ export function MatchInformation({ match }: Props) {
               <button
                 type="button"
                 onClick={() => setShowTechDetails((value) => !value)}
-                className="cursor-pointer text-blue-600 hover:underline"
+                className="cursor-pointer text-blue-400 hover:underline"
               >
                 {showTechDetails ? <Trans>Hide demo info</Trans> : <Trans>Demo info</Trans>}
               </button>
@@ -120,7 +120,7 @@ export function MatchInformation({ match }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-12 rounded-12 bg-gray-100/80 px-16 py-8">
+        <div className="flex items-center justify-center gap-12 rounded-16 bg-gray-100 px-16 py-8">
           <span className="truncate text-body-strong text-gray-900" style={{ maxWidth: 130 }} title={match.teamA.name}>
             {match.teamA.name}
           </span>
@@ -140,7 +140,7 @@ export function MatchInformation({ match }: Props) {
 
         <div className="flex flex-wrap items-center justify-end gap-10">
           {mvpPlayer && (
-            <div className="hidden items-center gap-8 rounded-8 bg-gray-100/80 px-10 py-4 xl:flex">
+            <div className="hidden items-center gap-10 rounded-12 bg-gray-100 px-12 py-4 xl:flex">
               <div className="flex flex-col">
                 <span className="text-caption text-gray-600">
                   <Trans>Top rated</Trans>
@@ -153,25 +153,25 @@ export function MatchInformation({ match }: Props) {
                   {mvpPlayer.name}
                 </span>
               </div>
-              <span className="text-subtitle text-blue-600 tabular-nums">{mvpPlayer.hltvRating2.toFixed(2)}</span>
+              <span className="text-subtitle text-blue-400 tabular-nums">{mvpPlayer.hltvRating2.toFixed(2)}</span>
             </div>
           )}
 
-          <div className="hidden items-center gap-10 rounded-8 bg-gray-100/80 px-12 py-4 text-caption tabular-nums 2xl:flex">
+          <div className="hidden items-center gap-10 rounded-12 bg-gray-100 px-12 py-4 text-caption tabular-nums 2xl:flex">
             <div className="flex flex-col items-center">
               <span className="text-gray-600">
                 <Trans>Rounds</Trans>
               </span>
               <span className="text-body-strong text-gray-900">{totalRounds}</span>
             </div>
-            <div className="h-20 w-px bg-gray-300" />
+            <div className="h-20 w-px bg-gray-300/60" />
             <div className="flex flex-col items-center">
               <span className="text-gray-600">
                 <Trans>HS%</Trans>
               </span>
               <span className="text-body-strong text-gray-900">{headshotRate}%</span>
             </div>
-            <div className="h-20 w-px bg-gray-300" />
+            <div className="h-20 w-px bg-gray-300/60" />
             <div className="flex flex-col items-center">
               <span className="text-gray-600">
                 <Trans>Tickrate</Trans>
@@ -186,7 +186,7 @@ export function MatchInformation({ match }: Props) {
                 type="button"
                 disabled={isCheckingCs}
                 onClick={() => void onWatchClick()}
-                className="flex h-32 cursor-pointer items-center gap-8 rounded-8 bg-blue-600 px-12 text-body-strong text-white transition-colors duration-85 hover:bg-blue-700 disabled:cursor-not-allowed disabled:opacity-60"
+                className="flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-900 px-16 text-caption font-semibold text-gray-50 transition-all duration-85 hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg viewBox="0 0 16 16" className="size-12" fill="currentColor" aria-hidden="true">
                   <path d="M4 2.8L13.2 8L4 13.2V2.8Z" />
@@ -196,7 +196,7 @@ export function MatchInformation({ match }: Props) {
                 </span>
               </button>
             )}
-            <div className="flex h-32 items-center rounded-8 bg-gray-100 px-4">
+            <div className="flex size-32 items-center justify-center rounded-full bg-gray-100">
               <KebabMenu label={t`More actions`}>
                 {canWatch && (
                   <KebabMenuItem onClick={() => showDialog(<WatchAtTickDialog />)}>

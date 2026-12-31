@@ -17,8 +17,10 @@ export function Players() {
 
   return (
     <PlayersTableProvider>
-      <PlayersActionBar />
-      <PlayersTable />
+      <div className="mx-auto flex min-h-0 w-full max-w-[1440px] flex-1 flex-col gap-12 overflow-hidden px-24 pt-8 pb-20">
+        <PlayersActionBar />
+        <PlayersTable />
+      </div>
     </PlayersTableProvider>
   );
 }

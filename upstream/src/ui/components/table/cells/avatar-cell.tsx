@@ -15,7 +15,7 @@ export function AvatarCell({ avatarUrl, playerName, playerColor }: Props) {
     <div className="flex size-full items-center justify-center">
       <img
         src={src}
-        className={`size-28 rounded-4 object-cover ${getPlayerColorBorderClassName(playerColor)}`}
+        className={`size-28 rounded-8 object-cover ${getPlayerColorBorderClassName(playerColor)}`}
         alt={playerName}
         title={playerName}
         onError={() => {

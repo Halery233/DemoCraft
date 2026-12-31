@@ -57,19 +57,17 @@ export function Round() {
     <>
       <RoundTopBar />
       <Content>
-        <div className="flex gap-8">
-          <KillFeed />
-          <Clutches />
-          <EndReason />
-          <RoundTags />
-          <div className="max-h-[250px] w-full max-w-[512px]">
-            <RoundCommentInput checksum={round.matchChecksum} number={round.number} comment={round.comment} />
+        <div className="flex flex-col gap-16">
+          <div className="flex flex-wrap items-stretch gap-12">
+            <KillFeed />
+            <Clutches />
+            <EndReason />
+            <RoundTags />
+            <div className="max-h-[250px] min-w-[260px] flex-1">
+              <RoundCommentInput checksum={round.matchChecksum} number={round.number} comment={round.comment} />
+            </div>
           </div>
-        </div>
-        <div className="mt-12">
           <PlayersEconomyChart />
-        </div>
-        <div className="mt-12">
           <PlayersInformation />
         </div>
       </Content>

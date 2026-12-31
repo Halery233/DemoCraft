@@ -25,6 +25,9 @@ export function PlayerTabs() {
       <TabLink url={RoutePath.PlayerRank}>
         <Trans context="Tab link">Rank</Trans>
       </TabLink>
+      <TabLink url={RoutePath.PlayerMatches}>
+        <Trans context="Tab link">Matches</Trans>
+      </TabLink>
     </TabLinks>
   );
 }

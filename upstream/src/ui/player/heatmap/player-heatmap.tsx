@@ -77,7 +77,7 @@ export function PlayerHeatmap() {
 
   return (
     <Content>
-      <div className="flex h-full">
+      <div className="flex min-h-0 flex-1 gap-16 overflow-hidden">
         <HeatmapProvider
           game={game}
           mapName={mapName}
@@ -89,7 +89,9 @@ export function PlayerHeatmap() {
           fetchPoints={fetchPoints}
         >
           <PlayerHeatmapFilters />
-          <Heatmap />
+          <div className="flex min-h-0 flex-1 items-center justify-center overflow-hidden rounded-16 border border-gray-300/35 bg-gray-75 p-12">
+            <Heatmap />
+          </div>
         </HeatmapProvider>
       </div>
     </Content>

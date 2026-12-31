@@ -25,6 +25,7 @@ import { ChatMessages } from 'csdm/ui/match/chat-messages/chat-messages';
 import { Economy } from 'csdm/ui/match/economy/economy';
 import { Weapons } from 'csdm/ui/match/weapons/weapons';
 import { LastMatchesLoader as ValveLastMatchesLoader } from 'csdm/ui/downloads/valve/last-matches-loader';
+import { AllLastMatches } from 'csdm/ui/downloads/all/all-last-matches';
 import { PendingDownloads } from 'csdm/ui/downloads/pending/pending-downloads';
 import { GrenadesStats } from 'csdm/ui/match/grenades/stats/grenades-stats';
 import { GrenadesFinderLoader } from 'csdm/ui/match/grenades/finder/grenades-finder-loader';
@@ -116,7 +117,8 @@ export const router = createHashRouter(
       <Route path={RoutePath.Ban} element={<BanStats />} />
       <Route path={RoutePath.Analyses} element={<Analyses />} />
       <Route path={RoutePath.Downloads} element={<Downloads />}>
-        <Route index={true} element={<ValveLastMatchesLoader />} />
+        <Route index={true} element={<AllLastMatches />} />
+        <Route path={RoutePath.DownloadsValve} element={<ValveLastMatchesLoader />} />
         <Route path={RoutePath.DownloadsFaceit} element={<FaceitLastMatches />} />
         <Route path={RoutePath.DownloadsRenown} element={<RenownLastMatches />} />
         <Route path={RoutePath.Downloads5EPlay} element={<FiveEPlayLastMatches />} />

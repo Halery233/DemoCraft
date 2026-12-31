@@ -21,11 +21,11 @@ export function CollapsePanel({ header, children, isEnabled = true }: Props) {
   }, [isContentVisible, children]);
 
   return (
-    <div>
+    <div className="overflow-hidden rounded-16 border border-gray-300/45 bg-gray-75">
       <div
         className={clsx(
-          'flex items-center rounded-4 border border-gray-300 bg-gray-75 p-12',
-          isEnabled && 'cursor-pointer',
+          'flex items-center px-16 py-12 transition-colors duration-85',
+          isEnabled && 'cursor-pointer hover:bg-gray-100/70',
         )}
         onClick={() => {
           if (isEnabled) {
@@ -42,7 +42,7 @@ export function CollapsePanel({ header, children, isEnabled = true }: Props) {
           height: `${height}px`,
         }}
       >
-        <div className="flex flex-col overflow-auto border-x border-b border-gray-300 bg-gray-75 p-12">{children}</div>
+        <div className="flex flex-col overflow-auto border-t border-gray-300/40 bg-gray-75 px-16 py-12">{children}</div>
       </div>
     </div>
   );

@@ -21,18 +21,27 @@ function SideSwitchIndicator() {
 
 export function RoundsEntries() {
   const { rounds } = useCurrentMatch();
+  const items: { round: (typeof rounds)[number]; tagPlacement: 'left' | 'right'; isNextRoundSideSwitch: boolean }[] =
+    [];
+  let colIndex = 0;
+
+  for (let index = 0; index < rounds.length; index++) {
+    const round = rounds[index];
+    const isNextRoundSideSwitch = index < rounds.length - 1 && round.teamASide !== rounds[index + 1].teamASide;
+    items.push({
+      round,
+      tagPlacement: colIndex % 2 === 0 ? 'left' : 'right',
+      isNextRoundSideSwitch,
+    });
+    colIndex = isNextRoundSideSwitch ? 0 : colIndex + 1;
+  }
 
   return (
     <div className="grid grid-cols-1 gap-8 xl:grid-cols-2">
-      {rounds.map((round, index) => {
-        let isNextRoundSideSwitch = false;
-        if (index < rounds.length - 1) {
-          isNextRoundSideSwitch = round.teamASide !== rounds[index + 1].teamASide;
-        }
-
+      {items.map(({ round, tagPlacement, isNextRoundSideSwitch }) => {
         return (
           <React.Fragment key={round.number}>
-            <RoundEntry round={round} />
+            <RoundEntry round={round} tagPlacement={tagPlacement} />
             {isNextRoundSideSwitch ? <SideSwitchIndicator /> : undefined}
           </React.Fragment>
         );

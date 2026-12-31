@@ -219,26 +219,33 @@ export function OpeningDuelsMap({ map, kills }: Props) {
   });
 
   return (
-    <div className="flex h-full">
-      <div className="mr-12 flex max-w-[488px] flex-1 flex-col gap-12">
-        <PlayersSelect
-          players={match.players}
-          selectedSteamIds={selectedSteamIds}
-          onChange={(steamIds) => {
-            setSelectedSteamIds(steamIds);
-          }}
-        />
-        <div className="flex gap-12">
-          <SideSelect
-            selectedSides={selectedSides}
-            onChange={(selectedSide) => {
-              setSelectedSides(selectedSide === undefined ? [] : [selectedSide]);
+    <div className="flex min-h-0 flex-1 gap-16 overflow-hidden">
+      <aside className="flex w-[460px] shrink-0 flex-col gap-12 overflow-hidden">
+        <section className="flex flex-col gap-12 rounded-16 border border-gray-300/35 bg-gray-75 p-16">
+          <PlayersSelect
+            players={match.players}
+            selectedSteamIds={selectedSteamIds}
+            onChange={(steamIds) => {
+              setSelectedSteamIds(steamIds);
             }}
           />
-        </div>
-        <Table<Kill> table={table} />
-      </div>
-      <div className="relative flex flex-1 bg-gray-50" ref={setWrapper}>
+          <div className="flex gap-12 border-t border-t-gray-200 pt-10">
+            <SideSelect
+              selectedSides={selectedSides}
+              onChange={(selectedSide) => {
+                setSelectedSides(selectedSide === undefined ? [] : [selectedSide]);
+              }}
+            />
+          </div>
+        </section>
+        <section className="min-h-0 flex-1 overflow-hidden rounded-16 border border-gray-300/35 bg-gray-75">
+          <Table<Kill> table={table} />
+        </section>
+      </aside>
+      <div
+        className="relative flex min-h-0 flex-1 overflow-hidden rounded-16 border border-gray-300/35 bg-gray-75"
+        ref={setWrapper}
+      >
         <div className="absolute top-0 size-full overflow-hidden">
           <canvas
             ref={(ref) => {

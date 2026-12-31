@@ -17,8 +17,8 @@ export function TabLink({ children, url, end = true }: Props) {
       end={end}
       state={state}
       className={({ isActive }) => {
-        return `relative flex items-center h-full px-8 no-underline text-body-strong text-gray-900 hover:opacity-100 min-w-fit ${
-          isActive ? '' : 'opacity-60'
+        return `relative flex h-32 items-center rounded-full px-12 no-underline text-caption font-medium transition-all duration-85 min-w-fit ${
+          isActive ? 'bg-gray-900 font-semibold text-gray-50' : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900'
         }`;
       }}
     >

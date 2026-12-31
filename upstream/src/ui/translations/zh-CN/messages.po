@@ -74,6 +74,19 @@ msgstr "日志："
 msgid "No demo analysis in progress."
 msgstr "没有正在分析中的 demo。"
 
+#: src/ui/analyses/no-analysis.tsx
+msgid "New and downloaded demos will appear here while they are being parsed."
+msgstr "新增或刚下载的 Demo 在解析时会显示在这里。"
+
+#: src/ui/analyses/no-analysis.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/left-bar/demos-link.tsx
+#: src/ui/left-bar/matches-link.tsx
+#: src/ui/navigation/top-navigation.tsx
+msgctxt "Tooltip"
+msgid "Matches"
+msgstr "比赛"
+
 #: src/ui/analyses/table/context-menu/remove-demo-from-analyses-item.tsx
 #: src/ui/match/video/sequence/match-timeline/camera-item.tsx
 #: src/ui/match/video/sequence/match-timeline/custom-camera-item.tsx
@@ -486,7 +499,7 @@ msgstr "复制 demo 链接"
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgctxt "Button"
 msgid "Copy share code"
-msgstr "复制共享代码"
+msgstr "复制分享代码"
 
 #: src/ui/components/buttons/copy-steamid-button.tsx
 #: src/ui/match/players/player-action-bar.tsx
@@ -582,7 +595,6 @@ msgstr "查看 demo"
 #: src/ui/components/buttons/see-match-button.tsx
 #: src/ui/demo/demo-hero-header.tsx
 #: src/ui/demo/see-match-button.tsx
-#: src/ui/demos/demos-card-grid.tsx
 msgctxt "Button"
 msgid "See match"
 msgstr "查看比赛"
@@ -1522,6 +1534,8 @@ msgid "Port"
 msgstr "端口"
 
 #: src/ui/components/inputs/radio/radio-group-tri-state.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/demo-hub-tabs.tsx
 #: src/ui/player/matches/player-matches-table.tsx
 msgid "All"
 msgstr "全部"
@@ -1698,6 +1712,7 @@ msgstr "赢"
 
 #: src/ui/components/maps-stats.tsx
 #: src/ui/components/panels/clutches.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/match/players/round-summary.tsx
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Lost"
@@ -1721,6 +1736,7 @@ msgid "ADR"
 msgstr "ADR"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "KAST"
 msgstr "KAST"
 
@@ -2299,6 +2315,7 @@ msgid "Total"
 msgstr "总计"
 
 #: src/ui/components/panels/clutches.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/match/players/round-summary.tsx
 #: src/ui/team/economy/teams-round-outcomes-by-economy-type-chart.tsx
 msgid "Won"
@@ -2626,9 +2643,39 @@ msgstr "不支持此地图"
 msgid "You can add custom maps from settings, please read the<0> documentation </0>for more details."
 msgstr "您可以从设置中添加自定义地图，请阅读<0>文档</0>以了解更多详情。"
 
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+#: src/ui/match/players/player-rounds.tsx
+msgid "Died"
+msgstr "阵亡"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+msgid "Survived"
+msgstr "存活"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
+msgid "R{roundNum} · {sideLabel} {resultLabel} · {killCount}K ({hsCount} HS) · {deathLabel}"
+msgstr "第 {roundNum} 回合 · {sideLabel} {resultLabel} · {killCount} 杀 ({hsCount} 爆头) · {deathLabel}"
+
 #: src/ui/components/valve-match/player-performance/performance-timeline.tsx
 msgid "<0>{playerName}</0> Round performance"
 msgstr "<0>{playerName}</0> 回合表现"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{totalKills}K"
+msgstr "{totalKills} 杀"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "({totalHs} HS)"
+msgstr "({totalHs} 爆头)"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{multiKillRounds} multi-kills"
+msgstr "{multiKillRounds} 次多杀"
+
+#: src/ui/components/valve-match/player-performance/performance-timeline.tsx
+msgid "{totalDeaths} deaths"
+msgstr "{totalDeaths} 阵亡"
 
 #: src/ui/components/valve-match/player-performance/round-context-menu.tsx
 msgid "Watch round"
@@ -2847,18 +2894,62 @@ msgstr "包括子文件夹"
 
 #: src/ui/demos/current-folder-select.tsx
 #: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Open folder"
 msgstr "打开目录"
 
 #: src/ui/demos/demos-card-grid.tsx
-msgid "Analyzed"
-msgstr "已解析"
+#~ msgid "{filteredCount} demos"
+#~ msgstr "共 {filteredCount} 场"
 
 #: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/table/demo-status-cell.tsx
-msgid "Analyze error"
-msgstr "分析错误"
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{analyzedCount} analyzed of {totalDemoCount} demos"
+#~ msgstr "已解析 {analyzedCount} / {totalDemoCount} 场对局"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "{totalDemoCount} demos"
+#~ msgstr "共 {totalDemoCount} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "View all {totalDemoCount} matches"
+#~ msgstr "查看全部比赛记录（共 {totalDemoCount} 场）"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "Open in Downloads"
+#~ msgstr "前往下载"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "{filteredLocalCount} demos"
+#~ msgstr "共 {filteredLocalCount} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "Rating"
+#~ msgstr "Rating"
+
+#: src/ui/demos/demos-card-grid.tsx
+#~ msgid "View all {totalLocalCount} local matches"
+#~ msgstr "查看全部本地比赛记录（共 {totalLocalCount} 场）"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Victory"
+msgstr "胜利"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Defeat"
+msgstr "战败"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/sidebar/match-result-text.tsx
+msgid "Tied"
+msgstr "平手"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Analyzed"
+msgstr "已解析"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "Not analyzed"
@@ -2869,6 +2960,60 @@ msgstr "未解析"
 #: src/ui/settings/database/import-v2-data-button.tsx
 msgid "No folders found."
 msgstr "未找到文件夹。"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Added to pending downloads"
+msgstr "已加入等待下载队列"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgid "This match is already in your downloads folder."
+msgstr "你的下载文件夹中已包含这场比赛。"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/download-demos-button.tsx
+msgid "A download folder is required. You can change it from settings."
+msgstr "需要指定一个下载文件夹。你可以在设置中进行更改。"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/download-demos-button.tsx
+msgid "The download folder doesn't exist, please change it from the settings."
+msgstr "下载文件夹不存在，请从设置中更改。"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgid "This match is already in pending downloads."
+msgstr "这场比赛已经在等待下载中。"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+#: src/ui/downloads/pending/download-actions.tsx
+msgid "The download link has expired."
+msgstr "下载链接已过期。"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Other"
+msgstr "其他"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Cloud"
+msgstr "云端"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "ADR {itemAdrVal}"
+msgstr "ADR {itemAdrVal}"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "K/D {itemKdVal}"
+msgstr "K/D {itemKdVal}"
 
 #: src/ui/demos/demos-card-grid.tsx
 #: src/ui/dialogs/tags-dialog.tsx
@@ -2885,9 +3030,265 @@ msgstr "观看"
 msgid "Reveal in explorer"
 msgstr "在资源管理器中显示"
 
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/faceit/current-match.tsx
+msgid "Downloading…"
+msgstr "正在下载…"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/download-demo-button.tsx
+#: src/ui/downloads/download-demo-from-share-code-button.tsx
+msgctxt "Button"
+msgid "Download"
+msgstr "下载"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/downloads/faceit/current-match.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Expired"
+msgstr "已过期"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/match/rounds/rounds-navigation-bar.tsx
+msgid "Overview"
+msgstr "概览"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "All ({allCountInScope})"
+msgstr "全部 ({allCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Downloaded ({localCountInScope})"
+msgstr "已下载 ({localCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Cloud only ({cloudCountInScope})"
+msgstr "仅云端 ({cloudCountInScope})"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Filter map or platform…"
+msgstr "搜索地图、平台或日期…"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "All matches"
+msgstr "全部比赛"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{filteredCount} matches"
+msgstr "共 {filteredCount} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "No matches found for this filter."
+msgstr "当前筛选条件下暂无对局记录。"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Map & platform"
+msgstr "地图与平台"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Score"
+msgstr "比分"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Stats / ADR"
+msgstr "战绩 / ADR"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Status"
+msgstr "状态"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} analyzed locally"
+msgstr "已汇总全平台 {totalCrossMatches} 场对局 · 本地已解析 {analyzedCrossCount} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Recent matches"
+msgstr "最近比赛"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{totalCrossMatches} matches"
+msgstr "共 {totalCrossMatches} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "View all {totalCrossMatches} matches"
+msgstr "查看全部比赛记录（共 {totalCrossMatches} 场）"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Recent {recentCount} matches Rating"
+#~ msgstr "近期 {recentCount} 场 Rating 走势"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
+#~ msgstr "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
+#~ msgstr "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Avg Rating"
+#~ msgstr "平均 Rating"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Multi-kills (3K+)"
+#~ msgstr "多杀高光 (3K+)"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Matches in library"
+#~ msgstr "收录对局"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Most played map"
+#~ msgstr "最常游玩地图"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{topMapCount} matches"
+#~ msgstr "{topMapCount} 场"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Avg match length"
+#~ msgstr "平均单场时长"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "{avgDurationMin} min"
+#~ msgstr "{avgDurationMin} 分钟"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Banned players seen"
+#~ msgstr "同场封禁玩家"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#~ msgid "Pinned player"
+#~ msgstr "置顶玩家"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "ADR {activeAdrVal}"
+msgstr "ADR {activeAdrVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "K/D {activeKdVal}"
+msgstr "K/D {activeKdVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Rating {activeRatingVal}"
+msgstr "Rating {activeRatingVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Overall performance · Rating 2.0"
+msgstr "综合表现 · Rating 2.0"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Overall performance · Avg K/D"
+msgstr "综合表现 · 平均 K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{wins}W"
+msgstr "{wins} 胜"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{losses}L"
+msgstr "{losses} 负"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{ties}T"
+msgstr "{ties} 平"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{totalMatches} matches total"
+msgstr "共 {totalMatches} 场"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{progressPercent}% win rate"
+msgstr "{progressPercent}% 胜率"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{progressPercent}% analyzed"
+msgstr "{progressPercent}% 已解析"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Recent {recentCount} matches ADR"
+msgstr "近期 {recentCount} 场 ADR 波动"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Recent {recentCount} matches K/D"
+msgstr "近期 {recentCount} 场 K/D 波动"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Click any bar to inspect match details"
+msgstr "点击任意柱子直达比赛详情"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Open analytics"
+msgstr "打开深度复盘"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "My stats"
+msgstr "我的数据"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Avg ADR"
+msgstr "平均 ADR"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Analyzed demos"
+msgstr "已解析场次"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Match time"
+msgstr "累计对局时长"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{totalHoursText}h"
+msgstr "{totalHoursText} 小时"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Avg K/D"
+msgstr "平均 K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Headshot rate"
+msgstr "爆头率"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Multi-kill rounds (3K+)"
+msgstr "高光多杀"
+
+#: src/ui/demos/demos-overview-bento.tsx
+#: src/ui/player/matches/player-matches-table.tsx
+msgid "Highlights"
+msgstr "高光"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{multiKillRounds} rounds"
+msgstr "{multiKillRounds} 回合"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Map performance"
+msgstr "主力地图表现"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Top maps"
+msgstr "按场次排序"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "{matchCount} matches"
+msgstr "{matchCount} 场"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "ADR {mapAdrVal}"
+msgstr "ADR {mapAdrVal}"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "K/D {mapKdVal}"
+msgstr "K/D {mapKdVal}"
+
 #: src/ui/demos/table/demo-status-cell.tsx
 msgid "Pending analysis…"
 msgstr "等待分析中…"
+
+#: src/ui/demos/table/demo-status-cell.tsx
+msgid "Analyze error"
+msgstr "分析错误"
 
 #: src/ui/demos/table/demo-status-cell.tsx
 msgid "Insertion error"
@@ -3116,52 +3517,36 @@ msgstr "这会覆盖所有应用中由他Steam ID指定的玩家名称"
 msgid "Leave it empty to remove the override."
 msgstr "将其留空以移除覆盖。"
 
-#: src/ui/downloads/demo-hub-tabs.tsx
-#: src/ui/downloads/pending-downloads-link.tsx
-msgctxt "Link"
-msgid "Pending downloads"
-msgstr "等待下载"
+#: src/ui/downloads/all/all-last-matches.tsx
+msgid "No matches found across connected platforms yet."
+msgstr "暂未在已绑定平台获取到对局记录。"
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-msgid "Auto-analyze downloaded demos"
-msgstr "下载后自动分析"
+#~ msgid "Auto-analyze downloaded demos"
+#~ msgstr "下载后自动分析"
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-msgid "Change download folder"
-msgstr "更改下载目录"
+#~ msgid "Change download folder"
+#~ msgstr "更改下载目录"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+msgid "Platform binding · FACEIT sign-in needed"
+msgstr "平台绑定 · 需登录 FACEIT"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+msgid "Platform binding ({boundCount}/3)"
+msgstr "平台绑定 ({boundCount}/3)"
+
+#: src/ui/downloads/demo-hub-tabs.tsx
+#: src/ui/settings/downloads/download-view.tsx
+#: src/ui/settings/settings-tabs.tsx
+msgid "Platform binding"
+msgstr "平台绑定"
 
 #: src/ui/downloads/dowload-required-tooltip.tsx
 msgctxt "Tooltip"
 msgid "You must download the demo first"
 msgstr "你必须先下载 Demo 文件"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgid "This match is already in your downloads folder."
-msgstr "你的下载文件夹中已包含这场比赛。"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/download-demos-button.tsx
-msgid "A download folder is required. You can change it from settings."
-msgstr "需要指定一个下载文件夹。你可以在设置中进行更改。"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/download-demos-button.tsx
-msgid "The download folder doesn't exist, please change it from the settings."
-msgstr "下载文件夹不存在，请从设置中更改。"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgid "This match is already in pending downloads."
-msgstr "这场比赛已经在等待下载中。"
-
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-#: src/ui/downloads/pending/download-actions.tsx
-msgid "The download link has expired."
-msgstr "下载链接已过期。"
 
 #: src/ui/downloads/download-demo-button.tsx
 msgctxt "Tooltip"
@@ -3189,12 +3574,6 @@ msgctxt "Tooltip"
 msgid "Demo already downloaded"
 msgstr "Demo 已被下载"
 
-#: src/ui/downloads/download-demo-button.tsx
-#: src/ui/downloads/download-demo-from-share-code-button.tsx
-msgctxt "Button"
-msgid "Download"
-msgstr "下载"
-
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgid "Invalid share code."
 msgstr "分享代码错误"
@@ -3205,8 +3584,8 @@ msgstr "解析分享代码出错"
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgctxt "Dialog title"
-msgid "Share code"
-msgstr "分享代码"
+msgid "Download via share code"
+msgstr "通过分享代码下载"
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgid "Enter a share code"
@@ -3214,8 +3593,8 @@ msgstr "输入分享代码"
 
 #: src/ui/downloads/download-demo-from-share-code-button.tsx
 msgctxt "Button"
-msgid "Share code"
-msgstr "分享代码"
+msgid "Download via share code"
+msgstr "用分享代码下载"
 
 #: src/ui/downloads/download-demos-button.tsx
 msgctxt "Button"
@@ -3244,6 +3623,10 @@ msgid "Select downloads folder"
 msgstr "选择下载文件夹"
 
 #: src/ui/downloads/faceit/action-bar.tsx
+msgid "FACEIT signed in"
+msgstr "FACEIT 已登录"
+
+#: src/ui/downloads/faceit/action-bar.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "登录 FACEIT 网页"
@@ -3261,14 +3644,6 @@ msgstr "Demo 生成中…"
 msgctxt "Tooltip"
 msgid "FACEIT demos expire after 30 days"
 msgstr "FACEIT Demo 超过 30 天后已过期"
-
-#: src/ui/downloads/faceit/current-match.tsx
-msgid "Expired"
-msgstr "已过期"
-
-#: src/ui/downloads/faceit/current-match.tsx
-msgid "Downloading…"
-msgstr "正在下载…"
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgid "Download demo"
@@ -3524,6 +3899,12 @@ msgctxt "Dropdown column visibility"
 msgid "First Deaths"
 msgstr "首死"
 
+#: src/ui/downloads/pending-downloads-link.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgctxt "Link"
+msgid "Pending downloads"
+msgstr "等待下载"
+
 #: src/ui/downloads/pending/download-actions.tsx
 msgid "The downloaded demo is corrupted. You can retry later."
 msgstr "下载的 demo 已经损坏，你可以稍后再试。"
@@ -3533,8 +3914,47 @@ msgid "An error occurred while downloading the demo."
 msgstr "下载 demo 时发生了错误。"
 
 #: src/ui/downloads/pending/pending-downloads-list.tsx
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
 msgid "No pending downloads."
 msgstr "没有等待中的下载."
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Pending downloads ({pendingCount})"
+msgstr "等待下载 ({pendingCount})"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Pending downloads"
+msgstr "等待下载"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Download queue"
+msgstr "下载队列"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+msgid "Clear"
+msgstr "清空"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Done"
+msgstr "已完成"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Failed"
+msgstr "失败"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+msgid "Queued"
+msgstr "排队中"
+
+#: src/ui/downloads/pending/pending-downloads-popover.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio.tsx
+msgid "Remove"
+msgstr "移除"
 
 #: src/ui/downloads/pending/remove-downloads-button.tsx
 msgctxt "Button"
@@ -3647,18 +4067,6 @@ msgstr "已损坏"
 msgctxt "Download status"
 msgid "Downloaded"
 msgstr "已下载"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Defeat"
-msgstr "战败"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Victory"
-msgstr "胜利"
-
-#: src/ui/downloads/sidebar/match-result-text.tsx
-msgid "Tied"
-msgstr "平手"
 
 #: src/ui/downloads/sidebar/match-result-text.tsx
 msgid "Unplayed"
@@ -3978,20 +4386,16 @@ msgid "Select demo's path"
 msgstr "选择 Demo 文件路径"
 
 #: src/ui/left-bar/analyses-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "Analyses"
 msgstr "分析"
 
 #: src/ui/left-bar/bans-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "VAC bans"
 msgstr "VAC封禁"
-
-#: src/ui/left-bar/demos-link.tsx
-#: src/ui/left-bar/matches-link.tsx
-msgctxt "Tooltip"
-msgid "Matches"
-msgstr "比赛"
 
 #: src/ui/left-bar/downloads-link.tsx
 msgctxt "Tooltip"
@@ -3999,10 +4403,12 @@ msgid "Downloads"
 msgstr "下载"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Light mode"
 msgstr "浅色模式"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Dark mode"
 msgstr "深色模式"
 
@@ -4011,29 +4417,35 @@ msgid "Library"
 msgstr "比赛与库"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Analytics"
 msgstr "深度复盘"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Studio"
 msgstr "创作中心"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "Clip selector"
 msgstr "选段规划"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio.tsx
 msgid "Recording queue"
 msgstr "录制队列"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Media library"
 msgstr "素材管理"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Edit workstation"
 msgstr "剪辑工作站"
 
@@ -4051,22 +4463,27 @@ msgid "Pinned player"
 msgstr "置顶的玩家"
 
 #: src/ui/left-bar/players-link.tsx
+#: src/ui/navigation/top-navigation.tsx
+#: src/ui/players/action-bar.tsx
 msgctxt "Tooltip"
 msgid "Players"
 msgstr "玩家"
 
 #: src/ui/left-bar/search-link.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgctxt "Tooltip"
 msgid "Search"
 msgstr "搜索"
 
 #: src/ui/left-bar/settings-button.tsx
 #: src/ui/match/viewer-2d/playback-bar/settings-button.tsx
+#: src/ui/navigation/top-navigation.tsx
 #: src/ui/settings/settings-tabs.tsx
 msgid "Settings"
 msgstr "设置"
 
 #: src/ui/left-bar/settings-button.tsx
+#: src/ui/navigation/top-navigation.tsx
 msgid "Settings ({shortcut})"
 msgstr "设置 ({shortcut})"
 
@@ -5215,10 +5632,6 @@ msgid "{damage} damage"
 msgstr "{damage} 伤害"
 
 #: src/ui/match/players/player-rounds.tsx
-msgid "Died"
-msgstr "阵亡"
-
-#: src/ui/match/players/player-rounds.tsx
 msgid "1v{opponentCount} clutch won"
 msgstr "1v{opponentCount} 残局胜利"
 
@@ -5703,10 +6116,6 @@ msgstr "编辑"
 #: src/ui/match/viewer-2d/viewer-2d-loader.tsx
 msgid "Round number {roundNumber} not found."
 msgstr "回合{roundNumber} 未找到"
-
-#: src/ui/match/rounds/rounds-navigation-bar.tsx
-msgid "Overview"
-msgstr "概览"
 
 #: src/ui/match/video/add-video-to-queue-button.tsx
 msgid "Disk space warning"
@@ -6892,12 +7301,6 @@ msgid "Redo"
 msgstr "重做"
 
 #: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Clear"
-msgstr "清空"
-
-#: src/ui/match/viewer-2d/playback-bar/drawing-button.tsx
 msgid "Stop drawing"
 msgstr "结束画图"
 
@@ -7157,6 +7560,27 @@ msgstr "尚未找到比赛，你必须先分析 demo 以生成比赛数据。"
 msgid "{0, plural, one {# match selected} other {# matches selected}}"
 msgstr "{0, plural, other {# 场比赛已选择}}"
 
+#: src/ui/navigation/top-navigation.tsx
+#~ msgid "Analyses"
+#~ msgstr "分析"
+
+#: src/ui/navigation/top-navigation.tsx
+#~ msgid "Pending downloads ({pendingDownloadCount})"
+#~ msgstr "等待下载 ({pendingDownloadCount})"
+
+#: src/ui/navigation/top-navigation.tsx
+msgid "Main navigation"
+msgstr "主导航"
+
+#: src/ui/navigation/top-navigation.tsx
+msgid "Downloads"
+msgstr "下载"
+
+#: src/ui/navigation/top-navigation.tsx
+msgctxt "Nav"
+msgid "Me"
+msgstr "我"
+
 #: src/ui/player/aim/player-aim.tsx
 msgid "Loading sprays…"
 msgstr "正在加载压枪数据…"
@@ -7325,10 +7749,6 @@ msgstr "历史战绩"
 msgctxt "Table header"
 msgid "Score"
 msgstr "评分"
-
-#: src/ui/player/matches/player-matches-table.tsx
-msgid "Highlights"
-msgstr "高光"
 
 #: src/ui/player/overview/matchmaking-panel.tsx
 msgctxt "Panel title"
@@ -7504,6 +7924,10 @@ msgstr "优先模式段位历史"
 #: src/ui/player/rank/use-get-win-count-translation.ts
 msgid "Win count: {winCount}"
 msgstr "胜场：{winCount}"
+
+#: src/ui/players/action-bar.tsx
+msgid "Double-click any player to inspect stats"
+msgstr "双击任意玩家即可查看详细复盘数据"
 
 #: src/ui/players/action-bar/ban-filter.tsx
 msgctxt "Select option Steam ban status"
@@ -7763,6 +8187,10 @@ msgstr "你必须先分析 demo 才能查找事件。"
 #: src/ui/search/search-results.tsx
 msgid "Click on the search button to reveal events."
 msgstr "点击搜索按钮来显示事件"
+
+#: src/ui/search/search-results.tsx
+msgid "Filter by event type, player, map, or weapon across all analyzed demos."
+msgstr "可按事件类型、玩家、地图或武器，在全部已解析的对局中快速检索。"
 
 #: src/ui/search/search-results.tsx
 msgid "Searching…"
@@ -8390,12 +8818,16 @@ msgid "Download folder"
 msgstr "下载文件夹路径"
 
 #: src/ui/settings/downloads/download-view.tsx
-msgid "General download settings"
-msgstr "通用下载设置"
+#~ msgid "General download settings"
+#~ msgstr "通用下载设置"
 
 #: src/ui/settings/downloads/download-view.tsx
-msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
-msgstr "设置 Demo 下载保存路径；所有平台的自动下载均默认关闭。"
+#~ msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
+#~ msgstr "设置 Demo 下载保存路径；所有平台的自动下载均默认关闭。"
+
+#: src/ui/settings/downloads/download-view.tsx
+msgid "Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in one click."
+msgstr "绑定 Valve、FACEIT 与 5EPlay 账号后，打开软件会自动同步最近战绩并支持一键下载 Demo。"
 
 #: src/ui/settings/downloads/faceit-downloads-warning.tsx
 msgid "FACEIT restricted demo downloads through a <0>private API</0> and recently gave us a server-side API key with the maximum rate limit."
@@ -8424,8 +8856,16 @@ msgid "Nickname"
 msgstr "昵称"
 
 #: src/ui/settings/downloads/faceit-settings.tsx
+msgid "FACEIT web session active — demos can be downloaded and extracted directly."
+msgstr "FACEIT 网页已登录，可直接下载并自动解压入库。"
+
+#: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in once in the built-in FACEIT browser to download demos directly into your replays folder and auto-extract them."
 msgstr "在内置 FACEIT 浏览器中登录一次账号，即可直接将 Demo 下载到指定目录并自动解压、入库分析。"
+
+#: src/ui/settings/downloads/faceit-settings.tsx
+msgid "Re-sign in"
+msgstr "重新登录"
 
 #: src/ui/settings/downloads/renown-settings.tsx
 msgid "Add Renown account"
@@ -8488,9 +8928,20 @@ msgid "This folder contains characters that will prevent demo playback when star
 msgstr "此文件夹包含在启动CS:GO时阻止demo播放的字符！(不是CS2)"
 
 #: src/ui/settings/folders/folders-settings.tsx
-#: src/ui/settings/settings-tabs.tsx
-msgid "Folders"
-msgstr "文件夹"
+msgid "Default download folder"
+msgstr "默认下载保存目录"
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "New demos downloaded from Valve, FACEIT, and 5EPlay are saved here and automatically added to your scanned library below."
+msgstr "从 Valve、FACEIT、5EPlay 下载的新 Demo 会保存到此目录并自动分析入库；更改时会自动加入下方的扫描目录。"
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "Scanned demo folders"
+msgstr "Demo 扫描目录"
+
+#: src/ui/settings/folders/folders-settings.tsx
+msgid "DemoCraft scans these folders to list your local replays in Matches."
+msgstr "软件会扫描以下目录中的本地 .dem 文件并展示在比赛库中。"
 
 #: src/ui/settings/folders/include-sub-folders-switch.tsx
 msgid "Include subfolders"
@@ -8922,6 +9373,10 @@ msgid "Wait for round end"
 msgstr "等待回合结束"
 
 #: src/ui/settings/settings-tabs.tsx
+#~ msgid "Download"
+#~ msgstr "下载"
+
+#: src/ui/settings/settings-tabs.tsx
 msgid "General"
 msgstr "常规"
 
@@ -8930,16 +9385,16 @@ msgid "UI"
 msgstr "UI设置"
 
 #: src/ui/settings/settings-tabs.tsx
+msgid "Folders"
+msgstr "文件夹"
+
+#: src/ui/settings/settings-tabs.tsx
 msgid "Maps"
 msgstr "地图"
 
 #: src/ui/settings/settings-tabs.tsx
 msgid "Demos & Playback"
 msgstr "Demo 与回放"
-
-#: src/ui/settings/settings-tabs.tsx
-msgid "Download"
-msgstr "下载"
 
 #: src/ui/settings/settings-tabs.tsx
 msgid "Playback"
@@ -10159,11 +10614,6 @@ msgstr "支持 MP3、WAV、M4A、AAC、FLAC、OGG，可直接拖入或在 A1 轨
 msgid "Edit audio"
 msgstr "编辑音频"
 
-#: src/ui/studio/editor/editor-media-panel.tsx
-#: src/ui/studio/studio.tsx
-msgid "Remove"
-msgstr "移除"
-
 #: src/ui/studio/editor/editor-timeline.tsx
 msgid "REV"
 msgstr "倒放"
@@ -11167,10 +11617,6 @@ msgstr "已中断"
 #: src/ui/studio/studio-shared.tsx
 msgid "Completed"
 msgstr "已完成"
-
-#: src/ui/studio/studio-shared.tsx
-msgid "Failed"
-msgstr "失败"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Default"

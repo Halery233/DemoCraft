@@ -246,6 +246,10 @@ const api: PreloadApi = {
     await ipcRenderer.invoke(IPCChannel.OpenFaceitBrowser, options);
   },
 
+  getFaceitSessionStatus: async (): Promise<{ signedIn: boolean }> => {
+    return await ipcRenderer.invoke(IPCChannel.GetFaceitSessionStatus);
+  },
+
   downloadFaceitDemo: async (options: {
     matchId: string;
     demoUrl?: string;

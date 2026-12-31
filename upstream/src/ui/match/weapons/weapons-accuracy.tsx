@@ -166,7 +166,7 @@ type Sort = {
 
 function HitGroupStats({ text, value }: { text: ReactNode; value: HitGroupData }) {
   return (
-    <div className="grid grid-cols-[minmax(72px,1fr)_56px_48px_48px] items-center gap-8 border-b border-b-gray-200 py-8 text-caption tabular-nums last:border-b-0">
+    <div className="grid grid-cols-[minmax(68px,1fr)_56px_64px_56px] items-center gap-8 border-b border-b-gray-200 py-8 text-caption tabular-nums last:border-b-0">
       <p className="text-body-strong text-gray-900">{text}</p>
       <p className="selectable text-right text-gray-800">{value.damageCount}</p>
       <p className="selectable text-right text-gray-700">{value.hitCount}</p>
@@ -452,12 +452,12 @@ export function WeaponsAccuracy() {
           )}
         </div>
 
-        <section className="flex flex-col gap-12 rounded-12 bg-gray-75 p-16 xl:sticky xl:top-16">
+        <section className="flex flex-col gap-12 rounded-16 border border-gray-300/35 bg-gray-75 p-16 xl:sticky xl:top-16">
           <div className="flex items-center justify-center">
             <Body data={bodyData} width={170} />
           </div>
           <div className="flex flex-col">
-            <div className="grid grid-cols-[minmax(72px,1fr)_56px_48px_48px] gap-8 border-b border-b-gray-300 pb-8 text-caption text-gray-600">
+            <div className="grid grid-cols-[minmax(68px,1fr)_56px_64px_56px] gap-8 border-b border-b-gray-300 pb-8 text-caption whitespace-nowrap text-gray-600">
               <span />
               <span className="text-right">
                 <Trans>Damage</Trans>

@@ -275,10 +275,10 @@ export function StudioSelect() {
   const totalCount = roundPreviews.length;
 
   return (
-    <div className="flex h-full min-h-0 flex-col overflow-hidden bg-gray-50 p-16">
+    <div className="mx-auto flex size-full min-h-0 max-w-[1480px] flex-col overflow-hidden bg-gray-50 px-24 pt-8 pb-20">
       <header className="mb-12 flex flex-wrap items-baseline justify-between gap-12">
         <div className="flex flex-wrap items-baseline gap-12">
-          <h1 className="text-subtitle text-gray-900">
+          <h1 className="text-subtitle/tight font-semibold tracking-tight text-gray-900">
             <Trans>Clip selector</Trans>
           </h1>
           <p className="text-caption text-gray-600">
@@ -296,7 +296,7 @@ export function StudioSelect() {
       )}
 
       <div className="grid min-h-0 flex-1 grid-cols-1 gap-16 lg:grid-cols-[300px_minmax(0,1fr)]">
-        <aside className="flex min-h-0 flex-col rounded-12 bg-gray-75 p-12">
+        <aside className="flex min-h-0 flex-col rounded-20 border border-gray-300/30 bg-gray-75 p-12">
           <h2 className="mb-8 px-4 text-body-strong text-gray-900">
             <Trans>Analyzed CS2 matches</Trans>
           </h2>
@@ -320,14 +320,22 @@ export function StudioSelect() {
                     aria-pressed={isSelected}
                     onClick={() => setSelectedChecksum(item.checksum)}
                     className={clsx(
-                      'flex w-full cursor-pointer items-center gap-10 rounded-8 p-8 text-left transition-colors duration-85',
-                      isSelected ? 'bg-blue-600/12 text-blue-600' : 'bg-gray-100/70 text-gray-900 hover:bg-gray-200/70',
+                      'relative flex w-full cursor-pointer items-center gap-10 overflow-hidden rounded-12 p-8 text-left transition-all duration-85',
+                      isSelected
+                        ? 'bg-gray-200 text-gray-900 ring-1 ring-gray-400/60'
+                        : 'bg-gray-100/60 text-gray-900 hover:bg-gray-100',
                     )}
                   >
+                    {isSelected && (
+                      <span
+                        className="pointer-events-none absolute inset-y-8 left-0 w-[3px] rounded-r-full bg-blue-500"
+                        aria-hidden="true"
+                      />
+                    )}
                     <img
                       src={getMapThumbnailSrc(item.mapName, item.game)}
                       alt={item.mapName}
-                      className="h-40 shrink-0 rounded-6 object-cover"
+                      className="h-40 shrink-0 rounded-8 object-cover"
                       style={{ width: 64 }}
                     />
                     <div className="flex min-w-0 flex-1 flex-col gap-4">
@@ -338,12 +346,12 @@ export function StudioSelect() {
                         </span>
                       </div>
                       <div className="flex items-center gap-4 text-caption text-gray-600">
-                        <span className="rounded-4 bg-gray-200 px-4 py-px text-gray-800">
+                        <span className="rounded-full bg-gray-200 px-8 py-px text-gray-800">
                           {getDemoSourceName(item.source)}
                         </span>
                         <span className="truncate">{getGameModeTranslation(item.gameMode)}</span>
                         {chosenRoundsForMatch > 0 && (
-                          <span className="ml-auto shrink-0 rounded-4 bg-blue-600 px-4 py-px text-white tabular-nums">
+                          <span className="ml-auto shrink-0 rounded-full bg-blue-500/20 px-8 py-px font-semibold text-blue-400 tabular-nums">
                             {chosenRoundsForMatch}
                           </span>
                         )}
@@ -371,7 +379,7 @@ export function StudioSelect() {
             </div>
           ) : (
             <>
-              <div className="flex flex-col gap-12 rounded-12 bg-gray-75 p-16">
+              <div className="flex flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-16">
                 <div className="flex flex-wrap items-center justify-between gap-12">
                   <div className="flex flex-wrap items-center gap-12">
                     <Select
@@ -408,7 +416,7 @@ export function StudioSelect() {
                       <span className="text-caption text-gray-600">
                         <Trans>Recording mode</Trans>
                       </span>
-                      <div className="flex items-center gap-4 rounded-8 bg-gray-100 p-4">
+                      <div className="flex items-center gap-4 rounded-full bg-gray-100 p-4">
                         {(
                           [
                             { value: 'kill_compilation', label: <Trans>All kills compilation</Trans> },
@@ -422,8 +430,10 @@ export function StudioSelect() {
                             disabled={pending}
                             onClick={() => setMode(opt.value)}
                             className={clsx(
-                              'cursor-pointer rounded-6 px-10 py-4 text-caption transition-colors duration-85 disabled:opacity-50',
-                              mode === opt.value ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200',
+                              'cursor-pointer rounded-full px-12 py-4 text-caption font-medium transition-all duration-85 disabled:opacity-50',
+                              mode === opt.value
+                                ? 'bg-gray-200 font-semibold text-gray-900'
+                                : 'text-gray-700 hover:text-gray-900',
                             )}
                           >
                             {opt.label}
@@ -437,7 +447,7 @@ export function StudioSelect() {
                         <span className="text-caption text-gray-600">
                           <Trans>Minimum kills</Trans>
                         </span>
-                        <div className="flex items-center gap-4 rounded-8 bg-gray-100 p-4">
+                        <div className="flex items-center gap-4 rounded-full bg-gray-100 p-4">
                           {[1, 2, 3, 4, 5].map((value) => (
                             <button
                               key={value}
@@ -445,8 +455,10 @@ export function StudioSelect() {
                               disabled={pending}
                               onClick={() => setMinimum(value)}
                               className={clsx(
-                                'cursor-pointer rounded-6 px-10 py-4 text-caption tabular-nums transition-colors duration-85 disabled:opacity-50',
-                                minimum === value ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200',
+                                'cursor-pointer rounded-full px-10 py-4 text-caption font-medium tabular-nums transition-all duration-85 disabled:opacity-50',
+                                minimum === value
+                                  ? 'bg-gray-200 font-semibold text-gray-900'
+                                  : 'text-gray-700 hover:text-gray-900',
                               )}
                             >
                               <Trans>{value}K+</Trans>
@@ -459,7 +471,7 @@ export function StudioSelect() {
                 </div>
               </div>
 
-              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-12 bg-gray-75 p-16">
+              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-16">
                 <div className="flex flex-wrap items-center justify-between gap-8">
                   <div>
                     <h2 className="text-body-strong text-gray-900">
@@ -500,51 +512,51 @@ export function StudioSelect() {
                     {roundPreviews.map((item) => {
                       const { roundNumber, kills, headshots, estimatedSeconds, clutchOpponents } = item;
                       const isSelected = currentSelectedRounds.has(roundNumber);
-                      const isMajorHighlight = kills >= 3 || clutchOpponents !== undefined;
-                      const isMultiKill = kills >= 2;
                       return (
                         <li
                           key={roundNumber}
                           onClick={() => !pending && toggleRound(roundNumber)}
                           className={clsx(
-                            'flex cursor-pointer flex-col gap-8 rounded-8 border-l-2 px-12 py-10 transition-colors duration-85',
-                            isSelected
-                              ? 'border-l-blue-600 bg-blue-600/12'
-                              : isMajorHighlight
-                                ? 'border-l-orange-500 bg-orange-400/8 hover:bg-orange-400/14'
-                                : isMultiKill
-                                  ? 'border-l-blue-500/70 bg-gray-100/80 hover:bg-gray-200/70'
-                                  : 'border-l-transparent bg-gray-100/80 hover:bg-gray-200/70',
+                            'relative flex shrink-0 cursor-pointer flex-col gap-8 overflow-hidden rounded-12 px-16 py-12 transition-colors duration-85',
+                            isSelected ? 'bg-gray-200/80' : 'bg-gray-100/50 hover:bg-gray-100',
                           )}
                         >
+                          {isSelected && (
+                            <span
+                              className="pointer-events-none absolute inset-y-10 left-0 w-[3px] rounded-r-full bg-blue-500"
+                              aria-hidden="true"
+                            />
+                          )}
                           <div className="flex flex-wrap items-center justify-between gap-12">
                             <div className="flex flex-wrap items-center gap-8">
                               <span
                                 className={clsx(
-                                  'flex size-16 shrink-0 items-center justify-center rounded-4 text-caption',
-                                  isSelected ? 'bg-blue-600 text-white' : 'bg-gray-300 text-transparent',
+                                  'flex size-20 shrink-0 items-center justify-center rounded-full text-[11px] font-semibold transition-colors',
+                                  isSelected
+                                    ? 'bg-gray-900 text-gray-50'
+                                    : 'border border-gray-400/70 bg-transparent text-transparent',
                                 )}
                                 aria-hidden="true"
                               >
                                 ✓
                               </span>
-                              <span className="text-body-strong text-gray-900">
+                              <span className="text-body-strong text-gray-900 tabular-nums">
                                 <Trans>Round {roundNumber}</Trans>
                               </span>
                               {kills >= 5 ? (
-                                <span className="rounded-6 bg-orange-500 px-8 py-2 text-caption font-semibold text-white">
+                                <span className="rounded-full bg-blue-500/20 px-8 py-2 text-caption font-semibold text-blue-400">
                                   <Trans>ACE highlight</Trans>
                                 </span>
                               ) : kills >= 3 ? (
-                                <span className="rounded-6 bg-orange-400/20 px-8 py-2 text-caption font-semibold text-orange-700 tabular-nums">
+                                <span className="rounded-full bg-blue-500/15 px-8 py-2 text-caption font-semibold text-blue-400 tabular-nums">
                                   <Trans>{kills}K highlight</Trans>
                                 </span>
                               ) : kills === 2 ? (
-                                <span className="rounded-6 bg-blue-600/15 px-8 py-2 text-caption font-semibold text-blue-600 tabular-nums">
+                                <span className="rounded-full bg-gray-200 px-8 py-2 text-caption font-medium text-gray-800 tabular-nums">
                                   <Trans>2K highlight</Trans>
                                 </span>
                               ) : null}
-                              <span className="rounded-6 bg-blue-600/12 px-8 py-2 text-caption text-blue-700 tabular-nums">
+                              <span className="text-caption text-gray-700 tabular-nums">
                                 <Plural value={kills} one="# kill" other="# kills" />
                                 {headshots > 0 && (
                                   <>
@@ -554,31 +566,31 @@ export function StudioSelect() {
                                 )}
                               </span>
                               {clutchOpponents !== undefined && (
-                                <span className="rounded-6 bg-orange-400/15 px-8 py-2 text-caption text-orange-700">
+                                <span className="rounded-full bg-blue-500/15 px-8 py-2 text-caption font-medium text-blue-400">
                                   <Trans>1v{clutchOpponents} clutch</Trans>
                                 </span>
                               )}
                               {item.hasNoScope && (
-                                <span className="rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-800">
+                                <span className="rounded-full bg-gray-200 px-8 py-2 text-caption text-gray-800">
                                   <Trans>No-scope</Trans>
                                 </span>
                               )}
                               {item.hasThroughSmoke && (
-                                <span className="rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-800">
+                                <span className="rounded-full bg-gray-200 px-8 py-2 text-caption text-gray-800">
                                   <Trans>Through smoke</Trans>
                                 </span>
                               )}
                               {item.hasWallbang && (
-                                <span className="rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-800">
+                                <span className="rounded-full bg-gray-200 px-8 py-2 text-caption text-gray-800">
                                   <Trans>Wallbang</Trans>
                                 </span>
                               )}
                               {item.hasBlinded && (
-                                <span className="rounded-6 bg-gray-200 px-8 py-2 text-caption text-gray-800">
+                                <span className="rounded-full bg-gray-200 px-8 py-2 text-caption text-gray-800">
                                   <Trans>Blinded kill</Trans>
                                 </span>
                               )}
-                              <span className="rounded-6 bg-gray-75 px-8 py-2 text-caption text-gray-700">
+                              <span className="text-caption text-gray-600">
                                 {item.victimSegments > 0 ? (
                                   <Trans>Player + Victim POV</Trans>
                                 ) : (
@@ -593,16 +605,16 @@ export function StudioSelect() {
                             </div>
                           </div>
 
-                          <div className="flex flex-wrap items-center gap-8 pl-24 text-caption text-gray-700">
+                          <div className="flex flex-wrap items-center gap-8 pl-28 text-caption text-gray-600">
                             {item.killDetails.map((detail, index) => (
                               <span
                                 key={`${detail.tick}-${index}`}
-                                className="inline-flex items-center gap-4 rounded-6 bg-gray-75 px-8 py-2"
+                                className="inline-flex items-center gap-4 rounded-full bg-gray-75 px-8 py-2"
                               >
                                 <span className="text-gray-600">{detail.weaponName}</span>
-                                {detail.victimName && <span className="text-gray-900">{detail.victimName}</span>}
+                                {detail.victimName && <span className="text-gray-800">{detail.victimName}</span>}
                                 {detail.isHeadshot && (
-                                  <span className="text-red-600">
+                                  <span className="font-medium text-blue-400">
                                     <Trans>HS</Trans>
                                   </span>
                                 )}

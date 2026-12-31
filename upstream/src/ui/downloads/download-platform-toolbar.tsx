@@ -11,23 +11,25 @@ type Props = {
 
 export function DownloadPlatformToolbar({ left, right, isRefreshing, isFromCache, refreshedCount }: Props) {
   const statusPill = isRefreshing ? (
-    <span className="inline-flex items-center gap-8 rounded-6 border border-blue-600/25 bg-blue-600/10 px-10 py-4 text-caption text-blue-600">
-      <span className="size-[6px] animate-pulse rounded-full bg-blue-600" aria-hidden="true" />
+    <span className="inline-flex items-center gap-8 px-4 text-caption text-blue-400">
+      <span className="size-[6px] animate-pulse rounded-full bg-blue-500" aria-hidden="true" />
       <Trans>Refreshing in background…</Trans>
     </span>
   ) : refreshedCount !== undefined ? (
-    <span className="rounded-6 border border-green-500/25 bg-green-400/10 px-10 py-4 text-caption text-green-700 tabular-nums">
+    <span className="inline-flex items-center gap-8 px-4 text-caption text-green-400 tabular-nums">
+      <span className="size-[6px] rounded-full bg-green-500" aria-hidden="true" />
       <Trans>Refreshed ({refreshedCount} matches)</Trans>
     </span>
   ) : isFromCache ? (
-    <span className="rounded-6 border border-gray-300/70 bg-gray-100 px-10 py-4 text-caption text-gray-600">
+    <span className="inline-flex items-center gap-8 px-4 text-caption text-gray-600">
+      <span className="size-[6px] rounded-full bg-gray-500" aria-hidden="true" />
       <Trans>Showing cached matches. Click Refresh to fetch latest matches.</Trans>
     </span>
   ) : null;
 
   return (
-    <div className="shrink-0 border-b border-b-gray-300 bg-gray-50 px-20 py-10">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-wrap items-center justify-between gap-12">
+    <div className="flex min-h-48 shrink-0 [scrollbar-gutter:stable] items-center bg-gray-50 pt-4 pr-20 pb-8 pl-8">
+      <div className="flex w-full flex-wrap items-center justify-between gap-12">
         <div className="flex flex-wrap items-center gap-8">
           {left}
           {statusPill}

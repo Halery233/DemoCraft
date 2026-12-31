@@ -932,9 +932,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               aria-pressed={razorMode}
               onClick={onToggleRazorMode}
               className={clsx(
-                'flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] transition-colors',
+                'flex h-24 cursor-pointer items-center gap-4 rounded-full px-10 text-[11px] transition-colors',
                 razorMode
-                  ? 'bg-blue-600 font-medium text-white hover:bg-blue-700'
+                  ? 'bg-gray-900 font-semibold text-gray-50'
                   : 'text-gray-700 hover:bg-gray-200/70 hover:text-gray-900',
               )}
             >
@@ -1009,9 +1009,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               aria-pressed={snapEnabled}
               onClick={() => setSnapEnabled((prev) => !prev)}
               className={clsx(
-                'flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] transition-colors',
+                'flex h-24 cursor-pointer items-center gap-4 rounded-full px-10 text-[11px] transition-colors',
                 snapEnabled
-                  ? 'bg-blue-600/18 text-blue-500 hover:bg-blue-600/25'
+                  ? 'bg-blue-500/15 font-medium text-blue-400 hover:bg-blue-500/25'
                   : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900',
               )}
             >

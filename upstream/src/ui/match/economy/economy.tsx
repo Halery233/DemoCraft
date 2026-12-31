@@ -11,18 +11,18 @@ export function Economy() {
     <Content>
       <div className="flex flex-col gap-16">
         <TeamEconomyCards />
-        <div className="grid grid-cols-1 gap-16 2xl:grid-cols-2">
-          <section className="rounded-12 bg-gray-75 p-16">
+        <div className="grid grid-cols-1 gap-16 xl:grid-cols-2">
+          <section className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
             <MatchTeamsEconomyTypesChart />
           </section>
-          <section className="rounded-12 bg-gray-75 p-16">
+          <section className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
             <TeamEconomyAdvantageChart />
           </section>
         </div>
-        <section className="rounded-12 bg-gray-75 p-16">
+        <section className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
           <TeamEquipmentValuesChart />
         </section>
-        <section className="rounded-12 bg-gray-75 p-16">
+        <section className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
           <TeamsEconomyBreakdownChart />
         </section>
       </div>

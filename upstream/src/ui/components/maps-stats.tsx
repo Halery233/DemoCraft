@@ -23,7 +23,7 @@ function MapEntry({ mapStats }: EntryProps) {
     mapStats.roundCountAsT > 0 ? roundNumber((mapStats.roundWinCountAsT / mapStats.roundCountAsT) * 100, 1) : 0;
 
   return (
-    <article className="flex flex-col gap-12 rounded-12 border border-gray-200 bg-gray-75 p-16">
+    <article className="flex flex-col gap-12 rounded-16 border border-gray-300/35 bg-gray-75 p-16">
       <div className="flex items-center justify-between gap-12">
         <div className="flex min-w-0 items-center gap-12">
           <img
@@ -140,7 +140,7 @@ export function MapsStats({ mapsStats }: Props) {
 
   return (
     <Content>
-      <div className="grid w-full grid-cols-1 gap-12 xl:grid-cols-2">
+      <div className="grid w-full grid-cols-1 gap-16 xl:grid-cols-2">
         {mapsStats.map((mapStats) => {
           return <MapEntry key={mapStats.mapName} mapStats={mapStats} />;
         })}

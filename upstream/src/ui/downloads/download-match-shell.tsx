@@ -37,12 +37,12 @@ export function DownloadMatchShell({
     durationSeconds !== undefined && durationSeconds > 0 ? secondsToFormattedMinutes(durationSeconds) : undefined;
 
   return (
-    <div className="flex flex-1 flex-col overflow-auto px-20 py-16">
-      <div className="mx-auto flex w-full max-w-[1280px] flex-col gap-12">
-        <header className="flex flex-wrap items-center justify-between gap-12 rounded-12 border border-gray-300/70 bg-gray-75 px-16 py-12">
+    <div className="flex flex-1 [scrollbar-gutter:stable] flex-col overflow-y-auto pt-4 pr-20 pb-16 pl-8">
+      <div className="flex w-full flex-col gap-12">
+        <header className="flex flex-wrap items-center justify-between gap-12 rounded-18 border border-gray-300/40 bg-gray-75 px-20 py-12">
           <div className="flex flex-wrap items-center gap-12">
             <h2 className="text-subtitle text-gray-900">{mapName}</h2>
-            <span className="rounded-6 bg-gray-100 px-10 py-2 text-body-strong text-gray-900 tabular-nums">
+            <span className="rounded-full bg-gray-100 px-12 py-4 text-body-strong text-gray-900 tabular-nums">
               {scoreLeft} : {scoreRight}
             </span>
             {(formattedDate || formattedDuration) && (

@@ -6,5 +6,5 @@ type Props = {
 };
 
 export function TableStatusBarRectangle({ className }: Props) {
-  return <div className={clsx('h-16 w-28 rounded-4', className)} />;
+  return <span className={clsx('inline-block size-8 rounded-full', className)} aria-hidden="true" />;
 }

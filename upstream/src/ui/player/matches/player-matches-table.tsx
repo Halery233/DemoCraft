@@ -78,23 +78,23 @@ export function PlayerMatchesTable() {
 
   return (
     <Content>
-      <section className="flex flex-col gap-12 rounded-12 bg-gray-75 p-16">
+      <section className="flex flex-col gap-12 rounded-16 border border-gray-300/35 bg-gray-75 p-20">
         <div className="flex flex-wrap items-center justify-between gap-12">
           <div className="flex items-center gap-8">
             <h2 className="text-body-strong text-gray-900">
               <Trans>Match history</Trans>
             </h2>
-            <span className="rounded-6 bg-gray-100 px-8 py-2 text-caption text-gray-600 tabular-nums">
+            <span className="rounded-full bg-gray-100 px-10 py-2 text-caption text-gray-600 tabular-nums">
               {totalCount}
             </span>
           </div>
-          <div className="flex flex-wrap items-center gap-4 rounded-8 bg-gray-100 p-4">
+          <div className="flex flex-wrap items-center gap-4 rounded-full bg-gray-100 p-4">
             <button
               type="button"
               onClick={() => setSelectedMode('all')}
               className={clsx(
-                'cursor-pointer rounded-6 px-10 py-4 text-caption transition-colors duration-85',
-                selectedMode === 'all' ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200',
+                'cursor-pointer rounded-full px-12 py-4 text-caption font-medium transition-colors duration-85',
+                selectedMode === 'all' ? 'bg-gray-900 text-gray-50' : 'text-gray-700 hover:bg-gray-200',
               )}
             >
               <Trans>All</Trans>
@@ -105,8 +105,8 @@ export function PlayerMatchesTable() {
                 type="button"
                 onClick={() => setSelectedMode(mode)}
                 className={clsx(
-                  'cursor-pointer rounded-6 px-10 py-4 text-caption transition-colors duration-85',
-                  selectedMode === mode ? 'bg-blue-600 text-white' : 'text-gray-700 hover:bg-gray-200',
+                  'cursor-pointer rounded-full px-12 py-4 text-caption font-medium transition-colors duration-85',
+                  selectedMode === mode ? 'bg-gray-900 text-gray-50' : 'text-gray-700 hover:bg-gray-200',
                 )}
               >
                 {getGameModeTranslation(mode as MatchTable['gameMode'])}

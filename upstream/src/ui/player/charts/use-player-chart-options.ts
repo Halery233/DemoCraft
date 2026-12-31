@@ -85,10 +85,12 @@ export function usePlayerChartOptions({
   const options: ChartOption = {
     zoomEnabled: true,
     grid: {
-      left: 40,
-      right: 40,
+      left: 44,
+      right: 44,
+      top: 56,
+      bottom: 36,
     },
-    color: ['#6767ec'],
+    color: ['#38bdf8'],
     title: {
       text: title,
       left: 'center',
@@ -166,8 +168,24 @@ export function usePlayerChartOptions({
         data,
         name,
         type: 'line',
-        symbolSize: [6, 6],
+        smooth: 0.25,
+        symbolSize: [7, 7],
+        lineStyle: { width: 2.5 },
+        areaStyle: {
+          color: {
+            type: 'linear',
+            x: 0,
+            y: 0,
+            x2: 0,
+            y2: 1,
+            colorStops: [
+              { offset: 0, color: 'rgba(56, 189, 248, 0.2)' },
+              { offset: 1, color: 'rgba(56, 189, 248, 0.01)' },
+            ],
+          },
+        },
         label: { show: true, color: colors.labelTextColor },
+        labelLayout: { hideOverlap: true },
         markLine: {
           silent: true,
           symbol: 'none',

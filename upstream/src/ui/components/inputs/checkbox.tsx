@@ -1,4 +1,5 @@
 import React, { useId } from 'react';
+import clsx from 'clsx';
 
 type Props = {
   label?: React.ReactNode | undefined;
@@ -25,12 +26,21 @@ export function Checkbox({ label, isChecked, isIndeterminate = false, isDisabled
           }
         }}
         type="checkbox"
-        className="outline-offset-0 outline-gray-800 focus-visible:outline"
+        className={clsx(
+          'size-16 shrink-0 cursor-pointer rounded-4 accent-blue-500 outline-offset-2 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-45',
+        )}
         checked={isChecked}
         disabled={isDisabled}
         {...props}
       />
-      {label && <label htmlFor={id}>{label}</label>}
+      {label && (
+        <label
+          htmlFor={id}
+          className={clsx('cursor-pointer text-caption text-gray-700 hover:text-gray-900', isDisabled && 'opacity-45')}
+        >
+          {label}
+        </label>
+      )}
     </div>
   );
 }

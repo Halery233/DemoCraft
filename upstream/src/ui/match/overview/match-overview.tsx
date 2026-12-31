@@ -57,7 +57,7 @@ function SelectedPlayerPerformance({ match, player }: { match: Match; player: Ma
   const valvePlayer = useMemo(() => buildValvePlayerFromMatch(match, player), [match, player]);
 
   return (
-    <section className="rounded-12 bg-gray-75 px-16 py-12">
+    <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-20 py-12">
       <PerformanceTimeline player={valvePlayer} demoPath={match.demoFilePath} game={match.game} />
     </section>
   );
@@ -71,9 +71,9 @@ export function MatchOverview() {
       {({ tableTeamA, tableTeamB, selectedPlayer }) => {
         return (
           <Content>
-            <div className="flex w-full flex-col gap-10">
+            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-12">
               <MatchInformation match={match} />
-              <section className="rounded-12 bg-gray-75 px-12 py-10">
+              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-12">
                 <Scoreboard
                   teamName={match.teamA.name}
                   table={tableTeamA}
@@ -81,10 +81,10 @@ export function MatchOverview() {
                   scoreOppositeTeam={match.teamB.score}
                 />
               </section>
-              <section className="rounded-12 bg-gray-75 px-12 py-8">
+              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-10">
                 <RoundsTimeline rounds={match.rounds} />
               </section>
-              <section className="rounded-12 bg-gray-75 px-12 py-10">
+              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-12">
                 <Scoreboard
                   teamName={match.teamB.name}
                   table={tableTeamB}

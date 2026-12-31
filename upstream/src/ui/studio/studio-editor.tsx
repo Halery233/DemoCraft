@@ -1380,7 +1380,7 @@ export function StudioEditor() {
               setSelection({ kind: 'none' });
               handleSeek(0);
             }}
-            className="h-28 cursor-pointer rounded-4 px-8 text-[11px] text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-35"
+            className="h-30 cursor-pointer rounded-full px-12 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-35"
           >
             <Trans>Clear timeline</Trans>
           </button>
@@ -1388,7 +1388,7 @@ export function StudioEditor() {
           <button
             type="button"
             onClick={() => openSettings(SettingsCategory.Video)}
-            className="h-28 cursor-pointer rounded-4 px-8 text-[11px] text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="h-30 cursor-pointer rounded-full px-12 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
             <Trans>Output folder</Trans>
           </button>
@@ -1413,7 +1413,7 @@ export function StudioEditor() {
 
       {/* Progress / notification strip */}
       {isExporting && (
-        <div className="flex shrink-0 items-center gap-12 border-b border-b-blue-500/30 bg-blue-600/10 px-12 py-4">
+        <div className="flex shrink-0 items-center gap-12 border-b border-b-blue-500/25 bg-blue-500/10 px-16 py-4">
           <span className="shrink-0 text-caption font-medium text-blue-400 tabular-nums">
             {exportStage === 'framemeld' ? (
               <Trans>FrameMeld AI frame blending: {exportProgress}%</Trans>
@@ -1427,7 +1427,7 @@ export function StudioEditor() {
           </span>
           <div className="h-4 flex-1 overflow-hidden rounded-full bg-gray-200">
             <div
-              className="h-full rounded-full bg-blue-600 transition-all duration-150"
+              className="h-full rounded-full bg-blue-500 transition-all duration-150"
               style={{ width: `${Math.max(4, exportProgress)}%` }}
             />
           </div>
