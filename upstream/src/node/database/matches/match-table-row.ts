@@ -13,4 +13,5 @@ export type MatchTableRow = DemoRow &
     fourKillCount: number;
     threeKillCount: number;
     hltvRating2: number;
+    playerRank?: number;
   };

@@ -119,7 +119,7 @@ function AudioSelectorDialog({ loadAudioFile }: Props) {
 
   return (
     <Dialog closeOnBackgroundClicked={!isExporting} closeOnEscPressed={!isExporting}>
-      <div className="w-[700px]">
+      <div className="w-[700px] max-w-full">
         <DialogHeader>
           <DialogTitle>
             <Trans>Audio playback</Trans>

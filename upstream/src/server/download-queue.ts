@@ -46,7 +46,7 @@ function createDemoTransformStream(demoUrl: string): NodeJS.WritableStream {
 class DownloadDemoQueue {
   private downloads: Download[] = [];
   private currentDownload: Download | undefined;
-  private abortControllersPerMatchId: { [matchId: string]: AbortController | undefined } = {};
+  private currentController: AbortController | undefined;
   private readonly partialExtension = '.csdm-partial';
 
   public addDownload = async (download: Download) => {
@@ -65,6 +65,10 @@ class DownloadDemoQueue {
       throw new DownloadLinkExpired();
     }
 
+    // Another request may have queued the same match while the URL was being checked.
+    if (this.isMatchAlreadyInQueue(download.matchId)) {
+      throw new MatchAlreadyInDownloadQueue();
+    }
     this.downloads.push(download);
 
     server.sendPushMessage({
@@ -82,10 +86,9 @@ class DownloadDemoQueue {
 
     const downloadFolderPath = await this.getDownloadFolderPath();
 
-    const validDownloads: Download[] = [];
+    const candidates = new Map<string, Download>();
     for (const download of downloads) {
-      const isAlreadyInQueue = this.isMatchAlreadyInQueue(download.matchId);
-      if (isAlreadyInQueue) {
+      if (candidates.has(download.matchId) || this.isMatchAlreadyInQueue(download.matchId)) {
         continue;
       }
 
@@ -99,9 +102,10 @@ class DownloadDemoQueue {
         continue;
       }
 
-      validDownloads.push(download);
+      candidates.set(download.matchId, download);
     }
 
+    const validDownloads = [...candidates.values()].filter(({ matchId }) => !this.isMatchAlreadyInQueue(matchId));
     if (validDownloads.length === 0) {
       return [];
     }
@@ -135,26 +139,15 @@ class DownloadDemoQueue {
   };
 
   public abortDownload(matchId: string) {
-    const controller = this.abortControllersPerMatchId[matchId];
-    if (controller !== undefined) {
-      controller.abort();
-    }
-
-    this.abortControllersPerMatchId[matchId] = undefined;
     this.downloads = this.downloads.filter((download) => download.matchId !== matchId);
     if (this.currentDownload?.matchId === matchId) {
-      this.currentDownload = undefined;
+      this.currentController?.abort();
     }
   }
 
   public abortDownloads() {
-    for (const controller of Object.values(this.abortControllersPerMatchId)) {
-      controller?.abort();
-    }
-
-    this.abortControllersPerMatchId = {};
     this.downloads = [];
-    this.currentDownload = undefined;
+    this.currentController?.abort();
   }
 
   private async loopUntilDownloadsDone() {
@@ -162,91 +155,66 @@ class DownloadDemoQueue {
       return;
     }
 
+    const download = this.downloads.shift();
+    if (!download) {
+      return;
+    }
+    this.currentDownload = download;
+    this.currentController = new AbortController();
     try {
-      this.currentDownload = this.downloads.shift();
-      await this.processCurrentDownload();
+      await this.processCurrentDownload(download, this.currentController.signal);
+    } catch (error) {
+      if (!this.currentController.signal.aborted) {
+        logger.error(error);
+        server.sendPushMessage({
+          name:
+            error instanceof InvalidDemoHeader
+              ? ServerPushMessageName.DownloadDemoCorrupted
+              : ServerPushMessageName.DownloadDemoError,
+          payload: download.matchId,
+        });
+      }
     } finally {
+      this.currentDownload = undefined;
+      this.currentController = undefined;
       void this.loopUntilDownloadsDone();
     }
   }
 
-  private readonly processCurrentDownload = async () => {
-    if (this.currentDownload === undefined) {
-      return;
-    }
-
-    const currentDownload = this.currentDownload;
+  private readonly processCurrentDownload = async (currentDownload: Download, signal: AbortSignal) => {
     if (!currentDownload.demoUrl) {
-      return;
+      throw new DownloadLinkExpired();
     }
 
     const downloadFolderPath = await this.getDownloadFolderPath();
-    const controller = new AbortController();
-    this.abortControllersPerMatchId[currentDownload.matchId] = controller;
+    signal.throwIfAborted();
 
     const demoPath = this.buildDemoPath(downloadFolderPath, currentDownload.fileName);
     const partialDemoPath = this.buildPartialDemoPath(demoPath);
     const infoPath = this.buildDemoInfoFilePath(demoPath);
+    let demoCreated = false;
+    let infoCreated = false;
     try {
-      await this.removeLeftoverPartialDownloads(downloadFolderPath);
-
-      const url = new URL(currentDownload.demoUrl);
-      const client = new Client(url.origin).compose(interceptors.redirect({ maxRedirections: 1 }));
-      const response = await client.request({
-        // Keep the query parameters, download links may be signed URLs that require them.
-        path: `${url.pathname}${url.search}`,
-        signal: controller.signal,
-        method: 'GET',
-      });
-      if (response.statusCode === 404) {
-        server.sendPushMessage({
-          name: ServerPushMessageName.DownloadDemoExpired,
-          payload: currentDownload.matchId,
-        });
-        return;
-      }
-
-      if (!response.body) {
-        throw new Error('Error on request');
-      }
-
-      let receivedBytes = 0;
-      let totalBytes = 1;
-
-      const contentLength = response.headers['content-length'] as string;
-      if (contentLength !== null) {
-        totalBytes = Number.parseInt(contentLength, 10);
-      }
-
-      let currentProgress = 0;
-      response.body.on('data', (chunk) => {
-        receivedBytes += chunk.length;
-        const progress = receivedBytes / totalBytes;
-        // Send progress messages only every 1% to reduce messages
-        if (progress - currentProgress >= 0.01 || progress === 1) {
-          const payload: DownloadDemoProgressPayload = {
-            matchId: currentDownload.matchId,
-            progress,
-          };
-          server.sendPushMessage({
-            name: ServerPushMessageName.DownloadDemoProgress,
-            payload,
-          });
-          currentProgress = progress;
+      // Valve can supply a missing .info sidecar for a demo that is already on disk.
+      if (currentDownload.source !== DownloadSource.Valve || !(await fs.pathExists(demoPath))) {
+        const downloaded = await this.downloadToFile(
+          currentDownload,
+          signal,
+          downloadFolderPath,
+          partialDemoPath,
+          demoPath,
+        );
+        if (!downloaded) {
+          return;
         }
-      });
-
-      // The demo is written under a temporary name and renamed once complete so a folder scan running during the
-      // download never sees an incomplete .dem file (its checksum depends on the file size and would be wrong).
-      const out = fs.createWriteStream(partialDemoPath);
-      const transformStream = createDemoTransformStream(currentDownload.demoUrl);
-
-      await streamPipeline(response.body, transformStream, out);
-      await fs.move(partialDemoPath, demoPath, { overwrite: true });
+        demoCreated = true;
+      }
+      signal.throwIfAborted();
       if (currentDownload.source === DownloadSource.Valve) {
         const { protobufBytes } = currentDownload.match;
-        if (protobufBytes !== undefined) {
+        if (protobufBytes !== undefined && !(await fs.pathExists(infoPath))) {
           await this.writeMatchInfoFile(protobufBytes, infoPath);
+          infoCreated = true;
         }
       }
 
@@ -260,6 +228,9 @@ class DownloadDemoQueue {
         await insertDemos([demo]);
       }
       await insertDownloadHistory(currentDownload.matchId);
+      // Once committed, a UI notification or follow-up analysis must not roll the file back.
+      demoCreated = false;
+      infoCreated = false;
 
       server.sendPushMessage({
         name: ServerPushMessageName.DownloadDemoSuccess,
@@ -279,28 +250,84 @@ class DownloadDemoQueue {
         this.analyzeDownloadedDemo(demo);
       }
     } catch (error) {
-      if (error instanceof Error && error.name !== 'AbortError') {
-        logger.error(error);
-        server.sendPushMessage({
-          name: ServerPushMessageName.DownloadDemoError,
-          payload: currentDownload.matchId,
-        });
-      }
-      if (error instanceof InvalidDemoHeader) {
-        logger.error('Invalid demo header from downloaded demo');
-        logger.error(error);
-        server.sendPushMessage({
-          name: ServerPushMessageName.DownloadDemoCorrupted,
-          payload: currentDownload.matchId,
-        });
-      }
       await fs.remove(partialDemoPath);
-      await fs.remove(demoPath);
-      await fs.remove(infoPath);
-    } finally {
-      this.currentDownload = undefined;
+      if (demoCreated) {
+        await fs.remove(demoPath);
+      }
+      if (infoCreated) {
+        await fs.remove(infoPath);
+      }
+      throw error;
     }
   };
+
+  private async downloadToFile(
+    currentDownload: Download,
+    signal: AbortSignal,
+    downloadFolderPath: string,
+    partialDemoPath: string,
+    demoPath: string,
+  ) {
+    const url = new URL(currentDownload.demoUrl);
+    const client = new Client(url.origin).compose(interceptors.redirect({ maxRedirections: 1 }));
+    try {
+      await this.removeLeftoverPartialDownloads(downloadFolderPath);
+      signal.throwIfAborted();
+      const response = await client.request({
+        // Keep the query parameters, download links may be signed URLs that require them.
+        path: `${url.pathname}${url.search}`,
+        signal,
+        method: 'GET',
+      });
+      if (response.statusCode === 404) {
+        server.sendPushMessage({
+          name: ServerPushMessageName.DownloadDemoExpired,
+          payload: currentDownload.matchId,
+        });
+        return false;
+      }
+
+      if (response.statusCode < 200 || response.statusCode >= 300 || !response.body) {
+        throw new Error(`Download failed (HTTP ${response.statusCode})`);
+      }
+
+      let receivedBytes = 0;
+      const totalBytes = Number(response.headers['content-length']);
+
+      let currentProgress = 0;
+      response.body.on('data', (chunk) => {
+        receivedBytes += chunk.length;
+        if (!(totalBytes > 0)) {
+          return;
+        }
+        const progress = Math.min(1, receivedBytes / totalBytes);
+        // Send progress messages only every 1% to reduce messages
+        if (progress - currentProgress >= 0.01 || progress === 1) {
+          const payload: DownloadDemoProgressPayload = {
+            matchId: currentDownload.matchId,
+            progress,
+          };
+          server.sendPushMessage({
+            name: ServerPushMessageName.DownloadDemoProgress,
+            payload,
+          });
+          currentProgress = progress;
+        }
+      });
+
+      // The demo is written under a temporary name and renamed once complete so a folder scan running during the
+      // download never sees an incomplete .dem file (its checksum depends on the file size and would be wrong).
+      const transformStream = createDemoTransformStream(currentDownload.demoUrl);
+      const out = fs.createWriteStream(partialDemoPath);
+
+      await streamPipeline(response.body, transformStream, out);
+      signal.throwIfAborted();
+      await fs.move(partialDemoPath, demoPath, { overwrite: false });
+      return true;
+    } finally {
+      await client.destroy().catch((error: unknown) => logger.error(error));
+    }
+  }
 
   // Partial downloads may be left behind if the app has been killed during a download.
   // Downloads are sequential and this runs before the current one creates its file, so no in-progress file is removed.
@@ -325,7 +352,7 @@ class DownloadDemoQueue {
       // ! Sending an Uint8Array through WebSocket with JSON.stringify() becomes an object.
       // ! The Uint8Array creation is important to write a valid binary file, TS is not aware of this transformation.
       const bytes = new Uint8Array(Object.values(protobufBytes));
-      await fs.writeFile(infoFilePath, bytes);
+      await fs.writeFile(infoFilePath, bytes, { flag: 'wx' });
     } catch (error) {
       logger.error('Error while writing .info file');
       logger.error(error);

@@ -20,7 +20,7 @@ import { useTranslateEconomyType } from 'csdm/ui/match/economy/team-economy-brea
 function MainGrid({ children }: { children: ReactNode }) {
   return (
     <div
-      className="grid grid-cols-[1fr_auto_1fr]"
+      className="grid min-w-[860px] grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)]"
       style={{
         gridTemplateAreas: `
           'header-left header-middle header-right'
@@ -55,7 +55,7 @@ function Grid({ children, area, playerCount }: GridProps) {
     <div
       className="grid"
       style={{
-        gridTemplateColumns: `repeat(${playerCount}, 1fr)`,
+        gridTemplateColumns: `repeat(${playerCount}, minmax(0, 1fr))`,
         gridArea: area,
       }}
     >
@@ -93,7 +93,7 @@ function Players({ children, playerCount }: { children: ReactNode; playerCount: 
   return (
     <StickyHeader
       style={{
-        gridTemplateColumns: `repeat(${playerCount}, 1fr)`,
+        gridTemplateColumns: `repeat(${playerCount}, minmax(0, 1fr))`,
       }}
     >
       {children}
@@ -121,7 +121,7 @@ function PlayerAvatar({ player }: PlayerAvatarProps) {
   return (
     <div className="flex flex-col items-center">
       <Avatar avatarUrl={player.avatar} size={40} />
-      <p className="max-w-[100px] selectable truncate">{player.name}</p>
+      <p className="max-w-full selectable truncate px-4">{player.name}</p>
     </div>
   );
 }
@@ -417,8 +417,8 @@ function Damages({ roundShots, roundDamages, playersTeamA, playersTeamB }: Damag
               <Cell value={weaponShotCount} />
               <Cell value={damageDealt} />
               <Cell value={opponentHurtSteamIds.length} />
-              <Cell value={ownTeamDamage} />
               <Cell value={ownDamage} />
+              <Cell value={ownTeamDamage} />
             </GridRows>
           );
         })}
@@ -540,7 +540,8 @@ export function PlayersInformation() {
   });
 
   return (
-    <div className="border border-gray-200 bg-gray-75">
+    // Scrolls only when narrow: a scroll container keeps the players header from sticking to the page.
+    <div className="border border-gray-200 bg-gray-75 max-lg:overflow-x-auto">
       <div className="p-8">
         <p className="text-body-strong">
           <Trans>Players stats</Trans>

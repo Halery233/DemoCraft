@@ -4,11 +4,11 @@ import { Trans } from '@lingui/react/macro';
 import {
   canSplitAudioClipAtTime,
   canSplitClipAtTime,
-  EDITOR_DRAG_MEDIA_MIME,
   formatTimecode,
   getAudioClipDuration,
   getClipTimelineDuration,
-  getDocumentTotalDuration,
+  getVideoDuration,
+  timelineKills,
   getTimelineDisplayDuration,
   normalizeDocAudioClips,
   type EditorAudioClip,
@@ -19,13 +19,17 @@ import {
   type EditorTextOverlay,
   type LiteCutTransitionType,
 } from './editor-types';
+import { canDropMedia, dropEditorMedia } from './editor-drop';
+import { preciseTime } from './editor-time';
+import { audioRows } from './editor-audio';
+import { AudioWaveform } from './audio-waveform';
 import { ProSlider } from './pro-slider';
 import { EditorTooltip } from './editor-tooltip';
 import { formatCleanClipTitle, useVideoThumbnails } from './video-thumbnails';
 import type { PlaybackClock } from './playback-clock';
 
 const MIN_PX_PER_SEC = 4;
-const MAX_PX_PER_SEC = 180;
+const MAX_PX_PER_SEC = 720;
 const ZOOM_RATIO = MAX_PX_PER_SEC / MIN_PX_PER_SEC;
 
 function pxPerSecToNorm(px: number): number {
@@ -39,6 +43,8 @@ function normToPxPerSec(norm: number): number {
 }
 
 function pickRulerSteps(pxPerSec: number): { major: number; minor: number } {
+  if (pxPerSec >= 480) return { major: 0.2, minor: 0.05 };
+  if (pxPerSec >= 220) return { major: 0.5, minor: 0.1 };
   if (pxPerSec >= 110) return { major: 1, minor: 0.2 };
   if (pxPerSec >= 55) return { major: 2, minor: 0.5 };
   if (pxPerSec >= 24) return { major: 5, minor: 1 };
@@ -60,7 +66,7 @@ type Props = {
   onSelect: (selection: EditorSelection) => void;
   onUndo: () => void;
   onRedo: () => void;
-  onSplitAtTime: (timeSec: number, preferredTrack?: 'video' | 'audio') => void;
+  onSplitAtTime: (timeSec: number, preferredTrack?: 'video' | 'audio', audioId?: string) => void;
   onFreezeAtTime: (timeSec: number) => void;
   onDeleteSelected: () => void;
   onDeleteClip: (id: string) => void;
@@ -69,11 +75,11 @@ type Props = {
   onAddQuickText: () => void;
   onGenerateKillCaptions: () => void;
   onImportBgm: () => void;
-  onTrimClip: (id: string, trimIn: number, trimOut: number) => void;
+  onTrimClip: (id: string, trimIn: number, trimOut: number, recordHistory: boolean) => void;
   onReorderClips: (fromIndex: number, toIndex: number) => void;
   onDropPanelMedia: (payload: EditorDragMediaPayload, insertIndex: number) => void;
   onDropLocalFiles: (filePaths: string[], insertIndex: number) => void;
-  onMoveOverlay: (id: string, timelineStart: number, duration: number) => void;
+  onMoveOverlay: (id: string, timelineStart: number, duration: number, recordHistory: boolean) => void;
   onUpdateAudioClip: (id: string, patch: Partial<EditorAudioClip>, recordHistory?: boolean) => void;
 };
 
@@ -129,19 +135,16 @@ function VideoClipStrip({
   const cleanTitle = formatCleanClipTitle(clip.name, clip.kills);
   const frames = thumbs?.strip ?? [];
 
-  const innerKills = clip.killMarkers
-    .filter((m) => m.videoSec >= clip.trimIn && m.videoSec <= clip.trimOut)
-    .map((m, idx) => {
-      const localSec = (m.videoSec - clip.trimIn) / Math.max(0.25, clip.speed);
-      return {
-        id: `${clip.id}-k-${idx}`,
-        x: localSec * pxPerSec,
-        timelineSec: clip.timelineStart + localSec,
-        /* oxlint-disable lingui/no-unlocalized-strings */
-        label: m.weapon ? `${m.weapon}${m.headshot ? ' (HS)' : ''}` : 'Kill',
-        /* oxlint-enable lingui/no-unlocalized-strings */
-      };
-    });
+  const innerKills = timelineKills(clip).map(({ marker: m, offset: localSec, time }, idx) => {
+    return {
+      id: `${clip.id}-k-${idx}`,
+      x: localSec * pxPerSec,
+      timelineSec: time,
+      /* oxlint-disable lingui/no-unlocalized-strings */
+      label: m.weapon ? `${m.weapon}${m.headshot ? ' (HS)' : ''}` : 'Kill',
+      /* oxlint-enable lingui/no-unlocalized-strings */
+    };
+  });
 
   return (
     <div
@@ -171,19 +174,19 @@ function VideoClipStrip({
         isDragging
           ? 'pointer-events-none z-30 opacity-95 shadow-lg ring-2 ring-blue-500'
           : selected
-            ? 'z-10 ring-2 ring-white'
+            ? 'z-10 ring-2 ring-blue-500'
             : 'ring-1 ring-gray-300/80 hover:ring-gray-500',
       )}
     >
       {/* Filmstrip thumbnails background */}
       {frames.length > 0 && (
-        <div className="pointer-events-none absolute inset-0 flex overflow-hidden opacity-75">
+        <div className="pointer-events-none absolute inset-0 flex overflow-hidden opacity-95">
           {frames.map((src, i) => (
-            <img key={i} src={src} alt="" className="h-full flex-1 object-cover" />
+            <img key={i} src={src} alt="" className="h-full min-w-0 flex-1 object-cover" />
           ))}
         </div>
       )}
-      <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/75 via-black/15 to-black/65" />
+      <div className="pointer-events-none absolute inset-0 bg-linear-to-b from-black/80 via-black/5 to-black/55" />
 
       {/* Visual freeze-tail highlight on the right portion of the clip */}
       {freezeWidth > 2 && (
@@ -193,14 +196,14 @@ function VideoClipStrip({
         />
       )}
 
-      {/* CapCut-style white trim handles on selected or hovered clip (hidden in razor mode) */}
+      {/* Trim handles on selected or hovered clip (hidden in razor mode) */}
       {!razorMode && !isDragging && (
         <>
           <div
             onPointerDown={(e) => onStartTrim(e, 'left')}
             className={clsx(
               'absolute inset-y-0 left-0 z-20 flex w-10 cursor-ew-resize items-center justify-center transition-opacity',
-              selected ? 'bg-white/95 opacity-100' : 'bg-white/70 opacity-0 group-hover:opacity-100',
+              selected ? 'bg-blue-400 opacity-100' : 'bg-white/70 opacity-0 group-hover:opacity-100',
             )}
           >
             <span className="h-16 w-2 rounded-full bg-black/70" />
@@ -209,7 +212,7 @@ function VideoClipStrip({
             onPointerDown={(e) => onStartTrim(e, 'right')}
             className={clsx(
               'absolute inset-y-0 right-0 z-20 flex w-10 cursor-ew-resize items-center justify-center transition-opacity',
-              selected ? 'bg-white/95 opacity-100' : 'bg-white/70 opacity-0 group-hover:opacity-100',
+              selected ? 'bg-blue-400 opacity-100' : 'bg-white/70 opacity-0 group-hover:opacity-100',
             )}
           >
             <span className="h-16 w-2 rounded-full bg-black/70" />
@@ -219,7 +222,7 @@ function VideoClipStrip({
 
       {/* Top info strip (padded clear of transition badges) */}
       <div className="pointer-events-none relative z-10 flex items-center justify-between gap-4 px-16 pt-4">
-        <span className="truncate text-[11px] font-medium text-white drop-shadow-sm">{cleanTitle}</span>
+        <span className="truncate text-caption font-medium text-white drop-shadow-sm">{cleanTitle}</span>
         <span className="shrink-0 text-[10px] text-white/80 tabular-nums drop-shadow-sm">{dur.toFixed(1)}s</span>
       </div>
 
@@ -237,7 +240,7 @@ function VideoClipStrip({
           </span>
         )}
         {clip.filterPreset !== 'none' && (
-          <span className="rounded-4 bg-black/65 px-4 py-2 text-gray-200">{clip.filterPreset}</span>
+          <span className="rounded-4 bg-black/65 px-4 py-2 text-white">{clip.filterPreset}</span>
         )}
       </div>
 
@@ -289,8 +292,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   onMoveOverlay,
   onUpdateAudioClip,
 }: Props) {
-  const [pxPerSec, setPxPerSec] = useState(28);
+  const [manualZoom, setManualZoom] = useState<number | null>(null);
   const [viewportWidth, setViewportWidth] = useState(960);
+  const [rulerPage, setRulerPage] = useState(0);
   const [dragReorder, setDragReorder] = useState<{
     fromIndex: number;
     overIndex: number;
@@ -300,6 +304,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   const [externalDrop, setExternalDrop] = useState<{ insertIndex: number; indicatorX: number } | null>(null);
   const [razorHover, setRazorHover] = useState<{
     track: 'video' | 'audio';
+    row?: number;
     sec: number;
     x: number;
     valid: boolean;
@@ -317,10 +322,12 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   const rulerRef = useRef<HTMLDivElement | null>(null);
   const needleRef = useRef<HTMLDivElement | null>(null);
   const timecodeRef = useRef<HTMLDivElement | null>(null);
+  const contentDuration = useMemo(() => getTimelineDisplayDuration(doc), [doc]);
+  const fitZoom = Math.max(MIN_PX_PER_SEC, Math.min(MAX_PX_PER_SEC, (viewportWidth - 48) / (contentDuration || 30)));
+  const pxPerSec = manualZoom ?? fitZoom;
   const pxPerSecRef = useRef(pxPerSec);
   const playheadRef = useRef(playheadSec);
   const pendingScrollLeftRef = useRef<number | null>(null);
-  const autoFittedJobRef = useRef<string | null>(null);
 
   // Close clip context menu on outside click or Escape
   useEffect(() => {
@@ -338,10 +345,33 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   }, [clipMenu]);
 
   const audioClips = useMemo(() => normalizeDocAudioClips(doc), [doc]);
-  const videoDuration = useMemo(() => getDocumentTotalDuration(doc), [doc]);
-  const contentDuration = useMemo(() => Math.max(10, getTimelineDisplayDuration(doc)), [doc]);
+  const rows = useMemo(() => {
+    const packed = audioRows(audioClips);
+    return packed.length ? packed : [[]];
+  }, [audioClips]);
+  const audioHeaders = useRef<HTMLDivElement>(null);
+  const audioViewport = useRef<HTMLDivElement>(null);
+  const selectedAudio = selection.kind === 'bgm' ? selection.id : undefined;
+  const selectedRow = selectedAudio ? rows.findIndex((items) => items.some((item) => item.id === selectedAudio)) : -1;
+  useLayoutEffect(() => {
+    const viewport = audioViewport.current;
+    if (!viewport || selectedRow < 0) return;
+    const item = viewport.children[selectedRow];
+    if (!(item instanceof HTMLElement)) return;
+    const reveal = () => {
+      if (item.offsetTop < viewport.scrollTop) viewport.scrollTop = item.offsetTop;
+      else if (item.offsetTop + item.offsetHeight > viewport.scrollTop + viewport.clientHeight) {
+        viewport.scrollTop = item.offsetTop + item.offsetHeight - viewport.clientHeight;
+      }
+    };
+    reveal();
+    const observer = new ResizeObserver(reveal);
+    observer.observe(viewport);
+    return () => observer.disconnect();
+  }, [selectedRow, selectedAudio]);
+  const videoDuration = useMemo(() => getVideoDuration(doc), [doc]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     pxPerSecRef.current = pxPerSec;
     playheadRef.current = clock.get();
     const sec = clock.get();
@@ -351,7 +381,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       /* oxlint-enable lingui/no-unlocalized-strings */
     }
     if (timecodeRef.current) {
-      timecodeRef.current.textContent = formatTimecode(sec);
+      timecodeRef.current.textContent = preciseTime(sec);
     }
   }, [pxPerSec, playheadSec, clock]);
 
@@ -365,37 +395,41 @@ export const EditorTimeline = React.memo(function EditorTimeline({
         /* oxlint-enable lingui/no-unlocalized-strings */
       }
       if (timecodeRef.current) {
-        timecodeRef.current.textContent = formatTimecode(sec);
+        timecodeRef.current.textContent = preciseTime(sec);
       }
     });
   }, [clock]);
 
+  // Bring keyboard jumps and typed timecodes back into view without overriding manual panning.
+  useLayoutEffect(() => {
+    const viewport = scrollRef.current;
+    if (!viewport) return;
+    const x = playheadSec * pxPerSecRef.current;
+    if (x < viewport.scrollLeft || x > viewport.scrollLeft + viewport.clientWidth) {
+      viewport.scrollLeft = Math.max(0, x - viewport.clientWidth / 2);
+    }
+  }, [playheadSec]);
+
   // Apply anchor-preserving scrollLeft right after pxPerSec updates
   useLayoutEffect(() => {
-    if (pendingScrollLeftRef.current !== null && scrollRef.current) {
+    if (!scrollRef.current) return;
+    if (pendingScrollLeftRef.current !== null) {
       scrollRef.current.scrollLeft = Math.max(0, pendingScrollLeftRef.current);
       pendingScrollLeftRef.current = null;
     }
-  }, [pxPerSec]);
+    setRulerPage(Math.floor(scrollRef.current.scrollLeft / viewportWidth));
+  }, [pxPerSec, viewportWidth]);
 
-  // Track timeline scroll container width and auto-fit initial zoom per job
+  // Keep the full edit visible across resizes until the user zooms manually.
   useEffect(() => {
     const el = scrollRef.current;
     if (!el) return;
-    const observer = new ResizeObserver((entries) => {
-      const w = entries[0]?.contentRect.width;
-      if (w && w > 100) {
-        setViewportWidth(Math.floor(w));
-        if (autoFittedJobRef.current !== doc.jobId) {
-          autoFittedJobRef.current = doc.jobId;
-          const fitPx = Math.max(MIN_PX_PER_SEC, Math.min(64, (w - 48) / Math.max(8, contentDuration)));
-          setPxPerSec(fitPx);
-        }
-      }
+    const observer = new ResizeObserver(([entry]) => {
+      if (entry.contentRect.width > 100) setViewportWidth(Math.floor(entry.contentRect.width));
     });
     observer.observe(el);
     return () => observer.disconnect();
-  }, [doc.jobId, contentDuration]);
+  }, []);
 
   // Anchor-preserving zoom helper
   const zoomTo = useCallback((nextPxRaw: number, anchorClientX?: number) => {
@@ -417,7 +451,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
         pendingScrollLeftRef.current = Math.max(0, anchorSec * nextPx - offsetX);
       }
     }
-    setPxPerSec(nextPx);
+    setManualZoom(nextPx);
   }, []);
 
   // Mouse wheel zoom (vertical wheel or Ctrl+wheel zooms around pointer; Shift+wheel or horizontal wheel pans)
@@ -434,6 +468,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
         }
         return;
       }
+      const audio = audioViewport.current;
+      if (!event.ctrlKey && audio && audio.scrollHeight > audio.clientHeight && audio.contains(event.target as Node))
+        return;
       if (event.deltaY !== 0) {
         event.preventDefault();
         const factor = Math.exp(-event.deltaY * 0.0018);
@@ -444,24 +481,24 @@ export const EditorTimeline = React.memo(function EditorTimeline({
     return () => el.removeEventListener('wheel', handleWheel);
   }, [zoomTo]);
 
-  const handleFitToView = useCallback(() => {
-    const el = scrollRef.current;
-    const width = el ? el.clientWidth : viewportWidth;
-    const fitPx = Math.max(MIN_PX_PER_SEC, Math.min(MAX_PX_PER_SEC, (width - 48) / Math.max(4, contentDuration)));
-    pendingScrollLeftRef.current = 0;
-    setPxPerSec(fitPx);
-  }, [viewportWidth, contentDuration]);
+  const handleFitToView = () => {
+    pendingScrollLeftRef.current = null;
+    setRulerPage(0);
+    if (scrollRef.current) scrollRef.current.scrollLeft = 0;
+    setManualZoom(null);
+  };
 
-  // Always fill at least 100% of the visible viewport so ruler & track lanes never cut off mid-screen
-  const timelineWidth = Math.max(viewportWidth, Math.ceil((contentDuration + 6) * pxPerSec));
-  const rulerEndSec = Math.ceil(timelineWidth / pxPerSec);
+  const timelineWidth = Math.max(viewportWidth, Math.ceil(contentDuration * pxPerSec) + 48);
+  // Only render a few viewports of ticks even at frame-level zoom.
+  const rulerStartSec = Math.max(0, ((rulerPage - 1) * viewportWidth) / pxPerSec);
+  const rulerEndSec = Math.min(timelineWidth, (rulerPage + 2) * viewportWidth) / pxPerSec;
 
   const { major: majorStep, minor: minorStep } = pickRulerSteps(pxPerSec);
   const rulerTicks = useMemo(() => {
     const majors: number[] = [];
     const minors: number[] = [];
     const totalSteps = Math.ceil(rulerEndSec / minorStep);
-    for (let i = 0; i <= totalSteps; i++) {
+    for (let i = Math.floor(rulerStartSec / minorStep); i <= totalSteps; i++) {
       const sec = Math.round(i * minorStep * 1000) / 1000;
       if (sec > rulerEndSec) break;
       const ratio = sec / majorStep;
@@ -472,7 +509,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       }
     }
     return { majors, minors };
-  }, [rulerEndSec, majorStep, minorStep]);
+  }, [rulerStartSec, rulerEndSec, majorStep, minorStep]);
 
   const transitionMap = useMemo(() => {
     const map = new Map<string, LiteCutTransitionType>();
@@ -489,12 +526,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       const end = Math.round((clip.timelineStart + getClipTimelineDuration(clip)) * 1000) / 1000;
       set.add(start);
       set.add(end);
-      for (const mk of clip.killMarkers) {
-        if (mk.videoSec >= clip.trimIn && mk.videoSec <= clip.trimOut) {
-          const t = clip.timelineStart + (mk.videoSec - clip.trimIn) / Math.max(0.25, clip.speed);
-          set.add(Math.round(t * 1000) / 1000);
-        }
-      }
+      for (const { time } of timelineKills(clip)) set.add(time);
     }
     for (const audio of audioClips) {
       const start = Math.round(audio.timelineStart * 1000) / 1000;
@@ -515,7 +547,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       opts?: { altKey?: boolean; includePlayhead?: boolean; excludeSec?: number },
     ): { sec: number; snapped: boolean } => {
       if (!snapEnabled || opts?.altKey) {
-        return { sec: Math.round(rawSec * 100) / 100, snapped: false };
+        return { sec: Math.round(rawSec * 1000) / 1000, snapped: false };
       }
       const thresholdSec = 9 / Math.max(4, pxPerSec);
       let bestSec = rawSec;
@@ -540,7 +572,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       }
 
       return {
-        sec: snapped ? Math.round(bestSec * 1000) / 1000 : Math.round(rawSec * 100) / 100,
+        sec: Math.round(bestSec * 1000) / 1000,
         snapped,
       };
     },
@@ -552,7 +584,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
     if (!ruler) return;
     const rect = ruler.getBoundingClientRect();
     const x = Math.max(0, clientX - rect.left);
-    const maxScrub = Math.max(getDocumentTotalDuration(doc), getTimelineDisplayDuration(doc));
+    const maxScrub = contentDuration;
     const rawSec = Math.max(0, Math.min(maxScrub, x / pxPerSec));
     const { sec, snapped } = snapTimeSec(rawSec, { altKey });
     setSnapGuideX(snapped ? sec * pxPerSec : null);
@@ -560,19 +592,44 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   };
 
   const onRulerPointerDown = (event: React.PointerEvent) => {
+    if (event.button !== 0) return;
     event.preventDefault();
     scrubFromClientX(event.clientX, event.altKey);
     const onMove = (e: PointerEvent) => scrubFromClientX(e.clientX, e.altKey);
     const onUp = () => {
       window.removeEventListener('pointermove', onMove);
       window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
       setSnapGuideX(null);
     };
     window.addEventListener('pointermove', onMove);
     window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+  };
+
+  // Freeze the scale during a drag. Only its first update creates an undo point.
+  const trackEdit = (update: (event: PointerEvent, recordHistory: boolean) => void) => {
+    let first = true;
+    const onMove = (event: PointerEvent) => {
+      if (first) setManualZoom(pxPerSec);
+      update(event, first);
+      first = false;
+    };
+    const stop = () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', stop);
+      window.removeEventListener('pointercancel', stop);
+      window.removeEventListener('blur', stop);
+      setSnapGuideX(null);
+    };
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', stop);
+    window.addEventListener('pointercancel', stop);
+    window.addEventListener('blur', stop);
   };
 
   const startClipTrim = (event: React.PointerEvent, clip: EditorClip, edge: 'left' | 'right') => {
+    if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
     onSelect({ kind: 'clip', id: clip.id });
@@ -581,23 +638,17 @@ export const EditorTimeline = React.memo(function EditorTimeline({
     const origOut = clip.trimOut;
     const speed = Math.max(0.25, clip.speed || 1);
 
-    const onMove = (e: PointerEvent) => {
+    trackEdit((e, recordHistory) => {
       const deltaTimelineSec = (e.clientX - startX) / pxPerSec;
-      const deltaSourceSec = deltaTimelineSec * speed;
-      if (edge === 'left') {
+      const deltaSourceSec = deltaTimelineSec * speed * (clip.reverse ? -1 : 1);
+      if ((edge === 'left') !== clip.reverse) {
         const nextIn = Math.max(0, Math.min(origOut - 0.25, origIn + deltaSourceSec));
-        onTrimClip(clip.id, Math.round(nextIn * 100) / 100, origOut);
+        onTrimClip(clip.id, Math.round(nextIn * 1000) / 1000, origOut, recordHistory);
       } else {
         const nextOut = Math.min(clip.sourceDuration, Math.max(origIn + 0.25, origOut + deltaSourceSec));
-        onTrimClip(clip.id, origIn, Math.round(nextOut * 100) / 100);
+        onTrimClip(clip.id, origIn, Math.round(nextOut * 1000) / 1000, recordHistory);
       }
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    });
   };
 
   const startClipReorder = (event: React.PointerEvent, fromIndex: number) => {
@@ -714,9 +765,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   };
 
   const handleTimelineDragOver = (event: React.DragEvent<HTMLDivElement>) => {
-    const hasPanelMedia = event.dataTransfer.types.includes(EDITOR_DRAG_MEDIA_MIME);
-    const hasFiles = event.dataTransfer.types.includes('Files');
-    if (!hasPanelMedia && !hasFiles) return;
+    if (!canDropMedia(event.dataTransfer)) return;
     event.preventDefault();
     event.stopPropagation();
     event.dataTransfer.dropEffect = 'copy';
@@ -729,40 +778,15 @@ export const EditorTimeline = React.memo(function EditorTimeline({
   };
 
   const handleTimelineDrop = (event: React.DragEvent<HTMLDivElement>) => {
-    const rawPanel = event.dataTransfer.getData(EDITOR_DRAG_MEDIA_MIME);
-    const hasFiles = event.dataTransfer.files && event.dataTransfer.files.length > 0;
-    if (!rawPanel && !hasFiles) return;
-
     event.preventDefault();
     event.stopPropagation();
-    const { insertIndex } = computeDropInsertion(event.clientX);
     setExternalDrop(null);
-
-    if (rawPanel) {
-      try {
-        const parsed = JSON.parse(rawPanel) as EditorDragMediaPayload;
-        if (parsed && (parsed.kind === 'recorded' || parsed.kind === 'external') && typeof parsed.path === 'string') {
-          onDropPanelMedia(parsed, insertIndex);
-          return;
-        }
-      } catch {
-        // Ignore malformed drag payload.
-      }
-    }
-
-    if (hasFiles) {
-      const paths: string[] = [];
-      for (const file of event.dataTransfer.files) {
-        const filePath = window.csdm.getWebFilePath(file);
-        if (filePath) paths.push(filePath);
-      }
-      if (paths.length > 0) {
-        onDropLocalFiles(paths, insertIndex);
-      }
-    }
+    const { insertIndex } = computeDropInsertion(event.clientX);
+    dropEditorMedia(event.dataTransfer, insertIndex, onDropPanelMedia, onDropLocalFiles);
   };
 
   const startOverlayDrag = (event: React.PointerEvent, ov: EditorTextOverlay, mode: 'move' | 'left' | 'right') => {
+    if (event.button !== 0) return;
     event.stopPropagation();
     event.preventDefault();
     onSelect({ kind: 'overlay', id: ov.id });
@@ -770,27 +794,22 @@ export const EditorTimeline = React.memo(function EditorTimeline({
     const origStart = ov.timelineStart;
     const origDur = ov.duration;
 
-    const onMove = (e: PointerEvent) => {
+    trackEdit((e, recordHistory) => {
       const delta = (e.clientX - startX) / pxPerSec;
       if (mode === 'move') {
-        onMoveOverlay(ov.id, Math.max(0, Math.round((origStart + delta) * 100) / 100), origDur);
+        onMoveOverlay(ov.id, Math.max(0, Math.round((origStart + delta) * 1000) / 1000), origDur, recordHistory);
       } else if (mode === 'left') {
         const clampedDelta = Math.min(origDur - 0.2, Math.max(-origStart, delta));
         onMoveOverlay(
           ov.id,
-          Math.round((origStart + clampedDelta) * 100) / 100,
-          Math.round((origDur - clampedDelta) * 100) / 100,
+          Math.round((origStart + clampedDelta) * 1000) / 1000,
+          Math.round((origDur - clampedDelta) * 1000) / 1000,
+          recordHistory,
         );
       } else {
-        onMoveOverlay(ov.id, origStart, Math.max(0.2, Math.round((origDur + delta) * 100) / 100));
+        onMoveOverlay(ov.id, origStart, Math.max(0.2, Math.round((origDur + delta) * 1000) / 1000), recordHistory);
       }
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    });
   };
 
   const startAudioClipDrag = (
@@ -807,13 +826,13 @@ export const EditorTimeline = React.memo(function EditorTimeline({
     const origIn = audioClip.trimIn;
     const origOut = audioClip.trimOut;
 
-    const onMove = (e: PointerEvent) => {
+    trackEdit((e, recordHistory) => {
       const delta = (e.clientX - startX) / pxPerSec;
       if (mode === 'move') {
         const rawStart = Math.max(0, origStart + delta);
         const { sec: snappedStart, snapped } = snapTimeSec(rawStart, { altKey: e.altKey, includePlayhead: true });
         setSnapGuideX(snapped ? snappedStart * pxPerSec : null);
-        onUpdateAudioClip(audioClip.id, { timelineStart: Math.max(0, snappedStart) }, false);
+        onUpdateAudioClip(audioClip.id, { timelineStart: Math.max(0, snappedStart) }, recordHistory);
       } else if (mode === 'left') {
         const minDelta = Math.max(-origIn, -origStart);
         const maxDelta = origOut - origIn - 0.2;
@@ -825,10 +844,10 @@ export const EditorTimeline = React.memo(function EditorTimeline({
         onUpdateAudioClip(
           audioClip.id,
           {
-            timelineStart: Math.round((origStart + effectiveDelta) * 100) / 100,
-            trimIn: Math.round((origIn + effectiveDelta) * 100) / 100,
+            timelineStart: Math.round((origStart + effectiveDelta) * 1000) / 1000,
+            trimIn: Math.round((origIn + effectiveDelta) * 1000) / 1000,
           },
-          false,
+          recordHistory,
         );
       } else {
         const rawOut = Math.min(audioClip.sourceDuration, Math.max(origIn + 0.2, origOut + delta));
@@ -849,34 +868,27 @@ export const EditorTimeline = React.memo(function EditorTimeline({
         } else {
           setSnapGuideX(null);
         }
-        onUpdateAudioClip(audioClip.id, { trimOut: Math.round(nextOut * 100) / 100 }, false);
+        onUpdateAudioClip(audioClip.id, { trimOut: Math.round(nextOut * 1000) / 1000 }, recordHistory);
       }
-    };
-    const onUp = () => {
-      window.removeEventListener('pointermove', onMove);
-      window.removeEventListener('pointerup', onUp);
-      setSnapGuideX(null);
-    };
-    window.addEventListener('pointermove', onMove);
-    window.addEventListener('pointerup', onUp);
+    });
   };
 
   const canDelete = selection.kind === 'clip' || selection.kind === 'overlay' || selection.kind === 'bgm';
   const zoomNorm = pxPerSecToNorm(pxPerSec);
 
   return (
-    <section className="isolate flex h-[244px] shrink-0 flex-col border-t border-t-gray-300/70 bg-gray-75 select-none">
+    <section className="isolate mx-8 mb-8 flex shrink-0 flex-col overflow-hidden rounded-12 border border-gray-300/70 bg-gray-75 select-none max-md:mx-4 max-md:mb-4">
       {/* Timeline toolbar */}
-      <div className="flex h-[36px] shrink-0 items-center justify-between gap-12 border-b border-b-gray-300/70 px-12">
-        <div className="flex items-center gap-4">
+      <div className="flex h-48 shrink-0 items-center justify-between gap-12 overflow-x-auto border-b border-gray-300 px-12 whitespace-nowrap max-md:gap-4 max-md:px-4 max-md:[&_button]:justify-center max-md:[&_button]:px-4">
+        <div className="flex shrink-0 items-center gap-4">
           <EditorTooltip label={<Trans>Undo</Trans>} shortcut="Ctrl+Z">
             <button
               type="button"
               disabled={!canUndo}
               onClick={onUndo}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M7.5 6L3.5 10L7.5 14M4 10H12.5C14.7 10 16.5 11.8 16.5 14"
                   stroke="currentColor"
@@ -885,7 +897,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinejoin="round"
                 />
               </svg>
-              <Trans>Undo</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Undo</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -894,9 +908,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               type="button"
               disabled={!canRedo}
               onClick={onRedo}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M12.5 6L16.5 10L12.5 14M16 10H7.5C5.3 10 3.5 11.8 3.5 14"
                   stroke="currentColor"
@@ -905,24 +919,29 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinejoin="round"
                 />
               </svg>
-              <Trans>Redo</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Redo</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
-          <div className="mx-4 h-12 w-px bg-gray-300/70" />
+          <div className="mx-4 h-20 w-px bg-gray-300" />
 
           <EditorTooltip label={<Trans>Split clip at playhead</Trans>} shortcut="Ctrl+B">
             <button
               type="button"
+              disabled={doc.clips.length === 0 && audioClips.length === 0}
               onClick={() => onSplitAtTime(clock.get())}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-800 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-800 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <circle cx="6" cy="6.5" r="2" stroke="currentColor" strokeWidth="1.4" />
                 <circle cx="6" cy="13.5" r="2" stroke="currentColor" strokeWidth="1.4" />
                 <path d="M7.7 7.6L16 14M7.7 12.4L16 6" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
               </svg>
-              <Trans>Split</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Split</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -932,13 +951,13 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               aria-pressed={razorMode}
               onClick={onToggleRazorMode}
               className={clsx(
-                'flex h-24 cursor-pointer items-center gap-4 rounded-full px-10 text-[11px] transition-colors',
+                'flex h-32 cursor-pointer items-center gap-4 rounded-6 px-10 text-caption transition-colors',
                 razorMode
-                  ? 'bg-gray-900 font-semibold text-gray-50'
+                  ? 'bg-blue-500/15 font-semibold text-blue-700 dark:text-blue-400'
                   : 'text-gray-700 hover:bg-gray-200/70 hover:text-gray-900',
               )}
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M10 3V17M6.5 6.5L13.5 13.5M13.5 6.5L6.5 13.5"
                   stroke="currentColor"
@@ -946,7 +965,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinecap="round"
                 />
               </svg>
-              <Trans>Razor</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Razor</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -955,9 +976,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               type="button"
               disabled={doc.clips.length === 0}
               onClick={() => onFreezeAtTime(clock.get())}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M10 3V17M3 10H17M5.2 5.2L14.8 14.8M14.8 5.2L5.2 14.8"
                   stroke="currentColor"
@@ -965,7 +986,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinecap="round"
                 />
               </svg>
-              <Trans>Freeze</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Freeze</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -976,46 +999,70 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               type="button"
               disabled={!canDelete}
               onClick={onDeleteSelected}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-red-600/15 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-35"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-red-600/15 hover:text-red-400 disabled:cursor-not-allowed disabled:opacity-35"
             >
-              <Trans>Delete</Trans>
+              <svg
+                viewBox="0 0 20 20"
+                className="size-20 fill-none"
+                stroke="currentColor"
+                strokeWidth="1.4"
+                strokeLinecap="round"
+                aria-hidden="true"
+              >
+                <path d="M4 6h12M8 6V4h4v2M6 6l1 10h6l1-10" />
+              </svg>
+              <span className="max-lg:sr-only">
+                <Trans>Delete</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
-          <div className="mx-4 h-12 w-px bg-gray-300/70" />
+          <div className="mx-4 h-20 w-px bg-gray-300" />
 
           <button
             type="button"
             onClick={onAddQuickText}
-            className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
             <Trans>+ Text</Trans>
           </button>
 
           <button
             type="button"
+            disabled={doc.clips.length === 0}
             onClick={onGenerateKillCaptions}
-            className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
           >
+            <svg
+              viewBox="0 0 20 20"
+              className="size-20 fill-none max-md:hidden"
+              stroke="currentColor"
+              strokeWidth="1.4"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <rect x="2.5" y="4" width="15" height="12" rx="2" />
+              <path d="M5.5 9H8m3 0h3.5m-9 3h9" />
+            </svg>
             <Trans>Auto kill captions</Trans>
           </button>
         </div>
 
         {/* CapCut-style snap + zoom bar: Snap | Fit | - | log slider | + */}
-        <div className="flex items-center gap-4">
+        <div className="flex shrink-0 items-center gap-4">
           <EditorTooltip label={<Trans>Magnetic snap (hold Alt to temporarily disable)</Trans>}>
             <button
               type="button"
               aria-pressed={snapEnabled}
               onClick={() => setSnapEnabled((prev) => !prev)}
               className={clsx(
-                'flex h-24 cursor-pointer items-center gap-4 rounded-full px-10 text-[11px] transition-colors',
+                'flex h-32 cursor-pointer items-center gap-4 rounded-6 px-10 text-caption transition-colors',
                 snapEnabled
-                  ? 'bg-blue-500/15 font-medium text-blue-400 hover:bg-blue-500/25'
-                  : 'text-gray-600 hover:bg-gray-200/70 hover:text-gray-900',
+                  ? 'bg-blue-500/15 font-medium text-blue-700 hover:bg-blue-500/25 dark:text-blue-400'
+                  : 'text-gray-700 hover:bg-gray-200/70 hover:text-gray-900',
               )}
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M6 4.5V10.5C6 12.7 7.8 14.5 10 14.5C12.2 14.5 14 12.7 14 10.5V4.5M4.5 7.5H7.5M12.5 7.5H15.5"
                   stroke="currentColor"
@@ -1024,7 +1071,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinejoin="round"
                 />
               </svg>
-              <Trans>Snap</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Snap</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -1033,10 +1082,11 @@ export const EditorTimeline = React.memo(function EditorTimeline({
           <EditorTooltip label={<Trans>Fit timeline to window</Trans>}>
             <button
               type="button"
+              aria-pressed={manualZoom === null}
               onClick={handleFitToView}
-              className="flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+              className="flex h-32 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 aria-pressed:bg-blue-500/10 aria-pressed:text-blue-700 dark:aria-pressed:text-blue-400"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path
                   d="M3.5 7.5V4.5H6.5M16.5 7.5V4.5H13.5M3.5 12.5V15.5H6.5M16.5 12.5V15.5H13.5"
                   stroke="currentColor"
@@ -1045,7 +1095,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   strokeLinejoin="round"
                 />
               </svg>
-              <Trans>Fit view</Trans>
+              <span className="max-lg:sr-only">
+                <Trans>Fit view</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
@@ -1055,9 +1107,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
             <button
               type="button"
               onClick={() => zoomTo(pxPerSec * 0.78)}
-              className="flex size-24 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+              className="flex size-24 cursor-pointer items-center justify-center rounded-6 text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path d="M5.5 10H14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
@@ -1069,7 +1121,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
             step={1}
             value={zoomNorm}
             defaultValue={pxPerSecToNorm(28)}
-            widthClassName="w-[104px]"
+            widthClassName="hidden sm:flex w-48 xl:w-[104px]"
             onChange={(norm) => zoomTo(normToPxPerSec(norm))}
           />
 
@@ -1077,9 +1129,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
             <button
               type="button"
               onClick={() => zoomTo(pxPerSec * 1.28)}
-              className="flex size-24 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+              className="flex size-24 cursor-pointer items-center justify-center rounded-6 text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
                 <path d="M10 5.5V14.5M5.5 10H14.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
             </button>
@@ -1090,36 +1142,42 @@ export const EditorTimeline = React.memo(function EditorTimeline({
       {/* Track headers + scrollable multi-track lane */}
       <div className="flex min-h-0 flex-1 overflow-hidden">
         {/* Fixed track headers */}
-        <div className="flex w-[84px] shrink-0 flex-col border-r border-r-gray-300/70 bg-gray-75">
+        <div className="flex w-[84px] shrink-0 flex-col border-r border-gray-300 bg-gray-75 pb-8">
           <div
             ref={timecodeRef}
-            className="flex h-24 items-center justify-center border-b border-b-gray-300/50 text-[10px] text-gray-500 tabular-nums"
+            className="flex h-28 items-center justify-center border-b border-b-gray-300/50 text-caption font-medium text-blue-700 tabular-nums dark:text-blue-400"
           >
-            {formatTimecode(playheadSec)}
+            {preciseTime(playheadSec)}
           </div>
-          <div className="flex h-[42px] items-center gap-4 border-b border-b-gray-300/40 px-10 text-[11px]">
-            <span className="font-medium text-orange-400">T1</span>
-            <span className="truncate text-gray-600">
+          <div className="flex h-40 items-center gap-4 border-b border-b-gray-300/40 px-10 text-caption">
+            <span className="font-medium text-orange-700 dark:text-orange-400">T1</span>
+            <span className="truncate text-gray-700">
               <Trans>Text</Trans>
             </span>
           </div>
-          <div className="flex h-[84px] items-center gap-4 border-b border-b-gray-300/40 px-10 text-[11px]">
+          <div className="flex h-editor-track items-center gap-4 border-b border-b-gray-300/40 px-10 text-caption">
             <span className="font-medium text-gray-900">V1</span>
-            <span className="truncate text-gray-600">
+            <span className="truncate text-gray-700">
               <Trans>Video</Trans>
             </span>
           </div>
-          <div className="flex h-[46px] items-center gap-4 px-10 text-[11px]">
-            <span className="font-medium text-green-400">A1</span>
-            <span className="truncate text-gray-600">
-              <Trans>BGM</Trans>
-            </span>
+          <div ref={audioHeaders} className="max-h-editor-audio shrink-0 overflow-hidden">
+            {rows.map((_, index) => (
+              <div key={index} className="flex h-48 items-center gap-4 px-10 text-caption">
+                {/* oxlint-disable-next-line lingui/no-unlocalized-strings -- Track identifiers */}
+                <span className="font-medium text-green-700 dark:text-green-400">{`A${index + 1}`}</span>
+                <span className="truncate text-gray-700">
+                  <Trans>BGM</Trans>
+                </span>
+              </div>
+            ))}
           </div>
         </div>
 
         {/* Scrollable timeline canvas */}
         <div
           ref={scrollRef}
+          onScroll={(e) => setRulerPage(Math.floor(e.currentTarget.scrollLeft / viewportWidth))}
           onDragOver={handleTimelineDragOver}
           onDragLeave={handleTimelineDragLeave}
           onDrop={handleTimelineDrop}
@@ -1133,29 +1191,31 @@ export const EditorTimeline = React.memo(function EditorTimeline({
             <div
               ref={rulerRef}
               onPointerDown={onRulerPointerDown}
-              className="relative h-24 w-full shrink-0 cursor-pointer border-b border-b-gray-300/50 bg-gray-75/60"
+              className="relative h-28 w-full shrink-0 cursor-pointer overflow-hidden border-b border-b-gray-300/50 bg-gray-75/60"
             >
               {rulerTicks.minors.map((sec) => (
                 <div
                   key={`m-${sec}`}
                   style={{ left: sec * pxPerSec }}
-                  className="pointer-events-none absolute bottom-0 h-4 w-px bg-gray-300/45"
+                  className="pointer-events-none absolute bottom-0 h-4 w-px bg-gray-400"
                 />
               ))}
               {rulerTicks.majors.map((sec) => (
                 <div
                   key={`M-${sec}`}
                   style={{ left: sec * pxPerSec }}
-                  className="pointer-events-none absolute inset-y-0 flex flex-col justify-between pl-4 text-[10px] text-gray-500 tabular-nums"
+                  className="pointer-events-none absolute inset-y-0 flex flex-col justify-between pl-4 text-caption text-gray-700 tabular-nums"
                 >
-                  <span className="pt-2 whitespace-nowrap">{formatTimecode(sec).slice(0, 5)}</span>
+                  <span className="pt-2 whitespace-nowrap">
+                    {majorStep < 1 ? formatTimecode(sec) : formatTimecode(sec).split('.')[0]}
+                  </span>
                   <span className="h-[7px] w-px bg-gray-400/70" />
                 </div>
               ))}
             </div>
 
             {/* T1 Text Track */}
-            <div className="relative h-[42px] w-full shrink-0 border-b border-b-gray-300/40">
+            <div className="relative h-40 w-full shrink-0 border-b border-b-gray-300/40">
               {doc.overlays.map((ov) => {
                 const left = ov.timelineStart * pxPerSec;
                 const width = Math.max(36, ov.duration * pxPerSec);
@@ -1166,9 +1226,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                     onPointerDown={(e) => startOverlayDrag(e, ov, 'move')}
                     style={{ left, width }}
                     className={clsx(
-                      'absolute inset-y-4 flex cursor-grab items-center rounded-4 px-8 text-[11px] transition-all active:cursor-grabbing',
+                      'absolute inset-y-4 flex cursor-grab items-center rounded-4 px-8 text-caption transition-all active:cursor-grabbing',
                       selected
-                        ? 'bg-orange-400/30 text-gray-900 ring-1 ring-white'
+                        ? 'bg-orange-400/30 text-gray-900 ring-1 ring-blue-500'
                         : 'bg-orange-400/15 text-orange-400 ring-1 ring-orange-400/35 hover:bg-orange-400/22',
                     )}
                   >
@@ -1210,13 +1270,13 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                 if (razorHover?.track === 'video') setRazorHover(null);
               }}
               className={clsx(
-                'relative h-[84px] w-full shrink-0 border-b border-b-gray-300/40',
+                'relative h-editor-track w-full shrink-0 border-b border-b-gray-300/40',
                 razorMode && 'cursor-crosshair',
               )}
             >
               {/* Empty state hint encouraging drag-and-drop */}
               {doc.clips.length === 0 && (
-                <div className="pointer-events-none flex size-full items-center px-16 text-caption text-gray-500">
+                <div className="pointer-events-none flex size-full items-center px-16 text-caption text-gray-700">
                   <Trans>Drag clips from the left library or drop local video files here</Trans>
                 </div>
               )}
@@ -1269,8 +1329,9 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                       onContextMenu={(e) => {
                         const ruler = rulerRef.current;
                         const sec = ruler
-                          ? Math.round((Math.max(0, e.clientX - ruler.getBoundingClientRect().left) / pxPerSec) * 100) /
-                            100
+                          ? Math.round(
+                              (Math.max(0, e.clientX - ruler.getBoundingClientRect().left) / pxPerSec) * 1000,
+                            ) / 1000
                           : clock.get();
                         setClipMenu({ track: 'video', x: e.clientX, y: e.clientY, clipId: clip.id, timeSec: sec });
                       }}
@@ -1310,7 +1371,7 @@ export const EditorTimeline = React.memo(function EditorTimeline({
                   />
                   {razorHover.valid && (
                     <span className="absolute -top-20 left-1/2 -translate-x-1/2 rounded-4 bg-red-600 px-4 py-2 text-[10px] font-medium whitespace-nowrap text-white tabular-nums shadow-sm">
-                      {formatTimecode(razorHover.sec)}
+                      {preciseTime(razorHover.sec)}
                     </span>
                   )}
                 </div>
@@ -1328,130 +1389,163 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               )}
             </div>
 
-            {/* A1 BGM / Audio Track (multi-clip with trim handles, split & razor) */}
             <div
-              onPointerDown={(e) => {
-                if (razorMode) return;
-                if (e.target === e.currentTarget) {
-                  scrubFromClientX(e.clientX);
-                }
+              ref={audioViewport}
+              onScroll={(e) => {
+                if (audioHeaders.current) audioHeaders.current.scrollTop = e.currentTarget.scrollTop;
               }}
-              onMouseMove={(e) => {
-                if (!razorMode) {
-                  if (razorHover?.track === 'audio') setRazorHover(null);
-                  return;
-                }
-                const ruler = rulerRef.current;
-                if (!ruler) return;
-                const x = Math.max(0, e.clientX - ruler.getBoundingClientRect().left);
-                const { sec } = snapTimeSec(x / pxPerSec, { altKey: e.altKey, includePlayhead: true });
-                setRazorHover({ track: 'audio', sec, x: sec * pxPerSec, valid: canSplitAudioClipAtTime(doc, sec) });
-              }}
-              onMouseLeave={() => {
-                if (razorHover?.track === 'audio') setRazorHover(null);
-              }}
-              className={clsx('relative h-[46px] w-full shrink-0', razorMode && 'cursor-crosshair')}
+              className="relative max-h-editor-audio w-full shrink-0 overflow-x-hidden overflow-y-auto overscroll-contain"
             >
-              {audioClips.length > 0 ? (
-                audioClips.map((audioClip) => {
-                  const dur = getAudioClipDuration(audioClip);
-                  const isSelected = selection.kind === 'bgm' && (selection.id === audioClip.id || !selection.id);
-                  return (
-                    <div
-                      key={audioClip.id}
-                      onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'move')}
-                      onClick={(e) => {
-                        if (razorMode) {
-                          e.stopPropagation();
-                          const ruler = rulerRef.current;
-                          if (!ruler) return;
-                          const x = Math.max(0, e.clientX - ruler.getBoundingClientRect().left);
-                          const { sec } = snapTimeSec(x / pxPerSec, { altKey: e.altKey, includePlayhead: true });
-                          onSplitAtTime(sec, 'audio');
-                        }
-                      }}
-                      onContextMenu={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        onSelect({ kind: 'bgm', id: audioClip.id });
-                        const ruler = rulerRef.current;
-                        const sec = ruler
-                          ? Math.round((Math.max(0, e.clientX - ruler.getBoundingClientRect().left) / pxPerSec) * 100) /
-                            100
-                          : clock.get();
-                        setClipMenu({ track: 'audio', x: e.clientX, y: e.clientY, clipId: audioClip.id, timeSec: sec });
-                      }}
-                      style={{
-                        left: audioClip.timelineStart * pxPerSec,
-                        width: Math.max(36, dur * pxPerSec),
-                      }}
-                      className={clsx(
-                        'group absolute inset-y-4 flex items-center justify-between gap-8 overflow-hidden rounded-4 px-12 text-[11px]',
-                        razorMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
-                        isSelected
-                          ? 'z-10 bg-green-500/28 text-gray-900 ring-2 ring-white'
-                          : 'bg-green-500/14 text-green-400 ring-1 ring-green-500/35 hover:bg-green-500/20',
-                      )}
-                    >
-                      {!razorMode && (
-                        <>
-                          <div
-                            onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'left')}
-                            className={clsx(
-                              'absolute inset-y-0 left-0 z-20 flex w-8 cursor-ew-resize items-center justify-center transition-opacity',
-                              isSelected ? 'bg-white/90 opacity-100' : 'bg-white/65 opacity-0 group-hover:opacity-100',
-                            )}
-                          >
-                            <span className="h-12 w-2 rounded-full bg-black/70" />
-                          </div>
-                          <div
-                            onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'right')}
-                            className={clsx(
-                              'absolute inset-y-0 right-0 z-20 flex w-8 cursor-ew-resize items-center justify-center transition-opacity',
-                              isSelected ? 'bg-white/90 opacity-100' : 'bg-white/65 opacity-0 group-hover:opacity-100',
-                            )}
-                          >
-                            <span className="h-12 w-2 rounded-full bg-black/70" />
-                          </div>
-                        </>
-                      )}
-                      <span className="truncate font-medium">{audioClip.name}</span>
-                      <span className="shrink-0 text-[10px] tabular-nums opacity-80">
-                        {/* oxlint-disable lingui/no-unlocalized-strings */}
-                        {`${dur.toFixed(1)}s · ${audioClip.muted ? 0 : Math.round(audioClip.volume * 100)}%`}
-                        {/* oxlint-enable lingui/no-unlocalized-strings */}
-                      </span>
-                    </div>
-                  );
-                })
-              ) : (
-                <button
-                  type="button"
-                  onClick={onImportBgm}
-                  className="m-8 cursor-pointer rounded-4 border border-dashed border-gray-300/70 px-12 py-4 text-[11px] text-gray-500 transition-colors hover:border-gray-500 hover:text-gray-800"
-                >
-                  <Trans>+ Add background music (BGM)</Trans>
-                </button>
-              )}
-
-              {/* Live razor cut preview line on A1 audio track */}
-              {razorMode && razorHover?.track === 'audio' && (
+              {rows.map((row, index) => (
                 <div
-                  style={{ left: razorHover.x }}
-                  className="pointer-events-none absolute inset-y-0 z-30 -translate-x-1/2"
+                  key={index}
+                  onPointerDown={(e) => {
+                    if (razorMode) return;
+                    if (e.target === e.currentTarget) {
+                      scrubFromClientX(e.clientX);
+                    }
+                  }}
+                  onMouseMove={(e) => {
+                    if (!razorMode) {
+                      if (razorHover?.track === 'audio') setRazorHover(null);
+                      return;
+                    }
+                    const ruler = rulerRef.current;
+                    if (!ruler) return;
+                    const x = Math.max(0, e.clientX - ruler.getBoundingClientRect().left);
+                    const { sec } = snapTimeSec(x / pxPerSec, { altKey: e.altKey, includePlayhead: true });
+                    const id = (e.target as Element).closest<HTMLElement>('[data-audio-id]')?.dataset.audioId;
+                    setRazorHover({
+                      track: 'audio',
+                      row: index,
+                      sec,
+                      x: sec * pxPerSec,
+                      valid: Boolean(id && canSplitAudioClipAtTime(doc, sec, id)),
+                    });
+                  }}
+                  onMouseLeave={() => {
+                    if (razorHover?.track === 'audio') setRazorHover(null);
+                  }}
+                  className={clsx('relative h-48 w-full shrink-0', razorMode && 'cursor-crosshair')}
                 >
-                  <div
-                    className={clsx('mx-auto h-full w-2', razorHover.valid ? 'bg-red-500 shadow-xs' : 'bg-gray-500/50')}
-                  />
-                  {razorHover.valid && (
-                    <span className="absolute -top-20 left-1/2 -translate-x-1/2 rounded-4 bg-red-600 px-4 py-2 text-[10px] font-medium whitespace-nowrap text-white tabular-nums shadow-sm">
-                      {formatTimecode(razorHover.sec)}
-                    </span>
+                  {row.length > 0 ? (
+                    row.map((audioClip) => {
+                      const dur = getAudioClipDuration(audioClip);
+                      const isSelected = selection.kind === 'bgm' && (selection.id === audioClip.id || !selection.id);
+                      return (
+                        <div
+                          key={audioClip.id}
+                          data-audio-id={audioClip.id}
+                          onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'move')}
+                          onClick={(e) => {
+                            if (razorMode) {
+                              e.stopPropagation();
+                              const ruler = rulerRef.current;
+                              if (!ruler) return;
+                              const x = Math.max(0, e.clientX - ruler.getBoundingClientRect().left);
+                              const { sec } = snapTimeSec(x / pxPerSec, { altKey: e.altKey, includePlayhead: true });
+                              onSplitAtTime(sec, 'audio', audioClip.id);
+                            }
+                          }}
+                          onContextMenu={(e) => {
+                            e.preventDefault();
+                            e.stopPropagation();
+                            onSelect({ kind: 'bgm', id: audioClip.id });
+                            const ruler = rulerRef.current;
+                            const sec = ruler
+                              ? Math.round(
+                                  (Math.max(0, e.clientX - ruler.getBoundingClientRect().left) / pxPerSec) * 1000,
+                                ) / 1000
+                              : clock.get();
+                            setClipMenu({
+                              track: 'audio',
+                              x: e.clientX,
+                              y: e.clientY,
+                              clipId: audioClip.id,
+                              timeSec: sec,
+                            });
+                          }}
+                          style={{
+                            left: audioClip.timelineStart * pxPerSec,
+                            width: Math.max(2, dur * pxPerSec),
+                          }}
+                          className={clsx(
+                            'group absolute inset-y-4 flex items-start justify-between gap-8 overflow-hidden rounded-4 text-caption',
+                            dur * pxPerSec >= 36 && 'px-12',
+                            razorMode ? 'cursor-crosshair' : 'cursor-grab active:cursor-grabbing',
+                            isSelected
+                              ? 'z-10 bg-green-500/28 text-gray-900 ring-2 ring-blue-500'
+                              : 'bg-green-500/14 text-green-700 ring-1 ring-green-500/35 hover:bg-green-500/20 dark:text-green-400',
+                          )}
+                        >
+                          {!razorMode && dur * pxPerSec >= 24 && (
+                            <>
+                              <div
+                                onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'left')}
+                                className={clsx(
+                                  'absolute inset-y-0 left-0 z-20 flex w-8 cursor-ew-resize items-center justify-center transition-opacity',
+                                  isSelected
+                                    ? 'bg-white/90 opacity-100'
+                                    : 'bg-white/65 opacity-0 group-hover:opacity-100',
+                                )}
+                              >
+                                <span className="h-12 w-2 rounded-full bg-black/70" />
+                              </div>
+                              <div
+                                onPointerDown={(e) => startAudioClipDrag(e, audioClip, 'right')}
+                                className={clsx(
+                                  'absolute inset-y-0 right-0 z-20 flex w-8 cursor-ew-resize items-center justify-center transition-opacity',
+                                  isSelected
+                                    ? 'bg-white/90 opacity-100'
+                                    : 'bg-white/65 opacity-0 group-hover:opacity-100',
+                                )}
+                              >
+                                <span className="h-12 w-2 rounded-full bg-black/70" />
+                              </div>
+                            </>
+                          )}
+                          <AudioWaveform clip={audioClip} width={dur * pxPerSec} />
+                          <span className="truncate font-medium">{audioClip.name}</span>
+                          <span className="shrink-0 text-[10px] tabular-nums opacity-80">
+                            {/* oxlint-disable lingui/no-unlocalized-strings */}
+                            {`${dur.toFixed(1)}s · ${audioClip.muted ? 0 : Math.round(audioClip.volume * 100)}%`}
+                            {/* oxlint-enable lingui/no-unlocalized-strings */}
+                          </span>
+                        </div>
+                      );
+                    })
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={onImportBgm}
+                      className="m-8 cursor-pointer rounded-4 border border-dashed border-gray-300/70 px-12 py-4 text-caption text-gray-700 transition-colors hover:border-gray-500 hover:text-gray-800"
+                    >
+                      <Trans>+ Add background music (BGM)</Trans>
+                    </button>
+                  )}
+
+                  {/* Keep the cut preview on the hovered audio row. */}
+                  {razorMode && razorHover?.track === 'audio' && razorHover.row === index && (
+                    <div
+                      style={{ left: razorHover.x }}
+                      className="pointer-events-none absolute inset-y-0 z-30 -translate-x-1/2"
+                    >
+                      <div
+                        className={clsx(
+                          'mx-auto h-full w-2',
+                          razorHover.valid ? 'bg-red-500 shadow-xs' : 'bg-gray-500/50',
+                        )}
+                      />
+                      {razorHover.valid && (
+                        <span className="absolute top-0 left-1/2 -translate-x-1/2 rounded-4 bg-red-600 px-4 py-2 text-[10px] font-medium whitespace-nowrap text-white tabular-nums shadow-sm">
+                          {preciseTime(razorHover.sec)}
+                        </span>
+                      )}
+                    </div>
                   )}
                 </div>
-              )}
+              ))}
             </div>
-
             {/* Full-height magnetic snap guide line */}
             {snapGuideX !== null && (
               <div
@@ -1460,26 +1554,26 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               />
             )}
 
-            {/* Crisp CapCut-style draggable white playhead needle with centered cap */}
+            {/* The cap scrubs, while the line lets pointer events reach clip trim handles. */}
             <div
               ref={needleRef}
               style={{ transform: `translate3d(${playheadSec * pxPerSec}px, 0, 0) translateX(-50%)` }}
-              className="pointer-events-none absolute inset-y-0 left-0 z-40 will-change-transform"
+              className="pointer-events-none absolute inset-y-0 left-0 z-40 flex flex-col items-center will-change-transform"
             >
               <div
                 onPointerDown={onRulerPointerDown}
-                className="pointer-events-auto flex h-full w-12 cursor-ew-resize flex-col items-center"
+                className="pointer-events-auto absolute top-0 flex h-28 w-12 cursor-ew-resize justify-center"
               >
                 <svg
                   viewBox="0 0 12 12"
-                  className="block size-12 shrink-0 text-white drop-shadow-sm"
+                  className="block size-12 shrink-0 text-blue-600 drop-shadow-sm"
                   fill="currentColor"
                   aria-hidden="true"
                 >
                   <path d="M1 0H11V7L6 12L1 7V0Z" />
                 </svg>
-                <div className="h-full w-[1.5px] bg-white/95 shadow-xs" />
               </div>
+              <div className="mt-10 w-2 flex-1 bg-blue-600 shadow-xs" />
             </div>
           </div>
         </div>
@@ -1503,14 +1597,14 @@ export const EditorTimeline = React.memo(function EditorTimeline({
               const targetSec = clipMenu.timeSec;
               const targetTrack = clipMenu.track;
               setClipMenu(null);
-              onSplitAtTime(targetSec, targetTrack);
+              onSplitAtTime(targetSec, targetTrack, targetTrack === 'audio' ? clipMenu.clipId : undefined);
             }}
             className="flex w-full cursor-pointer items-center justify-between gap-8 rounded-4 px-8 py-4 text-left text-caption text-gray-900 transition-colors hover:bg-gray-200 disabled:cursor-not-allowed disabled:opacity-40"
           >
             <span>
               <Trans>Split here</Trans>
             </span>
-            <span className="text-[10px] text-gray-500 tabular-nums">{formatTimecode(clipMenu.timeSec)}</span>
+            <span className="text-[10px] text-gray-500 tabular-nums">{preciseTime(clipMenu.timeSec)}</span>
           </button>
           {clipMenu.track === 'video' && (
             <button

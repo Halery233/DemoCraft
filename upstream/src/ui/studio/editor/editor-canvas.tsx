@@ -1,10 +1,9 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import clsx from 'clsx';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import {
   computeClipCssFilter,
   formatTimecode,
-  getAudioClipDuration,
   getClipMediaDuration,
   getClipTimelineDuration,
   getTimelineDisplayDuration,
@@ -13,15 +12,27 @@ import {
   type EditorAudioClip,
   type EditorClip,
   type EditorDocument,
+  type EditorDragMediaPayload,
   type EditorSelection,
   type EditorTextOverlay,
   type EditorTransition,
 } from './editor-types';
+import { canDropMedia, dropEditorMedia } from './editor-drop';
+import { parseTimelineTime, preciseTime } from './editor-time';
+import { audioAtTime, audioRows, clipGain, createAudioPreview, fadedGain } from './editor-audio';
+import { createPreviewMixer, type PreviewMixer } from './preview-mixer';
 import { ProSlider } from './pro-slider';
 import { EditorTooltip } from './editor-tooltip';
-import type { PlaybackClock } from './playback-clock';
+import { schedulePlayback, type PlaybackClock } from './playback-clock';
 
 type Props = {
+  mediaOpen: boolean;
+  inspectorOpen: boolean;
+  onTogglePanel: (panel: 'media' | 'inspector') => void;
+  isImporting: boolean;
+  onImportLocalMedia: () => void;
+  onDropPanelMedia: (payload: EditorDragMediaPayload, index: number) => void;
+  onDropLocalFiles: (paths: string[], index: number) => void;
   doc: EditorDocument;
   clock: PlaybackClock;
   playheadSec: number;
@@ -32,9 +43,11 @@ type Props = {
   isCanvasPanelOpen: boolean;
   onToggleCanvasPanel: () => void;
   onExitStandalonePreview: () => void;
+  onStepFrame: (direction: -1 | 1) => void;
   onSeek: (sec: number) => void;
   onSyncPlayhead: (sec: number) => void;
   onTogglePlay: () => void;
+  playButtonRef: React.RefObject<HTMLButtonElement | null>;
   onStopPlayback: (finalSec: number) => void;
   onSelect: (selection: EditorSelection) => void;
   onUpdateOverlay: (id: string, patch: Partial<EditorTextOverlay>) => void;
@@ -46,7 +59,7 @@ function findClipIndexAtTime(clips: EditorClip[], sec: number): number {
   for (let i = 0; i < clips.length; i++) {
     const clip = clips[i];
     const end = clip.timelineStart + getClipTimelineDuration(clip);
-    if (sec >= clip.timelineStart - 0.002 && sec < end - 0.002) {
+    if (sec >= clip.timelineStart - 1e-6 && sec < end - 1e-6) {
       return i;
     }
   }
@@ -164,7 +177,98 @@ function applyTransitionPreviewDom(
   /* oxlint-enable lingui/no-unlocalized-strings */
 }
 
+function PanelButton({
+  side,
+  label,
+  open,
+  onClick,
+}: {
+  side: 'left' | 'right';
+  label: string;
+  open: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <EditorTooltip label={label} placement="bottom">
+      <button
+        type="button"
+        aria-label={label}
+        aria-expanded={open}
+        onClick={onClick}
+        className={clsx(
+          'flex size-28 shrink-0 cursor-pointer items-center justify-center rounded-6 hover:bg-gray-200',
+          open ? 'text-blue-700 dark:text-blue-400' : 'text-gray-700',
+        )}
+      >
+        <svg
+          viewBox="0 0 20 20"
+          className={clsx('size-20 fill-none', side === 'right' && 'rotate-180')}
+          stroke="currentColor"
+          strokeWidth="1.4"
+          aria-hidden="true"
+        >
+          <rect x="2" y="3" width="16" height="14" rx="2" />
+          <path d="M8 3v14" />
+          {open && <path d="M3 4h4v12H3z" stroke="none" fill="currentColor" opacity="0.4" />}
+        </svg>
+      </button>
+    </EditorTooltip>
+  );
+}
+
+function AudioPreview({
+  mixer,
+  row,
+  clock,
+  isPlaying,
+  master,
+  seekVersion,
+}: {
+  mixer: PreviewMixer;
+  row: EditorAudioClip[];
+  clock: PlaybackClock;
+  isPlaying: boolean;
+  master: number;
+  seekVersion: number;
+}) {
+  const audioRef = useRef<HTMLAudioElement>(null);
+  const sync = useRef<ReturnType<typeof createAudioPreview> | null>(null);
+  const lastSeek = useRef(seekVersion);
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!audio) return;
+    sync.current = createAudioPreview(audio, mixer);
+    return () => {
+      audio.pause();
+      mixer.release(audio);
+      audio.removeAttribute('src');
+      audio.load();
+      sync.current = null;
+    };
+  }, [mixer]);
+  useEffect(() => {
+    if (!isPlaying) {
+      sync.current?.(undefined, 0, 0);
+      return;
+    }
+    const update = (time: number) => {
+      sync.current?.(audioAtTime(row, time), time, master, lastSeek.current !== seekVersion);
+      lastSeek.current = seekVersion;
+    };
+    update(clock.get());
+    return clock.subscribe(update);
+  }, [clock, isPlaying, master, row, seekVersion]);
+  return <audio ref={audioRef} preload="auto" className="hidden" />;
+}
+
 export function EditorCanvas({
+  mediaOpen,
+  inspectorOpen,
+  onTogglePanel,
+  isImporting,
+  onImportLocalMedia,
+  onDropPanelMedia,
+  onDropLocalFiles,
   doc,
   clock,
   playheadSec,
@@ -175,27 +279,55 @@ export function EditorCanvas({
   isCanvasPanelOpen,
   onToggleCanvasPanel,
   onExitStandalonePreview,
+  onStepFrame,
   onSeek,
   onSyncPlayhead,
   onTogglePlay,
+  playButtonRef,
   onStopPlayback,
   onSelect,
   onUpdateOverlay,
   onChangeMasterVolume,
 }: Props) {
+  const { t } = useLingui();
+  const [dragging, setDragging] = useState(false);
+  const [mixer] = useState(createPreviewMixer);
+  React.useLayoutEffect(() => {
+    mixer.setPlaying(isPlaying && !standalonePreview);
+  }, [isPlaying, standalonePreview, mixer]);
+  useEffect(() => () => mixer.dispose(), [mixer]);
+
   const videoRef = useRef<HTMLVideoElement | null>(null);
+  const attachVideo = React.useCallback(
+    (video: HTMLVideoElement | null) => {
+      videoRef.current = video;
+      if (!video) return;
+      return () => {
+        video.pause();
+        mixer.release(video);
+        videoRef.current = null;
+      };
+    },
+    [mixer],
+  );
   const bgVideoRef = useRef<HTMLVideoElement | null>(null);
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const stageContainerRef = useRef<HTMLDivElement | null>(null);
   const canvasBoxRef = useRef<HTMLDivElement | null>(null);
   const transitionLayerRef = useRef<HTMLDivElement | null>(null);
   const transitionOverlayRef = useRef<HTMLDivElement | null>(null);
-  const timecodeRef = useRef<HTMLSpanElement | null>(null);
+  const timecodeRef = useRef<HTMLButtonElement | null>(null);
+  const [timeDraft, setTimeDraft] = useState<string | null>(null);
 
   const [stageSize, setStageSize] = useState({ width: 640, height: 360 });
   const [standaloneTime, setStandaloneTime] = useState(0);
   const [standaloneDuration, setStandaloneDuration] = useState(0);
   const [standalonePlaying, setStandalonePlaying] = useState(false);
+  const [monitorVolume, setMonitorVolume] = useState(1);
+  const volume = standalonePreview ? monitorVolume : doc.output.masterVolume;
+  const volumeLabel = (standalonePreview ? t`Exported video preview` : t`Output`) + ' · ' + t`Volume`;
+  useEffect(() => {
+    if (standalonePreview && videoRef.current) videoRef.current.volume = monitorVolume;
+  }, [standalonePreview, monitorVolume]);
   const [liveOverlayIds, setLiveOverlayIds] = useState<string>(() =>
     computeVisibleOverlayIds(doc.overlays, playheadSec),
   );
@@ -228,23 +360,7 @@ export function EditorCanvas({
   const hasStageContent = Boolean(
     standalonePreview || doc.clips.length > 0 || audioClips.length > 0 || doc.overlays.length > 0,
   );
-  const activeAudioAtPlayhead = useMemo((): EditorAudioClip | undefined => {
-    const sec = playheadSec;
-    return (
-      audioClips.find((clip) => {
-        const dur = getAudioClipDuration(clip);
-        return sec >= clip.timelineStart - 0.02 && sec < clip.timelineStart + dur;
-      }) ?? audioClips[0]
-    );
-  }, [audioClips, playheadSec]);
-  const bgmSrc = useMemo(
-    () => (activeAudioAtPlayhead ? toLocalFileUrl(activeAudioAtPlayhead.path) : undefined),
-    [activeAudioAtPlayhead],
-  );
-  const audioClipsRef = useRef(audioClips);
-  useEffect(() => {
-    audioClipsRef.current = audioClips;
-  }, [audioClips]);
+  const rows = useMemo(() => audioRows(audioClips), [audioClips]);
 
   const effectiveFit =
     !standalonePreview && activeClip
@@ -279,8 +395,8 @@ export function EditorCanvas({
 
   const fittedBox = useMemo(() => {
     const aspect = Math.max(0.2, doc.output.width / Math.max(1, doc.output.height));
-    const maxW = Math.max(160, stageSize.width - 32);
-    const maxH = Math.max(120, stageSize.height - 24);
+    const maxW = Math.max(1, stageSize.width - 32);
+    const maxH = Math.max(1, stageSize.height - 16);
     let w = maxW;
     let h = w / aspect;
     if (h > maxH) {
@@ -335,7 +451,7 @@ export function EditorCanvas({
     if (standalonePreview) return;
     const syncDom = (sec: number) => {
       if (timecodeRef.current) {
-        timecodeRef.current.textContent = formatTimecode(sec);
+        timecodeRef.current.textContent = preciseTime(sec);
       }
       applyTransitionPreviewDom(
         sec,
@@ -357,12 +473,18 @@ export function EditorCanvas({
     const speed = Math.max(0.25, Math.min(4, activeClip.speed || 1));
     video.playbackRate = speed;
     video.muted = activeClip.muted || doc.output.masterVolume <= 0;
-    video.volume = Math.max(0, Math.min(1, activeClip.volume * doc.output.masterVolume));
+    const peak = clipGain(activeClip, doc.output.masterVolume);
+    const duration = getClipMediaDuration(activeClip);
+    const updateVolume = (sec: number) => {
+      mixer.setVolume(video, fadedGain(activeClip, sec, duration, peak), peak);
+    };
+    updateVolume(clock.get());
     const bgVideo = bgVideoRef.current;
     if (bgVideo) {
       bgVideo.playbackRate = speed;
     }
-  }, [standalonePreview, activeClip, doc.output.masterVolume]);
+    if (isPlaying) return clock.subscribe(updateVolume);
+  }, [standalonePreview, activeClip, doc.output.masterVolume, clock, mixer, isPlaying]);
 
   // Seek ONLY when paused/scrubbed, user explicitly jumped (seekVersion changed), or clip changed.
   // NEVER seek mid-playback during normal forward decoding — let the hardware decoder own video.currentTime!
@@ -399,7 +521,7 @@ export function EditorCanvas({
       : Math.min(activeClip.trimOut - 0.015, activeClip.trimIn + clampedMediaOffset * speed);
 
     // For seamless playback across a split on the same source file, avoid flushing decoder if already aligned
-    const threshold = isPlaying && clipChanged && !explicitSeek ? 0.12 : 0.02;
+    const threshold = isPlaying && clipChanged && !explicitSeek ? 0.12 : 0.0005;
     if (Number.isFinite(targetSourceSec) && video.readyState >= 1) {
       if (Math.abs(video.currentTime - targetSourceSec) > threshold) {
         try {
@@ -410,7 +532,7 @@ export function EditorCanvas({
       }
     }
 
-    if (bgVideo && bgVideo.readyState >= 1 && Math.abs(bgVideo.currentTime - targetSourceSec) > 0.15) {
+    if (bgVideo && bgVideo.readyState >= 1 && Math.abs(bgVideo.currentTime - targetSourceSec) > threshold) {
       try {
         bgVideo.currentTime = targetSourceSec;
       } catch {
@@ -438,12 +560,10 @@ export function EditorCanvas({
     if (standalonePreview) return;
     const video = videoRef.current;
     const bgVideo = bgVideoRef.current;
-    const audio = audioRef.current;
 
     if (!isPlaying) {
       video?.pause();
       bgVideo?.pause();
-      audio?.pause();
       return;
     }
 
@@ -477,53 +597,6 @@ export function EditorCanvas({
       bgVideo?.pause();
     }
 
-    const syncAudioClipAt = (timelineSec: number, allowPlay: boolean) => {
-      if (!audio) return;
-      const list = audioClipsRef.current;
-      const matched = list.find((clip) => {
-        const dur = getAudioClipDuration(clip);
-        return timelineSec >= clip.timelineStart && timelineSec < clip.timelineStart + dur;
-      });
-      if (!matched || matched.muted) {
-        if (!audio.paused) audio.pause();
-        return;
-      }
-      const nextSrc = toLocalFileUrl(matched.path);
-      if (audio.src !== nextSrc) {
-        audio.src = nextSrc;
-      }
-      const localAudioSec = timelineSec - matched.timelineStart;
-      const audioDur = getAudioClipDuration(matched);
-      let fadeGain = 1;
-      if (matched.fadeInSec > 0.01 && localAudioSec < matched.fadeInSec) {
-        fadeGain = Math.min(fadeGain, Math.max(0, localAudioSec / matched.fadeInSec));
-      }
-      if (matched.fadeOutSec > 0.01 && localAudioSec > audioDur - matched.fadeOutSec) {
-        fadeGain = Math.min(fadeGain, Math.max(0, (audioDur - localAudioSec) / matched.fadeOutSec));
-      }
-      const targetSourceTime = matched.trimIn + localAudioSec;
-      audio.volume = Math.max(0, Math.min(1, matched.volume * doc.output.masterVolume * fadeGain));
-      if (allowPlay) {
-        if (audio.paused) {
-          try {
-            audio.currentTime = targetSourceTime;
-          } catch {
-            // Ignore
-          }
-          void audio.play().catch(() => {});
-        } else if (Math.abs(audio.currentTime - targetSourceTime) > 0.35) {
-          try {
-            audio.currentTime = targetSourceTime;
-          } catch {
-            // Ignore
-          }
-        }
-      }
-    };
-
-    syncAudioClipAt(clock.get(), true);
-
-    let rafId = 0;
     let lastTs = performance.now();
     let lastReverseSeekTs = 0;
     let advancingClip = false;
@@ -541,10 +614,9 @@ export function EditorCanvas({
         if (bgVideoRef.current && !bgVideoRef.current.paused) bgVideoRef.current.pause();
         const timelineSec = Math.min(totalEnd, clock.get() + dt);
         if (timelineSec >= totalEnd - 0.015) {
-          audio?.pause();
           clock.set(totalEnd);
           onStopPlayback(totalEnd);
-          return;
+          return false;
         }
         clock.set(timelineSec);
         const nextOverlayKey = computeVisibleOverlayIds(overlaysRef.current, timelineSec);
@@ -552,9 +624,7 @@ export function EditorCanvas({
           lastOverlayKeyRef.current = nextOverlayKey;
           setLiveOverlayIds(nextOverlayKey);
         }
-        syncAudioClipAt(timelineSec, true);
-        rafId = requestAnimationFrame(tick);
-        return;
+        return true;
       }
 
       // Case B: Playhead is inside a V1 video clip
@@ -613,8 +683,7 @@ export function EditorCanvas({
           advancingClip = true;
           clock.set(nextClip.timelineStart);
           onSyncPlayhead(nextClip.timelineStart);
-          rafId = requestAnimationFrame(tick);
-          return;
+          return true;
         }
         // End of V1 track: pause video immediately; if A1 audio or T1 text extends further, continue over black screen
         if (!vid.paused) vid.pause();
@@ -624,14 +693,12 @@ export function EditorCanvas({
           activeClipIndexRef.current = -1;
           clock.set(clipEnd);
           onSyncPlayhead(clipEnd);
-          rafId = requestAnimationFrame(tick);
-          return;
+          return true;
         }
         // End of all media: pause and park on final black screen instead of snapping back to 0
-        audio?.pause();
         clock.set(totalEnd);
         onStopPlayback(totalEnd);
-        return;
+        return false;
       }
 
       if (!reachedClipEnd) {
@@ -647,15 +714,11 @@ export function EditorCanvas({
         setLiveOverlayIds(nextOverlayKey);
       }
 
-      // Gently keep active A1 audio clip aligned without thrashing
-      syncAudioClipAt(timelineSec, true);
-
-      rafId = requestAnimationFrame(tick);
+      return true;
     };
 
-    rafId = requestAnimationFrame(tick);
-    return () => cancelAnimationFrame(rafId);
-  }, [standalonePreview, isPlaying, audioClips, doc.output.masterVolume, clock, onSyncPlayhead, onStopPlayback]);
+    return schedulePlayback(tick);
+  }, [standalonePreview, isPlaying, clock, onSyncPlayhead, onStopPlayback]);
 
   const startOverlayDrag = (event: React.PointerEvent, overlay: EditorTextOverlay) => {
     event.stopPropagation();
@@ -685,25 +748,23 @@ export function EditorCanvas({
     window.addEventListener('pointerup', onUp);
   };
 
-  const stepFrame = (deltaSec: number) => {
-    const next = Math.max(0, Math.min(totalDuration, clock.get() + deltaSec));
-    onSeek(Math.round(next * 1000) / 1000);
-  };
+  const parsedTime = timeDraft === null ? null : parseTimelineTime(timeDraft);
 
   const fontScale = fittedBox.height / Math.max(1, doc.output.height);
 
   return (
-    <section className="flex min-h-0 flex-1 flex-col overflow-hidden bg-gray-50">
+    <section className="flex min-h-0 min-w-0 flex-1 flex-col overflow-hidden rounded-12 border border-gray-300/70 bg-gray-50">
       {/* Minimal top info bar */}
-      <div className="flex h-32 shrink-0 items-center justify-between px-16">
-        <div className="flex items-center gap-8">
-          <span className="text-[11px] font-medium text-gray-600">
+      <div className="flex h-40 shrink-0 items-center gap-8 border-b border-gray-300/70 bg-gray-75 px-8">
+        <PanelButton side="left" label={t`Media library`} open={mediaOpen} onClick={() => onTogglePanel('media')} />
+        <div className="flex min-w-0 flex-1 items-center gap-8">
+          <span className="truncate text-body-strong text-gray-900">
             {standalonePreview ? <Trans>Exported video preview</Trans> : <Trans>Canvas preview</Trans>}
           </span>
           {standalonePreview ? (
-            <span className="truncate text-[11px] text-gray-900">{standalonePreview.name}</span>
+            <span className="truncate text-caption text-gray-900">{standalonePreview.name}</span>
           ) : (
-            <span className="text-[11px] text-gray-500 tabular-nums">
+            <span className="truncate text-caption text-gray-700 tabular-nums">
               {doc.output.width}×{doc.output.height} · {doc.output.fps} FPS
             </span>
           )}
@@ -713,7 +774,7 @@ export function EditorCanvas({
           <button
             type="button"
             onClick={onExitStandalonePreview}
-            className="cursor-pointer rounded-4 bg-gray-200 px-8 py-2 text-[11px] font-medium text-gray-900 hover:bg-gray-300"
+            className="cursor-pointer rounded-4 bg-gray-200 px-8 py-2 text-caption font-medium text-gray-900 hover:bg-gray-300"
           >
             <Trans>Back to timeline</Trans>
           </button>
@@ -723,13 +784,13 @@ export function EditorCanvas({
               type="button"
               onClick={onToggleCanvasPanel}
               className={clsx(
-                'flex h-24 cursor-pointer items-center gap-4 rounded-4 px-8 text-[11px] tabular-nums transition-colors',
+                'flex h-28 shrink-0 cursor-pointer items-center gap-4 rounded-6 px-8 text-caption tabular-nums transition-colors',
                 isCanvasPanelOpen
-                  ? 'bg-gray-200 font-medium text-gray-900'
-                  : 'bg-gray-75 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900',
+                  ? 'bg-blue-500/15 font-medium text-blue-700 dark:text-blue-400'
+                  : 'bg-gray-100 text-gray-800 hover:bg-gray-200',
               )}
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
                 <rect x="3.5" y="4.5" width="13" height="11" rx="1.8" stroke="currentColor" strokeWidth="1.4" />
                 <path d="M7 8H13M7 12H11" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
               </svg>
@@ -739,18 +800,40 @@ export function EditorCanvas({
             </button>
           </EditorTooltip>
         )}
+        <PanelButton
+          side="right"
+          label={doc.clips.length ? t`Clip properties` : t`Canvas settings`}
+          open={inspectorOpen}
+          onClick={() => onTogglePanel('inspector')}
+        />
       </div>
 
       {/* Stage area */}
       <div
         ref={stageContainerRef}
+        onDragOver={(event) => {
+          if (hasStageContent || isImporting || !canDropMedia(event.dataTransfer)) return;
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+          setDragging(true);
+        }}
+        onDragLeave={(event) => {
+          if (!event.currentTarget.contains(event.relatedTarget as Node | null)) setDragging(false);
+        }}
+        onDrop={(event) => {
+          event.preventDefault();
+          setDragging(false);
+          if (hasStageContent || isImporting) return;
+          dropEditorMedia(event.dataTransfer, 0, onDropPanelMedia, onDropLocalFiles);
+        }}
         onClick={() => {
           if (!standalonePreview) onSelect({ kind: 'none' });
         }}
-        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-gray-50 px-16 py-8 select-none"
+        className="relative flex min-h-0 flex-1 items-center justify-center overflow-hidden bg-gray-50 p-8 select-none"
       >
         {hasStageContent ? (
           <div
+            key={standalonePreview ? 'export' : 'timeline'}
             ref={canvasBoxRef}
             style={{ width: fittedBox.width, height: fittedBox.height }}
             className="relative overflow-hidden rounded-4 bg-black ring-1 ring-gray-300/40"
@@ -792,10 +875,16 @@ export function EditorCanvas({
                 )}
 
                 <video
-                  ref={videoRef}
+                  ref={attachVideo}
                   src={activeSrc}
                   playsInline={true}
                   preload="auto"
+                  onLoadStart={() => {
+                    if (!standalonePreview) return;
+                    setStandalonePlaying(false);
+                    setStandaloneTime(0);
+                    setStandaloneDuration(0);
+                  }}
                   onLoadedMetadata={(event) => {
                     const vid = event.currentTarget;
                     if (standalonePreview) {
@@ -813,8 +902,9 @@ export function EditorCanvas({
                         : Math.min(clip.trimOut, clip.trimIn + clampedLocal * speed);
                       vid.playbackRate = speed;
                       vid.muted = clip.muted || doc.output.masterVolume <= 0;
-                      vid.volume = Math.max(0, Math.min(1, clip.volume * doc.output.masterVolume));
-                      if (target > 0.02) {
+                      const peak = clipGain(clip, doc.output.masterVolume);
+                      mixer.setVolume(vid, fadedGain(clip, clock.get(), mediaDur, peak), peak);
+                      if (target > 0.0005) {
                         try {
                           vid.currentTime = target;
                         } catch {
@@ -882,28 +972,104 @@ export function EditorCanvas({
               })}
           </div>
         ) : (
-          <div className="flex flex-col items-center gap-8 text-gray-600">
-            <svg viewBox="0 0 24 24" className="size-32 opacity-40" fill="none" aria-hidden="true">
-              <rect x="3" y="5" width="18" height="14" rx="2" stroke="currentColor" strokeWidth="1.5" />
-              <path d="M10 9.5L15 12L10 14.5V9.5Z" fill="currentColor" />
-            </svg>
-            <p className="text-caption">
-              <Trans>Add clips from the media library on the left to start editing</Trans>
-            </p>
+          <div key="empty" className="relative flex size-full items-center justify-center">
+            <div
+              style={{ width: fittedBox.width, height: fittedBox.height }}
+              className={clsx(
+                'absolute rounded-12 border border-dashed',
+                dragging
+                  ? 'border-blue-500 bg-blue-500/10'
+                  : 'border-gray-400 bg-linear-to-b from-gray-100/60 to-gray-75/50',
+              )}
+            />
+            <div className="relative flex max-h-full flex-col items-center gap-12 text-center">
+              {fittedBox.height >= 170 && (
+                <svg
+                  viewBox="0 0 48 48"
+                  className="size-48 shrink-0 fill-none text-blue-700 dark:text-blue-400"
+                  stroke="currentColor"
+                  strokeWidth="2"
+                  aria-hidden="true"
+                >
+                  <rect x="5" y="8" width="38" height="32" rx="5" fill="currentColor" fillOpacity="0.08" />
+                  <path d="M12 8v32M36 8v32M5 16h7M5 24h7M5 32h7M36 16h7M36 24h7M36 32h7" />
+                  <path d="M21 18l9 6-9 6z" fill="currentColor" strokeLinejoin="round" />
+                </svg>
+              )}
+              <p className="text-body-strong text-gray-900">
+                {dragging ? <Trans>Drop files to import</Trans> : <Trans>Add clips</Trans>}
+              </p>
+              {fittedBox.height >= 130 && fittedBox.width >= 205 && (
+                <p className="text-caption text-gray-700">
+                  <Trans>Supports local videos and BGM audio</Trans>
+                </p>
+              )}
+              <button
+                type="button"
+                disabled={isImporting}
+                onClick={onImportLocalMedia}
+                className="h-32 shrink-0 cursor-pointer rounded-8 bg-blue-700 px-16 text-caption font-medium text-white hover:opacity-90 disabled:opacity-50 dark:bg-blue-400 dark:text-black"
+              >
+                {isImporting ? <Trans>Importing...</Trans> : <Trans>+ Import</Trans>}
+              </button>
+            </div>
           </div>
         )}
 
-        {bgmSrc && !standalonePreview && <audio ref={audioRef} src={bgmSrc} preload="auto" className="hidden" />}
+        {!standalonePreview &&
+          rows.map((row, index) => (
+            <AudioPreview
+              key={index}
+              mixer={mixer}
+              row={row}
+              clock={clock}
+              master={doc.output.masterVolume}
+              isPlaying={isPlaying}
+              seekVersion={seekVersion}
+            />
+          ))}
       </div>
 
-      {/* Clean CapCut-style transport bar */}
-      <div className="flex h-[38px] shrink-0 items-center justify-between gap-12 px-16">
-        <div className="flex items-center gap-4 text-[11px] tabular-nums">
-          <span ref={timecodeRef} className="font-medium text-gray-900">
-            {formatTimecode(standalonePreview ? standaloneTime : playheadSec)}
-          </span>
+      {/* Preview controls */}
+      <div className="grid h-48 shrink-0 grid-cols-[1fr_auto_1fr] items-center gap-8 border-t border-gray-300/70 bg-gray-75 px-12">
+        <div className="flex items-center gap-4 text-caption tabular-nums">
+          {standalonePreview ? (
+            <span>{formatTimecode(standaloneTime)}</span>
+          ) : timeDraft === null ? (
+            <button
+              type="button"
+              ref={timecodeRef}
+              title={t({ message: 'Edit', context: 'Button' }) + ' · 00:00.000'}
+              onClick={() => {
+                const current = clock.get();
+                onSeek(current);
+                setTimeDraft(preciseTime(current));
+              }}
+              className="cursor-text rounded-4 px-2 py-4 font-medium text-blue-700 hover:bg-gray-200 dark:text-blue-400"
+            >
+              {preciseTime(playheadSec)}
+            </button>
+          ) : (
+            <input
+              autoFocus={true}
+              aria-label={t`Canvas preview`}
+              aria-invalid={parsedTime === null}
+              value={timeDraft}
+              onFocus={(event) => event.target.select()}
+              onChange={(event) => setTimeDraft(event.target.value)}
+              onBlur={() => setTimeDraft(null)}
+              onKeyDown={(event) => {
+                if (event.key === 'Escape') setTimeDraft(null);
+                if (event.key === 'Enter' && parsedTime !== null) {
+                  onSeek(Math.min(totalDuration, parsedTime));
+                  setTimeDraft(null);
+                }
+              }}
+              className="w-[96px] rounded-4 bg-gray-100 p-4 text-gray-900 outline-blue-500 aria-invalid:outline-red-500"
+            />
+          )}
           <span className="text-gray-500">/</span>
-          <span className="text-gray-600">
+          <span className="text-gray-700">
             {formatTimecode(standalonePreview ? standaloneDuration : totalDuration)}
           </span>
         </div>
@@ -915,9 +1081,9 @@ export function EditorCanvas({
                 <button
                   type="button"
                   onClick={() => onSeek(0)}
-                  className="flex size-24 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
+                  className="flex size-28 cursor-pointer items-center justify-center rounded-4 text-gray-700 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
                 >
-                  <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
                     <path
                       d="M5 5.5V14.5M14.5 5.5L8 10L14.5 14.5V5.5Z"
                       stroke="currentColor"
@@ -930,10 +1096,10 @@ export function EditorCanvas({
               <EditorTooltip label={<Trans>Previous frame</Trans>} shortcut="←">
                 <button
                   type="button"
-                  onClick={() => stepFrame(-1 / Math.max(24, doc.output.fps))}
-                  className="flex size-24 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
+                  onClick={() => onStepFrame(-1)}
+                  className="flex size-28 cursor-pointer items-center justify-center rounded-4 text-gray-700 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
                 >
-                  <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                  <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
                     <path
                       d="M12.5 5.5L7.5 10L12.5 14.5"
                       stroke="currentColor"
@@ -954,6 +1120,7 @@ export function EditorCanvas({
             /* oxlint-enable lingui/no-unlocalized-strings */
           >
             <button
+              ref={playButtonRef}
               type="button"
               onClick={() => {
                 if (standalonePreview) {
@@ -965,7 +1132,7 @@ export function EditorCanvas({
                   onTogglePlay();
                 }
               }}
-              className="flex size-28 cursor-pointer items-center justify-center rounded-full bg-gray-900 text-gray-50 transition-transform hover:scale-105"
+              className="flex size-32 cursor-pointer items-center justify-center rounded-full bg-blue-700 text-white transition-transform hover:scale-105 dark:bg-blue-400 dark:text-black"
             >
               {(standalonePreview ? standalonePlaying : isPlaying) ? (
                 <svg viewBox="0 0 20 20" className="size-16" fill="currentColor" aria-hidden="true">
@@ -984,10 +1151,10 @@ export function EditorCanvas({
             <EditorTooltip label={<Trans>Next frame</Trans>} shortcut="→">
               <button
                 type="button"
-                onClick={() => stepFrame(1 / Math.max(24, doc.output.fps))}
-                className="flex size-24 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
+                onClick={() => onStepFrame(1)}
+                className="flex size-28 cursor-pointer items-center justify-center rounded-4 text-gray-700 transition-colors hover:bg-gray-200/60 hover:text-gray-900"
               >
-                <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+                <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
                   <path
                     d="M7.5 5.5L12.5 10L7.5 14.5"
                     stroke="currentColor"
@@ -1001,8 +1168,8 @@ export function EditorCanvas({
           )}
         </div>
 
-        <div className="flex items-center gap-8">
-          <svg viewBox="0 0 20 20" className="size-16 text-gray-600" fill="none" aria-hidden="true">
+        <div className="flex items-center gap-8 justify-self-end" title={volumeLabel}>
+          <svg viewBox="0 0 20 20" className="size-16 fill-none text-gray-700" aria-hidden="true">
             <path
               d="M3.5 8H6.5L11 4.5V15.5L6.5 12H3.5V8Z"
               stroke="currentColor"
@@ -1018,15 +1185,21 @@ export function EditorCanvas({
           </svg>
           <ProSlider
             min={0}
-            max={2}
+            max={standalonePreview ? 1 : 2}
             step={0.05}
-            value={doc.output.masterVolume}
+            value={volume}
+            ariaLabel={volumeLabel}
             defaultValue={1}
-            widthClassName="w-[76px]"
-            onChange={onChangeMasterVolume}
+            widthClassName="w-48 xl:w-[76px]"
+            onChange={standalonePreview ? setMonitorVolume : onChangeMasterVolume}
           />
-          <span className="w-32 text-right text-[11px] text-gray-600 tabular-nums">
-            {Math.round(doc.output.masterVolume * 100)}%
+          <span
+            className={clsx(
+              'w-40 text-right text-caption tabular-nums',
+              volume > 1 ? 'text-orange-700 dark:text-orange-400' : 'text-gray-700',
+            )}
+          >
+            {Math.round(volume * 100)}%
           </span>
         </div>
       </div>

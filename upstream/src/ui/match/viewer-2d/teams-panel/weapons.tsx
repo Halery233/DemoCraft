@@ -10,7 +10,7 @@ type Props = {
 
 export function Weapons({ weapons, currentWeapon, playerName }: Props) {
   return (
-    <div className="flex flex-wrap gap-x-4 opacity-50">
+    <div className="flex flex-wrap gap-x-4 opacity-50 max-md:hidden">
       {weapons
         .filter((weaponName) => weaponName !== currentWeapon)
         .map((weaponName, index) => {

@@ -106,7 +106,7 @@ export function PendingDownloadsPopover() {
           aria-expanded={open}
           onClick={() => setOpen((prev) => !prev)}
           className={clsx(
-            'relative inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full transition-all duration-85 active:scale-[0.98]',
+            'relative inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full transition-all duration-85 active:scale-[0.98] max-xl:size-32',
             open ? 'bg-gray-200 text-gray-900' : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
           )}
         >
@@ -123,7 +123,7 @@ export function PendingDownloadsPopover() {
       </Tooltip>
 
       {open && (
-        <div className="absolute right-0 z-40 mt-8 flex w-[380px] max-w-[90vw] flex-col gap-12 rounded-18 border border-gray-300/60 bg-gray-75 p-16 shadow-2xl">
+        <div className="absolute right-0 z-40 mt-8 flex w-[380px] max-w-[90vw] flex-col gap-12 rounded-18 border border-gray-300/60 bg-gray-75 p-16 shadow-2xl max-md:fixed max-md:right-12">
           <div className="flex items-center justify-between gap-8">
             <div className="flex items-center gap-8">
               <p className="text-body-strong text-gray-900">

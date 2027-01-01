@@ -12,26 +12,27 @@ import { MatchOverviewProvider } from './match-overview-provider';
 
 function buildValvePlayerFromMatch(match: Match, player: MatchPlayer): ValvePlayer {
   const isTeamA = player.teamName === match.teamA.name;
+  const counts = new Map<
+    number,
+    Pick<ValvePlayerRound, 'killCount' | 'headshotCount' | 'assistCount' | 'deathCount'>
+  >();
+  for (const kill of match.kills) {
+    const stats = counts.get(kill.roundNumber) ?? { killCount: 0, headshotCount: 0, deathCount: 0, assistCount: 0 };
+    if (kill.killerSteamId === player.steamId) {
+      stats.killCount++;
+      if (kill.isHeadshot) stats.headshotCount++;
+    }
+    if (kill.victimSteamId === player.steamId) stats.deathCount++;
+    if (kill.assisterSteamId === player.steamId) stats.assistCount++;
+    counts.set(kill.roundNumber, stats);
+  }
   const rounds: ValvePlayerRound[] = match.rounds.map((round) => {
-    const playerKills = match.kills.filter(
-      (kill) => kill.roundNumber === round.number && kill.killerSteamId === player.steamId,
-    );
-    const headshotCount = playerKills.filter((kill) => kill.isHeadshot).length;
-    const deathCount = match.kills.filter(
-      (kill) => kill.roundNumber === round.number && kill.victimSteamId === player.steamId,
-    ).length;
-    const assistCount = match.kills.filter(
-      (kill) => kill.roundNumber === round.number && kill.assisterSteamId === player.steamId,
-    ).length;
     const teamNumber = isTeamA ? round.teamASide : round.teamBSide;
     const hasWon = round.winnerSide === teamNumber;
 
     return {
       number: round.number,
-      killCount: playerKills.length,
-      deathCount,
-      assistCount,
-      headshotCount,
+      ...(counts.get(round.number) ?? { killCount: 0, headshotCount: 0, deathCount: 0, assistCount: 0 }),
       mvpCount: 0,
       hasWon,
       teamNumber,
@@ -57,7 +58,7 @@ function SelectedPlayerPerformance({ match, player }: { match: Match; player: Ma
   const valvePlayer = useMemo(() => buildValvePlayerFromMatch(match, player), [match, player]);
 
   return (
-    <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-20 py-12">
+    <section className="rounded-16 border border-gray-300/60 bg-gray-75 px-20 py-12">
       <PerformanceTimeline player={valvePlayer} demoPath={match.demoFilePath} game={match.game} />
     </section>
   );
@@ -67,13 +68,13 @@ export function MatchOverview() {
   const match = useCurrentMatch();
 
   return (
-    <MatchOverviewProvider>
+    <MatchOverviewProvider key={match.checksum}>
       {({ tableTeamA, tableTeamB, selectedPlayer }) => {
         return (
           <Content>
-            <div className="mx-auto flex w-full max-w-[1440px] flex-col gap-12">
-              <MatchInformation match={match} />
-              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-12">
+            <div className="mx-auto flex w-full max-w-match-table flex-col gap-12">
+              <MatchInformation match={match} selectedPlayer={selectedPlayer} />
+              <section className="rounded-16 border border-gray-300/60 bg-gray-75 px-16 py-12">
                 <Scoreboard
                   teamName={match.teamA.name}
                   table={tableTeamA}
@@ -81,10 +82,10 @@ export function MatchOverview() {
                   scoreOppositeTeam={match.teamB.score}
                 />
               </section>
-              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-10">
+              <section className="rounded-16 border border-gray-300/60 bg-gray-75 px-16 py-10">
                 <RoundsTimeline rounds={match.rounds} />
               </section>
-              <section className="rounded-18 border border-gray-300/30 bg-gray-75 px-16 py-12">
+              <section className="rounded-16 border border-gray-300/60 bg-gray-75 px-16 py-12">
                 <Scoreboard
                   teamName={match.teamB.name}
                   table={tableTeamB}

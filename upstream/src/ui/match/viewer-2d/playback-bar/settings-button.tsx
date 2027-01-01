@@ -12,7 +12,7 @@ function SettingsPopover() {
   const { settings, updateSettings, resetSettings } = useViewerContext();
 
   return (
-    <div className="flex w-[320px] flex-col gap-y-8 rounded-8 bg-gray-100 p-8">
+    <div className="flex w-[320px] flex-col gap-y-8 rounded-8 border border-gray-300 bg-gray-100 p-8">
       <p className="text-body-strong">
         <Trans>Settings</Trans>
       </p>

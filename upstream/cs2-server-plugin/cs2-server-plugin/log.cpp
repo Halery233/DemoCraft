@@ -30,7 +30,7 @@ void Log(const char* message, ...) {
     vsnprintf(buf, sizeof(buf), message, args);
     va_end(args);
     LogToFile(buf);
-    ConColorMsg(Color(227, 0, 255, 255), "CSDM: %s\n", buf);
+    ConColorMsg(Color(227, 0, 255, 255), "DemoCraft: %s\n", buf);
 }
 
 void PluginError(const char* message, ...) {
@@ -48,7 +48,7 @@ void PluginError(const char* message, ...) {
 #ifdef _WIN32
     // The SDK's Plat_FatalError logs and exits without a dialog.
     // We want a dialog, so we use the SDK's message box function and exit.
-    Plat_MessageBox("CS Demo Manager", dialogMessage);
+    Plat_MessageBox("DemoCraft", dialogMessage);
     Plat_ExitProcess(EXIT_FAILURE);
 #else
     // The SDK has no message box on Linux, so we use SDL to show one.
@@ -56,9 +56,9 @@ void PluginError(const char* message, ...) {
     if (sdlLib != NULL) {
         auto showMessageBox = (SdlShowSimpleMessageBoxFn)dlsym(sdlLib, "SDL_ShowSimpleMessageBox");
         if (showMessageBox != NULL) {
-            showMessageBox(SDL_MESSAGEBOX_ERROR, "CS Demo Manager", dialogMessage, NULL);
+            showMessageBox(SDL_MESSAGEBOX_ERROR, "DemoCraft", dialogMessage, NULL);
         }
     }
-    Plat_FatalError("CSDM: %s\n\nAborting.", buf);
+    Plat_FatalError("DemoCraft: %s\n\nAborting.", buf);
 #endif
 }

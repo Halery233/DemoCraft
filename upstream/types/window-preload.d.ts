@@ -115,6 +115,7 @@ declare global {
     shouldShowChangelog: () => Promise<boolean>;
     getDemoAudioFilePath: typeof getDemoAudioFilePath;
     getDemoAudioData: typeof getDemoAudioData;
+    getCounterStrikeExecutablePath: (game: Game) => Promise<PreloadResult<string>>;
     getCounterStrikeLogFilePath: (game: Game) => Promise<PreloadResult<string>>;
     clearClipboard: () => Promise<void>;
     getClipboardText: () => Promise<string>;

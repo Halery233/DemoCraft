@@ -1,15 +1,15 @@
 import React, { useState } from 'react';
 import clsx from 'clsx';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
+import { preciseTime } from './editor-time';
 import { Switch } from 'csdm/ui/components/inputs/switch';
 import {
   CANVAS_PRESETS,
-  FILTER_SWATCH_MAP,
   FONT_FAMILIES,
   formatTimecode,
   getAudioClipDuration,
   getClipTimelineDuration,
-  getDocumentTotalDuration,
+  getVideoDuration,
   normalizeDocAudioClips,
   TEXT_PRESETS,
   type EditorAudioClip,
@@ -24,6 +24,7 @@ import {
   type LiteCutFilterId,
   type LiteCutTransitionType,
 } from './editor-types';
+import { FilterGallery } from './filter-gallery';
 import { ProSlider } from './pro-slider';
 import { formatCleanClipTitle } from './video-thumbnails';
 
@@ -63,17 +64,6 @@ const TRANSITION_CHOICES: { id: LiteCutTransitionType; label: React.ReactNode }[
   { id: 'slide_down', label: <Trans>Slide down</Trans> },
 ];
 
-const FILTER_CHOICES: { id: LiteCutFilterId; label: React.ReactNode }[] = [
-  { id: 'none', label: <Trans>Original</Trans> },
-  { id: 'esports', label: <Trans>Esports</Trans> },
-  { id: 'cold', label: <Trans>Cool</Trans> },
-  { id: 'warm', label: <Trans>Warm</Trans> },
-  { id: 'vintage', label: <Trans>Vintage</Trans> },
-  { id: 'highcon', label: <Trans>High contrast</Trans> },
-  { id: 'fade', label: <Trans>Faded</Trans> },
-  { id: 'night', label: <Trans>Night ops</Trans> },
-];
-
 function SliderField({
   label,
   valueDisplay,
@@ -95,13 +85,23 @@ function SliderField({
   centerOrigin?: boolean;
   onChange: (v: number) => void;
 }) {
+  const labelId = React.useId();
   return (
-    <div className="flex flex-col gap-4">
-      <div className="flex items-center justify-between text-[11px]">
-        <span className="text-gray-600">{label}</span>
-        <span className="text-gray-900 tabular-nums">{valueDisplay}</span>
-      </div>
+    <div
+      className={clsx(
+        'grid items-center text-caption',
+        centerOrigin ? 'grid-cols-[auto_1fr_auto] gap-12' : 'grid-cols-[1fr_auto] gap-4',
+      )}
+    >
+      <span id={labelId} className="col-start-1 row-start-1 min-w-48 text-gray-700">
+        {label}
+      </span>
+      <span className="-col-start-2 row-start-1 min-w-40 rounded-4 bg-gray-100 px-8 py-2 text-center font-medium text-gray-900 tabular-nums">
+        {valueDisplay}
+      </span>
       <ProSlider
+        ariaLabelledBy={labelId}
+        widthClassName={centerOrigin ? 'col-start-2 row-start-1 w-full' : 'col-span-full w-full'}
         min={min}
         max={max}
         step={step}
@@ -132,6 +132,7 @@ export const EditorInspector = React.memo(function EditorInspector({
   onUpdateOutput,
   onChangeCanvas,
 }: Props) {
+  const { t } = useLingui();
   const [clipTab, setClipTab] = useState<ClipInspectorTab>('visual');
 
   const audioClips = normalizeDocAudioClips(doc);
@@ -146,7 +147,7 @@ export const EditorInspector = React.memo(function EditorInspector({
   const isBgmSelected = Boolean(selectedAudioClip);
   const isCanvasView = showCanvasPanel && selection.kind === 'none';
   const isGlobalClipsView = !selectedClip && !selectedOverlay && !selectedTransition && !isBgmSelected && !isCanvasView;
-  const videoDuration = getDocumentTotalDuration(doc);
+  const videoDuration = getVideoDuration(doc);
   const videoEndLabel = formatTimecode(videoDuration);
 
   const isClipLikeView = Boolean(selectedClip) || isGlobalClipsView;
@@ -176,14 +177,14 @@ export const EditorInspector = React.memo(function EditorInspector({
     ? activeFilter !== 'none' || activeBrightness !== 0 || activeContrast !== 0 || activeSaturation !== 0
     : doc.clips.some((c) => c.filterPreset !== 'none' || c.brightness !== 0 || c.contrast !== 0 || c.saturation !== 0);
 
-  const showCloseButton = !isGlobalClipsView;
+  const showCloseButton = !isGlobalClipsView && (!isCanvasView || hasClips);
 
   return (
-    <aside className="flex w-[280px] shrink-0 flex-col overflow-hidden border-l border-l-gray-300/70 bg-gray-75">
+    <aside className="flex h-full w-editor-inspector shrink-0 flex-col overflow-hidden rounded-12 border border-gray-300/70 bg-gray-75">
       {/* Header */}
-      <div className="flex h-[36px] shrink-0 items-center justify-between border-b border-b-gray-300/70 px-16">
+      <div className="flex h-40 shrink-0 items-center justify-between border-b border-b-gray-300/70 px-16">
         <div className="flex min-w-0 items-center gap-8">
-          <span className="truncate text-caption font-medium text-gray-900">
+          <span className="truncate text-body-strong text-gray-900">
             {selectedClip ? (
               <Trans>Clip properties</Trans>
             ) : selectedOverlay ? (
@@ -199,21 +200,24 @@ export const EditorInspector = React.memo(function EditorInspector({
             )}
           </span>
           {selectedClip && (
-            <span className="shrink-0 text-[11px] text-gray-500 tabular-nums">
+            <span className="shrink-0 text-caption text-gray-700 tabular-nums">
               {getClipTimelineDuration(selectedClip).toFixed(1)}s
             </span>
           )}
           {isGlobalClipsView && hasClips && (
-            <span className="shrink-0 text-[11px] text-gray-500 tabular-nums">({doc.clips.length})</span>
+            <span className="shrink-0 rounded-4 bg-blue-500/10 px-8 py-2 text-caption text-blue-700 tabular-nums dark:text-blue-400">
+              {doc.clips.length} <Trans>clips</Trans>
+            </span>
           )}
         </div>
         {showCloseButton && (
           <button
             type="button"
+            aria-label={t`Close`}
             onClick={onClose}
-            className="flex size-24 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-500 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="flex size-24 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
-            <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
               <path d="M6 6L14 14M14 6L6 14" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
             </svg>
           </button>
@@ -222,7 +226,7 @@ export const EditorInspector = React.memo(function EditorInspector({
 
       {/* Sub-tabs for single clip or all clips (CapCut style: Visual | Speed | Audio) */}
       {isClipLikeView && (
-        <div className="grid shrink-0 grid-cols-3 border-b border-b-gray-300/70 px-12 pt-4">
+        <div className="mx-12 mt-12 grid shrink-0 grid-cols-3 gap-2 rounded-8 bg-gray-100 p-4">
           {(
             [
               { key: 'visual', label: <Trans>Color & filter</Trans> },
@@ -235,14 +239,16 @@ export const EditorInspector = React.memo(function EditorInspector({
               <button
                 key={item.key}
                 type="button"
+                aria-pressed={active}
                 onClick={() => setClipTab(item.key)}
                 className={clsx(
-                  'relative cursor-pointer pt-4 pb-8 text-center text-[11px] transition-colors',
-                  active ? 'font-medium text-gray-900' : 'text-gray-600 hover:text-gray-800',
+                  'min-h-28 cursor-pointer rounded-6 text-center text-caption transition-colors',
+                  active
+                    ? 'bg-gray-75 font-medium text-blue-700 shadow-xs dark:bg-gray-300 dark:text-blue-400'
+                    : 'text-gray-700 hover:text-gray-900',
                 )}
               >
                 {item.label}
-                {active && <span className="absolute inset-x-8 bottom-0 h-2 rounded-full bg-gray-900" />}
               </button>
             );
           })}
@@ -258,21 +264,12 @@ export const EditorInspector = React.memo(function EditorInspector({
                 <span className="truncate text-caption font-medium text-gray-900">
                   {formatCleanClipTitle(selectedClip.name, selectedClip.kills)}
                 </span>
-                <span className="shrink-0 text-[11px] text-gray-500 tabular-nums">
+                <span className="shrink-0 text-caption text-gray-700 tabular-nums">
                   {formatTimecode(selectedClip.trimIn)} – {formatTimecode(selectedClip.trimOut)}
                 </span>
               </div>
-            ) : hasClips ? (
-              <div className="flex items-center justify-between gap-8 rounded-8 bg-gray-100/80 px-12 py-8">
-                <span className="text-[11px] font-medium text-gray-800">
-                  <Trans>Applies to all clips</Trans>
-                </span>
-                <span className="shrink-0 text-[11px] text-gray-500 tabular-nums">
-                  {doc.clips.length} <Trans>clips</Trans>
-                </span>
-              </div>
-            ) : (
-              <p className="rounded-8 bg-gray-100/70 p-12 text-[11px] leading-relaxed text-gray-500">
+            ) : hasClips ? null : (
+              <p className="rounded-8 bg-gray-100/70 p-12 text-caption leading-relaxed text-gray-700">
                 <Trans>Add clips to the timeline to adjust color, speed and audio for all clips.</Trans>
               </p>
             )}
@@ -280,33 +277,20 @@ export const EditorInspector = React.memo(function EditorInspector({
             {hasClips && clipTab === 'visual' && (
               <>
                 <div className="flex flex-col gap-8">
-                  <span className="text-[11px] font-medium text-gray-700">
+                  <span className="text-caption font-semibold text-gray-900">
                     <Trans>Filters</Trans>
                   </span>
-                  <div className="grid grid-cols-4 gap-4">
-                    {FILTER_CHOICES.map((f) => {
-                      const active = activeFilter === f.id;
-                      return (
-                        <button
-                          key={f.id}
-                          type="button"
-                          onClick={() => applyClipPatch({ filterPreset: f.id })}
-                          className={clsx(
-                            'flex cursor-pointer flex-col overflow-hidden rounded-4 text-center transition-all',
-                            active ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300/60 hover:ring-gray-500',
-                          )}
-                        >
-                          <div style={{ background: FILTER_SWATCH_MAP[f.id] }} className="h-[26px] w-full" />
-                          <span className="truncate bg-gray-100 p-2 text-[10px] text-gray-800">{f.label}</span>
-                        </button>
-                      );
-                    })}
-                  </div>
+                  <FilterGallery
+                    clips={doc.clips}
+                    selectedClip={selectedClip}
+                    compact={true}
+                    onApply={(filterPreset) => applyClipPatch({ filterPreset })}
+                  />
                 </div>
 
                 <div className="flex flex-col gap-12 border-t border-t-gray-300/60 pt-12">
                   <div className="flex items-center justify-between">
-                    <span className="text-[11px] font-medium text-gray-700">
+                    <span className="text-caption font-semibold text-gray-900">
                       <Trans>Color adjustments</Trans>
                     </span>
                     <button
@@ -320,7 +304,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                           saturation: 0,
                         })
                       }
-                      className="cursor-pointer rounded-4 bg-gray-100 px-8 py-2 text-[11px] text-gray-700 transition-colors hover:bg-gray-200 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
+                      className="cursor-pointer rounded-4 bg-gray-100 px-8 py-2 text-caption text-gray-700 transition-colors hover:bg-gray-200 hover:text-gray-900 disabled:cursor-not-allowed disabled:opacity-35"
                     >
                       <Trans>Reset</Trans>
                     </button>
@@ -383,7 +367,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                         type="button"
                         onClick={() => applyClipPatch({ speed: rate })}
                         className={clsx(
-                          'cursor-pointer rounded-4 py-4 text-[11px] tabular-nums transition-colors',
+                          'cursor-pointer rounded-4 py-4 text-caption tabular-nums transition-colors',
                           Math.abs(activeSpeed - rate) < 0.01
                             ? 'bg-gray-900 font-medium text-gray-50'
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
@@ -424,7 +408,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                               type="button"
                               onClick={() => onUpdateClip(selectedClip.id, { freezeFrameSec: sec })}
                               className={clsx(
-                                'cursor-pointer rounded-4 py-4 text-[11px] tabular-nums transition-colors',
+                                'cursor-pointer rounded-4 py-4 text-caption tabular-nums transition-colors',
                                 isActive
                                   ? 'bg-gray-900 font-medium text-gray-50'
                                   : 'bg-gray-100 text-gray-700 hover:bg-gray-200',
@@ -435,7 +419,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                           );
                         })}
                       </div>
-                      <p className="text-[11px] leading-relaxed text-gray-500">
+                      <p className="text-caption leading-relaxed text-gray-700">
                         <Trans>Holds the clip&apos;s final frame while BGM continues playing and fading out.</Trans>
                       </p>
                     </div>
@@ -443,7 +427,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                     <div className="flex flex-col gap-12 border-t border-t-gray-300/60 pt-12">
                       <SliderField
                         label={<Trans>Trim in</Trans>}
-                        valueDisplay={formatTimecode(selectedClip.trimIn)}
+                        valueDisplay={preciseTime(selectedClip.trimIn)}
                         min={0}
                         max={Math.max(0, selectedClip.trimOut - 0.2)}
                         step={0.05}
@@ -453,7 +437,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                       />
                       <SliderField
                         label={<Trans>Trim out</Trans>}
-                        valueDisplay={formatTimecode(selectedClip.trimOut)}
+                        valueDisplay={preciseTime(selectedClip.trimOut)}
                         min={Math.min(selectedClip.sourceDuration, selectedClip.trimIn + 0.2)}
                         max={selectedClip.sourceDuration}
                         step={0.05}
@@ -523,7 +507,7 @@ export const EditorInspector = React.memo(function EditorInspector({
         {selectedOverlay && (
           <>
             <div className="flex flex-col gap-8">
-              <label className="text-[11px] font-medium text-gray-600">
+              <label className="text-caption font-medium text-gray-700">
                 <Trans>Text content</Trans>
               </label>
               <textarea
@@ -536,7 +520,7 @@ export const EditorInspector = React.memo(function EditorInspector({
 
             <div className="flex flex-col gap-12">
               <div className="flex flex-col gap-4">
-                <label className="text-[11px] text-gray-600">
+                <label className="text-caption text-gray-700">
                   <Trans>Font</Trans>
                 </label>
                 <select
@@ -564,7 +548,7 @@ export const EditorInspector = React.memo(function EditorInspector({
               />
 
               <div className="flex items-center justify-between gap-8">
-                <span className="text-[11px] text-gray-600">
+                <span className="text-caption text-gray-700">
                   <Trans>Color</Trans>
                 </span>
                 <div className="flex items-center gap-4">
@@ -648,7 +632,7 @@ export const EditorInspector = React.memo(function EditorInspector({
                       fontWeight: preset.fontWeight,
                     })
                   }
-                  className="cursor-pointer rounded-4 bg-gray-100 px-8 py-4 text-[11px] text-gray-700 hover:bg-gray-200 hover:text-gray-900"
+                  className="cursor-pointer rounded-4 bg-gray-100 px-8 py-4 text-caption text-gray-700 hover:bg-gray-200 hover:text-gray-900"
                 >
                   {preset.sample}
                 </button>
@@ -716,7 +700,7 @@ export const EditorInspector = React.memo(function EditorInspector({
           <>
             <div className="rounded-8 bg-gray-100/80 px-12 py-8">
               <p className="truncate text-caption font-medium text-gray-900">{selectedAudioClip.name}</p>
-              <p className="mt-2 text-[11px] text-gray-500 tabular-nums">
+              <p className="mt-2 text-caption text-gray-700 tabular-nums">
                 {formatTimecode(selectedAudioClip.trimIn)} – {formatTimecode(selectedAudioClip.trimOut)} ·{' '}
                 {getAudioClipDuration(selectedAudioClip).toFixed(1)}s
               </p>
@@ -752,7 +736,7 @@ export const EditorInspector = React.memo(function EditorInspector({
             </div>
             <SliderField
               label={<Trans>Start offset</Trans>}
-              valueDisplay={formatTimecode(selectedAudioClip.timelineStart)}
+              valueDisplay={preciseTime(selectedAudioClip.timelineStart)}
               min={0}
               max={Math.max(60, Math.ceil(videoDuration))}
               step={0.1}
@@ -762,7 +746,7 @@ export const EditorInspector = React.memo(function EditorInspector({
             />
             <SliderField
               label={<Trans>Trim in</Trans>}
-              valueDisplay={formatTimecode(selectedAudioClip.trimIn)}
+              valueDisplay={preciseTime(selectedAudioClip.trimIn)}
               min={0}
               max={Math.max(0.2, selectedAudioClip.trimOut - 0.2)}
               step={0.1}
@@ -772,7 +756,7 @@ export const EditorInspector = React.memo(function EditorInspector({
             />
             <SliderField
               label={<Trans>Trim out</Trans>}
-              valueDisplay={formatTimecode(selectedAudioClip.trimOut)}
+              valueDisplay={preciseTime(selectedAudioClip.trimOut)}
               min={Math.min(selectedAudioClip.sourceDuration, selectedAudioClip.trimIn + 0.2)}
               max={Math.max(0.2, selectedAudioClip.sourceDuration)}
               step={0.1}
@@ -813,7 +797,7 @@ export const EditorInspector = React.memo(function EditorInspector({
         {isCanvasView && (
           <>
             <div className="flex flex-col gap-8">
-              <p className="text-[11px] font-medium text-gray-600">
+              <p className="text-caption font-medium text-gray-700">
                 <Trans>Canvas aspect ratio</Trans>
               </p>
               <div className="grid grid-cols-2 gap-8">
@@ -821,16 +805,27 @@ export const EditorInspector = React.memo(function EditorInspector({
                   <button
                     key={preset.id}
                     type="button"
+                    aria-pressed={doc.output.canvasId === preset.id}
                     onClick={() => onChangeCanvas(preset.id)}
                     className={clsx(
-                      'cursor-pointer rounded-8 px-10 py-8 text-left transition-all',
+                      'flex cursor-pointer flex-col items-center gap-2 rounded-8 px-8 py-10 transition-colors',
                       doc.output.canvasId === preset.id
-                        ? 'bg-gray-200 text-gray-900 ring-1 ring-gray-600'
+                        ? 'bg-blue-500/10 text-blue-700 ring-1 ring-blue-500 dark:text-blue-400'
                         : 'bg-gray-100 text-gray-700 ring-1 ring-gray-300/60 hover:bg-gray-200/60',
                     )}
                   >
+                    <div className="mb-4 flex size-32 items-center justify-center" aria-hidden="true">
+                      <span
+                        className="max-h-full max-w-full rounded-4 border-2 border-current"
+                        style={{
+                          aspectRatio: preset.width / preset.height,
+                          width: preset.width >= preset.height ? '100%' : undefined,
+                          height: preset.height > preset.width ? '100%' : undefined,
+                        }}
+                      />
+                    </div>
                     <p className="text-caption font-medium tabular-nums">{preset.tag}</p>
-                    <p className="text-[11px] text-gray-500 tabular-nums">
+                    <p className="text-caption text-gray-700 tabular-nums">
                       {preset.width}×{preset.height}
                     </p>
                   </button>
@@ -839,7 +834,7 @@ export const EditorInspector = React.memo(function EditorInspector({
             </div>
 
             <div className="flex flex-col gap-8 border-t border-t-gray-300/60 pt-12">
-              <p className="text-[11px] font-medium text-gray-600">
+              <p className="text-caption font-medium text-gray-700">
                 <Trans>Canvas fit mode</Trans>
               </p>
               <div className="grid grid-cols-3 gap-4 rounded-8 bg-gray-100 p-4">
@@ -855,10 +850,10 @@ export const EditorInspector = React.memo(function EditorInspector({
                     type="button"
                     onClick={() => onUpdateOutput({ canvasFit: item.id })}
                     className={clsx(
-                      'cursor-pointer rounded-4 py-4 text-[11px] transition-colors',
+                      'cursor-pointer rounded-4 py-4 text-caption transition-colors',
                       doc.output.canvasFit === item.id
                         ? 'bg-gray-900 font-medium text-gray-50'
-                        : 'text-gray-600 hover:text-gray-900',
+                        : 'text-gray-700 hover:text-gray-900',
                     )}
                   >
                     {item.label}

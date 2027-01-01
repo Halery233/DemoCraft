@@ -271,14 +271,17 @@ msgstr "Loading ban stats…"
 #: src/ui/settings/cameras/add-camera-dialog.tsx
 #: src/ui/settings/cameras/edit-camera-dialog.tsx
 #: src/ui/settings/downloads/5eplay-settings.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 #: src/ui/settings/downloads/renown-settings.tsx
 #: src/ui/settings/maps/add-map-dialog.tsx
 #: src/ui/settings/maps/edit-map-dialog.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
 #: src/ui/settings/ui/reset-tables-state.tsx
 #: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
 #: src/ui/settings/video/hlae/hlae-location.tsx
+#: src/ui/studio/studio-editor.tsx
 #: src/ui/team/heatmap/team-heatmap.tsx
 #: src/ui/videos/use-remove-videos.tsx
 #: src/ui/videos/video-entry.tsx
@@ -354,28 +357,28 @@ msgid "An error occurred while loading the application."
 msgstr "An error occurred while loading the application."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "It looks like you installed an older version of CS Demo Manager and the current database schema is not compatible with it."
-msgstr "It looks like you installed an older version of CS Demo Manager and the current database schema is not compatible with it."
+msgid "It looks like you installed an older version of DemoCraft and the current database schema is not compatible with it."
+msgstr "It looks like you installed an older version of DemoCraft and the current database schema is not compatible with it."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "You can either update CS Demo Manager to the latest version or reset the database to start from scratch."
-msgstr "You can either update CS Demo Manager to the latest version or reset the database to start from scratch."
+msgid "You can either update DemoCraft to the latest version or reset the database to start from scratch."
+msgstr "You can either update DemoCraft to the latest version or reset the database to start from scratch."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
 msgid "The embedded PostgreSQL server could not be started, see the application log file and the PostgreSQL log file in <0>{folderPath}</0> for details."
 msgstr "The embedded PostgreSQL server could not be started, see the application log file and the PostgreSQL log file in <0>{folderPath}</0> for details."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The existing data was created by a different PostgreSQL version than the one bundled with this version of CS Demo Manager, it cannot be read."
-msgstr "The existing data was created by a different PostgreSQL version than the one bundled with this version of CS Demo Manager, it cannot be read."
+msgid "The existing data was created by a different PostgreSQL version than the one bundled with this version of DemoCraft, it cannot be read."
+msgstr "The existing data was created by a different PostgreSQL version than the one bundled with this version of DemoCraft, it cannot be read."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
 msgid "To keep your data, follow the <0>migration guide</0> before connecting. Otherwise you can delete the data and start from scratch."
 msgstr "To keep your data, follow the <0>migration guide</0> before connecting. Otherwise you can delete the data and start from scratch."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an external server."
-msgstr "The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an external server."
+msgid "The PostgreSQL binaries bundled with DemoCraft are missing, reinstall the application or use an external server."
+msgstr "The PostgreSQL binaries bundled with DemoCraft are missing, reinstall the application or use an external server."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
 msgid "This error usually means that the database is not running or that the connection settings are incorrect."
@@ -396,8 +399,8 @@ msgid "Database"
 msgstr "Database"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "Choose where CS Demo Manager stores its data."
-msgstr "Choose where CS Demo Manager stores its data."
+msgid "Choose where DemoCraft stores its data."
+msgstr "Choose where DemoCraft stores its data."
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
 msgctxt "Button"
@@ -470,6 +473,8 @@ msgid "Apply"
 msgstr "Apply"
 
 #: src/ui/components/buttons/cancel-button.tsx
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
 msgctxt "Button"
 msgid "Cancel"
 msgstr "Cancel"
@@ -480,12 +485,14 @@ msgid "Change"
 msgstr "Change"
 
 #: src/ui/components/buttons/close-button.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Button"
 msgid "Close"
 msgstr "Close"
 
 #: src/ui/components/buttons/confirm-button.tsx
 #: src/ui/dialogs/confirm-dialog.tsx
+#: src/ui/studio/studio.tsx
 msgctxt "Button"
 msgid "Confirm"
 msgstr "Confirm"
@@ -551,11 +558,14 @@ msgid "Remove"
 msgstr "Remove"
 
 #: src/ui/components/buttons/reset-button.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/settings/video/video-settings.tsx
 msgctxt "Button"
 msgid "Reset"
 msgstr "Reset"
 
 #: src/ui/components/buttons/retry-button.tsx
+#: src/ui/studio/studio-editor.tsx
 msgctxt "Button"
 msgid "Retry"
 msgstr "Retry"
@@ -566,8 +576,11 @@ msgid "Reveal"
 msgstr "Reveal"
 
 #: src/ui/components/buttons/reveal-file-in-explorer-button.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
 #: src/ui/settings/video/hlae/hlae-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
 msgid "File not found"
 msgstr "File not found"
 
@@ -1734,10 +1747,12 @@ msgid "Win rate"
 msgstr "Win rate"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "K/D"
 msgstr "K/D"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "ADR"
 msgstr "ADR"
 
@@ -2637,6 +2652,7 @@ msgid "TTK {formattedTimeToKill}"
 msgstr "TTK {formattedTimeToKill}"
 
 #: src/ui/components/timeline/timestamp-item.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Minutes timestamp in timelines"
 msgid "{minutes} min"
 msgstr "{minutes} min"
@@ -2652,6 +2668,8 @@ msgstr "You can add custom maps from settings, please read the<0> documentation 
 #: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/components/valve-match/player-performance/performance-timeline.tsx
 #: src/ui/match/players/player-rounds.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgid "Died"
 msgstr "Died"
 
@@ -2784,6 +2802,7 @@ msgstr "Analyzing…"
 
 #: src/ui/demo/demo-hero-header.tsx
 #: src/ui/match/overview/scoreboard/match-information.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "More actions"
 msgstr "More actions"
 
@@ -2906,39 +2925,6 @@ msgid "Open folder"
 msgstr "Open folder"
 
 #: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{filteredCount} demos"
-#~ msgstr "{filteredCount} demos"
-
-#: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{analyzedCount} analyzed of {totalDemoCount} demos"
-#~ msgstr "{analyzedCount} analyzed of {totalDemoCount} demos"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{totalDemoCount} demos"
-#~ msgstr "{totalDemoCount} demos"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "View all {totalDemoCount} matches"
-#~ msgstr "View all {totalDemoCount} matches"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "Open in Downloads"
-#~ msgstr "Open in Downloads"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{filteredLocalCount} demos"
-#~ msgstr "{filteredLocalCount} demos"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "Rating"
-#~ msgstr "Rating"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "View all {totalLocalCount} local matches"
-#~ msgstr "View all {totalLocalCount} local matches"
-
-#: src/ui/demos/demos-card-grid.tsx
 #: src/ui/downloads/sidebar/match-result-text.tsx
 msgid "Victory"
 msgstr "Victory"
@@ -2960,6 +2946,11 @@ msgstr "Analyzed"
 #: src/ui/demos/demos-card-grid.tsx
 msgid "Not analyzed"
 msgstr "Not analyzed"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Other"
+msgstr "Other"
 
 #: src/ui/demos/demos-card-grid.tsx
 #: src/ui/demos/table/demos-table.tsx
@@ -3005,13 +2996,12 @@ msgid "The download link has expired."
 msgstr "The download link has expired."
 
 #: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "Other"
-msgstr "Other"
-
-#: src/ui/demos/demos-card-grid.tsx
 msgid "Cloud"
 msgstr "Cloud"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Rating {activeRatingVal}"
+msgstr "Rating {activeRatingVal}"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "ADR {itemAdrVal}"
@@ -3060,6 +3050,14 @@ msgid "Overview"
 msgstr "Overview"
 
 #: src/ui/demos/demos-card-grid.tsx
+msgid "All matches"
+msgstr "All matches"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{filteredCount} matches"
+msgstr "{filteredCount} matches"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "All ({allCountInScope})"
 msgstr "All ({allCountInScope})"
 
@@ -3072,16 +3070,9 @@ msgid "Cloud only ({cloudCountInScope})"
 msgstr "Cloud only ({cloudCountInScope})"
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/studio/studio-select.tsx
 msgid "Filter map or platform…"
 msgstr "Filter map or platform…"
-
-#: src/ui/demos/demos-card-grid.tsx
-msgid "All matches"
-msgstr "All matches"
-
-#: src/ui/demos/demos-card-grid.tsx
-msgid "{filteredCount} matches"
-msgstr "{filteredCount} matches"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "No matches found for this filter."
@@ -3108,64 +3099,21 @@ msgid "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} 
 msgstr "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} analyzed locally"
 
 #: src/ui/demos/demos-card-grid.tsx
-msgid "Recent matches"
-msgstr "Recent matches"
-
-#: src/ui/demos/demos-card-grid.tsx
 msgid "{totalCrossMatches} matches"
 msgstr "{totalCrossMatches} matches"
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Analyzed demos"
+msgstr "Analyzed demos"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Recent matches"
+msgstr "Recent matches"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "View all {totalCrossMatches} matches"
 msgstr "View all {totalCrossMatches} matches"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Recent {recentCount} matches Rating"
-#~ msgstr "Recent {recentCount} matches Rating"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
-#~ msgstr "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
-#~ msgstr "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Avg Rating"
-#~ msgstr "Avg Rating"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Multi-kills (3K+)"
-#~ msgstr "Multi-kills (3K+)"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Matches in library"
-#~ msgstr "Matches in library"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Most played map"
-#~ msgstr "Most played map"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{topMapCount} matches"
-#~ msgstr "{topMapCount} matches"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Avg match length"
-#~ msgstr "Avg match length"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{avgDurationMin} min"
-#~ msgstr "{avgDurationMin} min"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Banned players seen"
-#~ msgstr "Banned players seen"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Pinned player"
-#~ msgstr "Pinned player"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "ADR {activeAdrVal}"
@@ -3176,16 +3124,20 @@ msgid "K/D {activeKdVal}"
 msgstr "K/D {activeKdVal}"
 
 #: src/ui/demos/demos-overview-bento.tsx
-msgid "Rating {activeRatingVal}"
-msgstr "Rating {activeRatingVal}"
-
-#: src/ui/demos/demos-overview-bento.tsx
 msgid "Overall performance · Rating 2.0"
 msgstr "Overall performance · Rating 2.0"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Overall performance · Avg K/D"
 msgstr "Overall performance · Avg K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Open analytics"
+msgstr "Open analytics"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "My stats"
+msgstr "My stats"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "{wins}W"
@@ -3224,20 +3176,8 @@ msgid "Click any bar to inspect match details"
 msgstr "Click any bar to inspect match details"
 
 #: src/ui/demos/demos-overview-bento.tsx
-msgid "Open analytics"
-msgstr "Open analytics"
-
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "My stats"
-msgstr "My stats"
-
-#: src/ui/demos/demos-overview-bento.tsx
 msgid "Avg ADR"
 msgstr "Avg ADR"
-
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "Analyzed demos"
-msgstr "Analyzed demos"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Match time"
@@ -3258,11 +3198,6 @@ msgstr "Headshot rate"
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Multi-kill rounds (3K+)"
 msgstr "Multi-kill rounds (3K+)"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#: src/ui/player/matches/player-matches-table.tsx
-msgid "Highlights"
-msgstr "Highlights"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "{multiKillRounds} rounds"
@@ -3528,14 +3463,6 @@ msgid "No matches found across connected platforms yet."
 msgstr "No matches found across connected platforms yet."
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-#~ msgid "Auto-analyze downloaded demos"
-#~ msgstr "Auto-analyze downloaded demos"
-
-#: src/ui/downloads/demo-hub-tabs.tsx
-#~ msgid "Change download folder"
-#~ msgstr "Change download folder"
-
-#: src/ui/downloads/demo-hub-tabs.tsx
 msgid "Platform binding · FACEIT sign-in needed"
 msgstr "Platform binding · FACEIT sign-in needed"
 
@@ -3629,13 +3556,13 @@ msgid "Select downloads folder"
 msgstr "Select downloads folder"
 
 #: src/ui/downloads/faceit/action-bar.tsx
-msgid "FACEIT signed in"
-msgstr "FACEIT signed in"
-
-#: src/ui/downloads/faceit/action-bar.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "Sign in to FACEIT"
+
+#: src/ui/downloads/faceit/action-bar.tsx
+msgid "FACEIT signed in"
+msgstr "FACEIT signed in"
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgctxt "Button"
@@ -3949,6 +3876,7 @@ msgstr "Done"
 
 #: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio.tsx
 msgid "Failed"
 msgstr "Failed"
 
@@ -3958,6 +3886,7 @@ msgstr "Queued"
 
 #: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 #: src/ui/studio/studio.tsx
 msgid "Remove"
 msgstr "Remove"
@@ -4433,6 +4362,7 @@ msgid "Studio"
 msgstr "Studio"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/match/overview/scoreboard/match-information.tsx
 #: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "Clip selector"
@@ -4446,6 +4376,7 @@ msgstr "Recording queue"
 
 #: src/ui/left-bar/left-bar.tsx
 #: src/ui/navigation/top-navigation.tsx
+#: src/ui/studio/editor/editor-canvas.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Media library"
 msgstr "Media library"
@@ -4477,6 +4408,7 @@ msgstr "Players"
 
 #: src/ui/left-bar/search-link.tsx
 #: src/ui/navigation/top-navigation.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
 msgctxt "Tooltip"
 msgid "Search"
 msgstr "Search"
@@ -4580,6 +4512,8 @@ msgstr "Round"
 
 #: src/ui/match/duels/opening-duels-map/use-opening-duels-map-columns.ts
 #: src/ui/match/duels/opening-duels-stats/opening-duels-round-breakdown.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgctxt "Table header"
 msgid "Killer"
 msgstr "Killer"
@@ -5008,12 +4942,12 @@ msgid "Match not found."
 msgstr "Match not found."
 
 #: src/ui/match/match-tabs.tsx
-msgid "Previous match ({shortcut})"
-msgstr "Previous match ({shortcut})"
+msgid "Previous match ({previousShortcut})"
+msgstr "Previous match ({previousShortcut})"
 
 #: src/ui/match/match-tabs.tsx
-msgid "Next match ({shortcut})"
-msgstr "Next match ({shortcut})"
+msgid "Next match ({nextShortcut})"
+msgstr "Next match ({nextShortcut})"
 
 #: src/ui/match/match-tabs.tsx
 #: src/ui/player/player-tabs.tsx
@@ -5178,6 +5112,17 @@ msgid "Generate video"
 msgstr "Generate video"
 
 #: src/ui/match/overview/scoreboard/match-information.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+msgid "Player viewpoint"
+msgstr "Player viewpoint"
+
+#: src/ui/match/overview/scoreboard/match-information.tsx
+msgctxt "Button"
+msgid "Export as XLSX"
+msgstr "Export as XLSX"
+
+#: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Top rated"
 msgstr "Top rated"
 
@@ -5188,11 +5133,6 @@ msgstr "Rounds"
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Tickrate"
 msgstr "Tickrate"
-
-#: src/ui/match/overview/scoreboard/match-information.tsx
-msgctxt "Button"
-msgid "Export as XLSX"
-msgstr "Export as XLSX"
 
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Name"
@@ -5214,6 +5154,15 @@ msgstr "Framerate"
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Checksum"
 msgstr "Checksum"
+
+#: src/ui/match/overview/scoreboard/rounds-timeline.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
+#: src/ui/search/results/result-row.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Round {roundNumber}"
+msgstr "Round {roundNumber}"
 
 #: src/ui/match/overview/scoreboard/rounds-timeline.tsx
 #: src/ui/match/players/player-rounds.tsx
@@ -5948,13 +5897,6 @@ msgid "Economy type"
 msgstr "Economy type"
 
 #: src/ui/match/rounds/overview/round-entry.tsx
-#: src/ui/search/results/result-row.tsx
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Round {roundNumber}"
-msgstr "Round {roundNumber}"
-
-#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/match/rounds/overview/rounds-history.tsx
 msgid "Edit tags for round {roundNumber}"
 msgstr "Edit tags for round {roundNumber}"
@@ -5989,6 +5931,74 @@ msgstr "{clutcherName} lost a 1v{opponentCount}"
 msgctxt "Panel title"
 msgid "Clutches"
 msgstr "Clutches"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Target Successfully Bombed!"
+msgstr "Target Successfully Bombed!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists escaped!"
+msgstr "Terrorists escaped!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists stopped Terrorists from escape!"
+msgstr "Counter-Terrorists stopped Terrorists from escape!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Escaping terrorists have all been neutralized!"
+msgstr "Escaping terrorists have all been neutralized!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "The bomb has been defused!"
+msgstr "The bomb has been defused!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists win!"
+msgstr "Counter-Terrorists win!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists win!"
+msgstr "Terrorists win!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Round draw!"
+msgstr "Round draw!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "All Hostages have been rescued!"
+msgstr "All Hostages have been rescued!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Target has been saved!"
+msgstr "Target has been saved!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Hostages have not been rescued!"
+msgstr "Hostages have not been rescued!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists have not escaped!"
+msgstr "Terrorists have not escaped!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Game Commencing!"
+msgstr "Game Commencing!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists surrender!"
+msgstr "Terrorists surrender!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists surrender!"
+msgstr "Counter-Terrorists surrender!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists Planted the bomb!"
+msgstr "Terrorists Planted the bomb!"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists Reached the hostage!"
+msgstr "Counter-Terrorists Reached the hostage!"
 
 #: src/ui/match/rounds/round/end-reason.tsx
 msgid "Unknown"
@@ -6114,6 +6124,7 @@ msgstr "Tags"
 #: src/ui/match/rounds/round/round-tags.tsx
 #: src/ui/settings/cameras/camera-entry.tsx
 #: src/ui/settings/maps/map-entry.tsx
+#: src/ui/studio/editor/editor-canvas.tsx
 msgctxt "Button"
 msgid "Edit"
 msgstr "Edit"
@@ -6447,6 +6458,7 @@ msgstr "Available placeholders"
 
 #. Input placeholder
 #: src/ui/match/video/output-folder-path.tsx
+#: src/ui/studio/editor/editor-export-dialog.tsx
 #: src/ui/studio/studio-editor.tsx
 msgid "Output folder"
 msgstr "Output folder"
@@ -7075,6 +7087,7 @@ msgid "Reset settings"
 msgstr "Reset settings"
 
 #: src/ui/match/video/video-loader.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/shared/get-playback-error-from-error-code.tsx
 msgid "Counter-Strike executable not found."
 msgstr "Counter-Strike executable not found."
@@ -7570,14 +7583,6 @@ msgid "{0, plural, one {# match selected} other {# matches selected}}"
 msgstr "{0, plural, one {# match selected} other {# matches selected}}"
 
 #: src/ui/navigation/top-navigation.tsx
-#~ msgid "Analyses"
-#~ msgstr "Analyses"
-
-#: src/ui/navigation/top-navigation.tsx
-#~ msgid "Pending downloads ({pendingDownloadCount})"
-#~ msgstr "Pending downloads ({pendingDownloadCount})"
-
-#: src/ui/navigation/top-navigation.tsx
 msgid "Main navigation"
 msgstr "Main navigation"
 
@@ -7759,6 +7764,10 @@ msgctxt "Table header"
 msgid "Score"
 msgstr "Score"
 
+#: src/ui/player/matches/player-matches-table.tsx
+msgid "Highlights"
+msgstr "Highlights"
+
 #: src/ui/player/overview/matchmaking-panel.tsx
 msgctxt "Panel title"
 msgid "Matchmaking"
@@ -7913,6 +7922,12 @@ msgstr "Aim"
 msgctxt "Tab link"
 msgid "Rank"
 msgstr "Rank"
+
+#: src/ui/player/player-tabs.tsx
+#: src/ui/team/team-tabs.tsx
+msgctxt "Tab link"
+msgid "Matches"
+msgstr "Matches"
 
 #: src/ui/player/rank/player-competitive-rank-history.tsx
 msgctxt "Chart title"
@@ -8206,6 +8221,9 @@ msgid "Searching…"
 msgstr "Searching…"
 
 #: src/ui/search/search-results.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio-select.tsx
 msgid "No results found."
 msgstr "No results found."
 
@@ -8296,6 +8314,7 @@ msgid "Download v{availableVersion}"
 msgstr "Download v{availableVersion}"
 
 #: src/ui/settings/about/app-update-section.tsx
+#: src/ui/settings/playback/executable-location.tsx
 msgid "Re-check"
 msgstr "Re-check"
 
@@ -8591,8 +8610,8 @@ msgid "Embedded (recommended)"
 msgstr "Embedded (recommended)"
 
 #: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "Managed by CS Demo Manager, nothing to install."
-msgstr "Managed by CS Demo Manager, nothing to install."
+msgid "Managed by DemoCraft, nothing to install."
+msgstr "Managed by DemoCraft, nothing to install."
 
 #: src/ui/settings/database/database-mode-option-cards.tsx
 msgid "External server"
@@ -8804,35 +8823,31 @@ msgctxt "Settings title"
 msgid "Analyze downloaded demos"
 msgstr "Analyze downloaded demos"
 
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgid "Automatically download {name} demos in the background."
-msgstr "Automatically download {name} demos in the background."
-
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgctxt "Settings title"
-msgid "Background download"
-msgstr "Background download"
-
 #: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgid "Automatically download {name} demos at application startup."
 msgstr "Automatically download {name} demos at application startup."
+
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgid "Automatically download {name} demos in the background."
+msgstr "Automatically download {name} demos in the background."
+
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgid "CS2"
+msgstr "CS2"
 
 #: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Settings title"
 msgid "Startup download"
 msgstr "Startup download"
 
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgctxt "Settings title"
+msgid "Background download"
+msgstr "Background download"
+
 #: src/ui/settings/downloads/download-folder-path.tsx
 msgid "Download folder"
 msgstr "Download folder"
-
-#: src/ui/settings/downloads/download-view.tsx
-#~ msgid "General download settings"
-#~ msgstr "General download settings"
-
-#: src/ui/settings/downloads/download-view.tsx
-#~ msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
-#~ msgstr "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
 
 #: src/ui/settings/downloads/download-view.tsx
 msgid "Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in one click."
@@ -9195,10 +9210,26 @@ msgid "Lowlights"
 msgstr "Lowlights"
 
 #: src/ui/settings/playback/executable-location.tsx
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "Enable custom location"
-msgstr "Enable custom location"
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
+msgid "Custom"
+msgstr "Custom"
+
+#: src/ui/settings/playback/executable-location.tsx
+msgid "Steam"
+msgstr "Steam"
+
+#: src/ui/settings/playback/executable-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
+msgid "Checking…"
+msgstr "Checking…"
+
+#: src/ui/settings/playback/executable-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Ready"
+msgstr "Ready"
 
 #: src/ui/settings/playback/follow-symbolic-links.tsx
 msgid "Follow symbolic links when looking for the Steam runtime script used to launch Counter-Strike."
@@ -9262,6 +9293,11 @@ msgid "How many seconds to start before a kill when watching highlights"
 msgstr "How many seconds to start before a kill when watching highlights"
 
 #: src/ui/settings/playback/launch-parameters.tsx
+msgctxt "Settings title"
+msgid "Launch parameters"
+msgstr "Launch parameters"
+
+#: src/ui/settings/playback/launch-parameters.tsx
 msgctxt "Input placeholder"
 msgid "Launch parameters"
 msgstr "Launch parameters"
@@ -9269,11 +9305,6 @@ msgstr "Launch parameters"
 #: src/ui/settings/playback/launch-parameters.tsx
 msgid "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
 msgstr "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
-
-#: src/ui/settings/playback/launch-parameters.tsx
-msgctxt "Settings title"
-msgid "Launch parameters"
-msgstr "Launch parameters"
 
 #: src/ui/settings/playback/lowlights-include-damages.tsx
 msgid "Lowlights also include damage above 40 HP that did not lead to the player's death"
@@ -9382,10 +9413,6 @@ msgid "Wait for round end"
 msgstr "Wait for round end"
 
 #: src/ui/settings/settings-tabs.tsx
-#~ msgid "Download"
-#~ msgstr "Download"
-
-#: src/ui/settings/settings-tabs.tsx
 msgid "General"
 msgstr "General"
 
@@ -9406,6 +9433,7 @@ msgid "Demos & Playback"
 msgstr "Demos & Playback"
 
 #: src/ui/settings/settings-tabs.tsx
+#: src/ui/settings/video/video-settings.tsx
 msgid "Playback"
 msgstr "Playback"
 
@@ -9600,6 +9628,11 @@ msgstr "Theme"
 msgid "Invalid FFmpeg executable"
 msgstr "Invalid FFmpeg executable"
 
+#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
+#: src/ui/settings/video/hlae/hlae-location.tsx
+msgid "Enable custom location"
+msgstr "Enable custom location"
+
 #: src/ui/settings/video/hlae/hlae-config-folder-path.tsx
 msgid "Enable config folder"
 msgstr "Enable config folder"
@@ -9680,11 +9713,6 @@ msgid "Show X-Ray"
 msgstr "Show X-Ray"
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio-shared.tsx
-msgid "Ready"
-msgstr "Ready"
-
-#: src/ui/settings/video/video-settings.tsx
 msgid "Needs setup"
 msgstr "Needs setup"
 
@@ -9753,6 +9781,7 @@ msgid "1. Counter-Strike 2 executable"
 msgstr "1. Counter-Strike 2 executable"
 
 #: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
 msgid "CS2 executable path (cs2.exe)"
 msgstr "CS2 executable path (cs2.exe)"
 
@@ -9965,7 +9994,7 @@ msgid "FrameMeld {framemeldVersion} ready"
 msgstr "FrameMeld {framemeldVersion} ready"
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/editor/editor-export-dialog.tsx
 msgid "FrameMeld ready"
 msgstr "FrameMeld ready"
 
@@ -10154,8 +10183,18 @@ msgid "No deaths found"
 msgstr "No deaths found"
 
 #: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/videos/video-entry.tsx
+msgid "Output"
+msgstr "Output"
+
+#: src/ui/studio/editor/editor-canvas.tsx
 msgid "Exported video preview"
 msgstr "Exported video preview"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Volume"
+msgstr "Volume"
 
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Canvas preview"
@@ -10174,8 +10213,39 @@ msgid "Canvas"
 msgstr "Canvas"
 
 #: src/ui/studio/editor/editor-canvas.tsx
-msgid "Add clips from the media library on the left to start editing"
-msgstr "Add clips from the media library on the left to start editing"
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip properties"
+msgstr "Clip properties"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas settings"
+msgstr "Canvas settings"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/studio.tsx
+msgid "Add clips"
+msgstr "Add clips"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Drop files to import"
+msgstr "Drop files to import"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports local videos and BGM audio"
+msgstr "Supports local videos and BGM audio"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Importing..."
+msgstr "Importing..."
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import"
+msgstr "+ Import"
 
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Jump to start"
@@ -10197,6 +10267,150 @@ msgstr "Play"
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Next frame"
 msgstr "Next frame"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Export video"
+msgstr "Export video"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Close"
+msgstr "Close"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Project & output name"
+msgstr "Project & output name"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Syncs project name on export"
+msgstr "Syncs project name on export"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Output format"
+msgstr "Output format"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+msgstr "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Frame rate"
+msgstr "Frame rate"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Quality"
+msgstr "Quality"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "High quality"
+msgstr "High quality"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Fast export"
+msgstr "Fast export"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Encoder"
+msgstr "Encoder"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Auto (GPU hardware first)"
+msgstr "Auto (GPU hardware first)"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Change export folder in Settings"
+msgstr "Change export folder in Settings"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Default"
+msgstr "Default"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Frame blending & motion blur"
+msgstr "Frame blending & motion blur"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Off"
+msgstr "Off"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Fast optical flow"
+msgstr "Fast optical flow"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "FrameMeld AI"
+msgstr "FrameMeld AI"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+msgstr "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Open Video Settings"
+msgstr "Open Video Settings"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "clips"
+msgstr "clips"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Blur strength"
+msgstr "Blur strength"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Light"
+msgstr "Light"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Standard"
+msgstr "Standard"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Cinematic"
+msgstr "Cinematic"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+msgstr "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+msgstr "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+msgstr "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Final sharpening"
+msgstr "Final sharpening"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Sharpen amount"
+msgstr "Sharpen amount"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
+msgid "Cancel"
+msgstr "Cancel"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Start export"
+msgstr "Start export"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/studio/editor/editor-media-panel.tsx
@@ -10244,50 +10458,6 @@ msgid "Slide down"
 msgstr "Slide down"
 
 #: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Original"
-msgstr "Original"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Esports"
-msgstr "Esports"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Cool"
-msgstr "Cool"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Warm"
-msgstr "Warm"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Vintage"
-msgstr "Vintage"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "High contrast"
-msgstr "High contrast"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Faded"
-msgstr "Faded"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Night ops"
-msgstr "Night ops"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Clip properties"
-msgstr "Clip properties"
-
-#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Text properties"
 msgstr "Text properties"
 
@@ -10298,10 +10468,6 @@ msgstr "Transition properties"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "BGM properties"
 msgstr "BGM properties"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Canvas settings"
-msgstr "Canvas settings"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "All clips properties"
@@ -10322,15 +10488,6 @@ msgstr "Speed"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Clip audio"
 msgstr "Clip audio"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Applies to all clips"
-msgstr "Applies to all clips"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/studio-editor.tsx
-msgid "clips"
-msgstr "clips"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Add clips to the timeline to adjust color, speed and audio for all clips."
@@ -10375,12 +10532,6 @@ msgid "Freeze last frame"
 msgstr "Freeze last frame"
 
 #: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Off"
-msgstr "Off"
-
-#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Holds the clip's final frame while BGM continues playing and fading out."
 msgstr "Holds the clip's final frame while BGM continues playing and fading out."
 
@@ -10395,10 +10546,6 @@ msgstr "Trim out"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Mute"
 msgstr "Mute"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Volume"
-msgstr "Volume"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Fade in"
@@ -10530,6 +10677,7 @@ msgid "Add to timeline"
 msgstr "Add to timeline"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "Media"
 msgstr "Media"
 
@@ -10548,28 +10696,13 @@ msgid "Audio"
 msgstr "Audio"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Drop files to import"
-msgstr "Drop files to import"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Supports local videos and BGM audio"
-msgstr "Supports local videos and BGM audio"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
 msgid "No recorded queues"
 msgstr "No recorded queues"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-media-manager.tsx
 msgid "All recorded queues"
 msgstr "All recorded queues"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Importing..."
-msgstr "Importing..."
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "+ Import"
-msgstr "+ Import"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
 msgid "No recorded clips yet. Record clips in Studio or drag local videos here to import."
@@ -10622,6 +10755,73 @@ msgstr "Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim o
 #: src/ui/studio/editor/editor-media-panel.tsx
 msgid "Edit audio"
 msgstr "Edit audio"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "This project file is damaged"
+msgstr "This project file is damaged"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Unsaved edits found"
+msgstr "Unsaved edits found"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "The editor closed before the last edits were saved."
+msgstr "The editor closed before the last edits were saved."
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "It can be restored from the version below. The damaged file is kept in the project folder."
+msgstr "It can be restored from the version below. The damaged file is kept in the project folder."
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "There is no saved version to restore. The file has been left as it is."
+msgstr "There is no saved version to restore. The file has been left as it is."
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Unsaved edits"
+msgstr "Unsaved edits"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Saved version"
+msgstr "Saved version"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Last saved version"
+msgstr "Last saved version"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Delete this project and its saved versions?"
+msgstr "Delete this project and its saved versions?"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Confirm delete"
+msgstr "Confirm delete"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Back"
+msgstr "Back"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Delete project"
+msgstr "Delete project"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Open another project"
+msgstr "Open another project"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Discard edits"
+msgstr "Discard edits"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Restore project"
+msgstr "Restore project"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Recover edits"
+msgstr "Recover edits"
 
 #: src/ui/studio/editor/editor-timeline.tsx
 msgid "REV"
@@ -10724,6 +10924,38 @@ msgstr "Trim to video end"
 msgid "Delete clip"
 msgstr "Delete clip"
 
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Original"
+msgstr "Original"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Esports"
+msgstr "Esports"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Cool"
+msgstr "Cool"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Warm"
+msgstr "Warm"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Vintage"
+msgstr "Vintage"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "High contrast"
+msgstr "High contrast"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Faded"
+msgstr "Faded"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Night ops"
+msgstr "Night ops"
+
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "No clips match this selection. Try a lower kill threshold."
@@ -10768,11 +11000,6 @@ msgstr "Recording studio"
 #: src/ui/studio/match-studio.tsx
 msgid "Selection filters"
 msgstr "Selection filters"
-
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Player viewpoint"
-msgstr "Player viewpoint"
 
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
@@ -10869,12 +11096,10 @@ msgid "1v{clutchOpponents} clutch"
 msgstr "1v{clutchOpponents} clutch"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 msgid "Player + Victim POV"
 msgstr "Player + Victim POV"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 #: src/ui/studio/studio.tsx
 msgid "Player POV"
 msgstr "Player POV"
@@ -10895,22 +11120,60 @@ msgstr "Planning…"
 msgid "Create recording plan"
 msgstr "Create recording plan"
 
+#: src/ui/studio/recording-details.tsx
+msgid "The recorder closed unexpectedly. Resume to record the remaining clips."
+msgstr "The recorder closed unexpectedly. Resume to record the remaining clips."
+
+#: src/ui/studio/recording-details.tsx
+msgid "The demo file was moved or deleted. Restore it, then try again."
+msgstr "The demo file was moved or deleted. Restore it, then try again."
+
+#: src/ui/studio/recording-details.tsx
+msgid "Files needed for the chosen visual effects are missing."
+msgstr "Files needed for the chosen visual effects are missing."
+
+#: src/ui/studio/recording-details.tsx
+msgid "The player could not be located in this demo, so their view cannot be recorded."
+msgstr "The player could not be located in this demo, so their view cannot be recorded."
+
+#: src/ui/studio/recording-details.tsx
+msgid "The recording settings changed after planning. Save them again, then retry."
+msgstr "The recording settings changed after planning. Save them again, then retry."
+
+#: src/ui/studio/recording-details.tsx
+msgid "Some recorded videos could not be read."
+msgstr "Some recorded videos could not be read."
+
+#: src/ui/studio/recording-details.tsx
+msgid "The recording stopped before every clip was finished."
+msgstr "The recording stopped before every clip was finished."
+
+#: src/ui/studio/recording-details.tsx
+msgid "OBS did not return a video file."
+msgstr "OBS did not return a video file."
+
+#: src/ui/studio/recording-details.tsx
+msgid "The clip was recorded but could not be saved to the library. Check the disk space."
+msgstr "The clip was recorded but could not be saved to the library. Check the disk space."
+
+#: src/ui/studio/recording-details.tsx
+msgid "Less than a minute left"
+msgstr "Less than a minute left"
+
+#: src/ui/studio/recording-details.tsx
+msgid "{minutes, plural, one {About # minute left} other {About # minutes left}}"
+msgstr "{minutes, plural, one {About # minute left} other {About # minutes left}}"
+
 #: src/ui/studio/recording-params-modal.tsx
 msgid "Confirm recording parameters"
 msgstr "Confirm recording parameters"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-media-manager.tsx
-#: src/ui/studio/studio.tsx
-msgid "Cancel"
-msgstr "Cancel"
 
 #: src/ui/studio/recording-params-modal.tsx
 msgid "Visual preset & environment"
 msgstr "Visual preset & environment"
 
 #: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio.tsx
 msgid "HUD & overlays"
 msgstr "HUD & overlays"
 
@@ -11068,12 +11331,12 @@ msgid "Untitled project 1"
 msgstr "Untitled project 1"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Untitled project"
-msgstr "Untitled project"
-
-#: src/ui/studio/studio-editor.tsx
 msgid "Untitled project {nextNum}"
 msgstr "Untitled project {nextNum}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "The project could not be restored."
+msgstr "The project could not be restored."
 
 #: src/ui/studio/studio-editor.tsx
 msgid "Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly."
@@ -11088,6 +11351,11 @@ msgid "Failed to inspect imported media file."
 msgstr "Failed to inspect imported media file."
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio.tsx
+msgid "The recording service could not perform this action."
+msgstr "The recording service could not perform this action."
+
+#: src/ui/studio/studio-editor.tsx
 msgid "Another recording or export task is currently running."
 msgstr "Another recording or export task is currently running."
 
@@ -11100,8 +11368,12 @@ msgid "Loading edit workstation..."
 msgstr "Loading edit workstation..."
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Back"
-msgstr "Back"
+msgid "Rename project"
+msgstr "Rename project"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Damaged"
+msgstr "Damaged"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "New blank project"
@@ -11112,12 +11384,8 @@ msgid "New project"
 msgstr "New project"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Rename project"
-msgstr "Rename project"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Delete project"
-msgstr "Delete project"
+msgid "Clear timeline"
+msgstr "Clear timeline"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "Saving..."
@@ -11125,20 +11393,17 @@ msgstr "Saving..."
 
 #: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
+msgid "Unsaved"
+msgstr "Unsaved"
+
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio.tsx
 msgid "Saved"
 msgstr "Saved"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Clear timeline"
-msgstr "Clear timeline"
-
-#: src/ui/studio/studio-editor.tsx
 msgid "Exporting {exportProgress}%..."
 msgstr "Exporting {exportProgress}%..."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Export video"
-msgstr "Export video"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "FrameMeld AI frame blending: {exportProgress}%"
@@ -11161,6 +11426,11 @@ msgid "Elapsed {elapsedLabel}"
 msgstr "Elapsed {elapsedLabel}"
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Cancelling"
+msgstr "Cancelling"
+
+#: src/ui/studio/studio-editor.tsx
 msgid "Dismiss"
 msgstr "Dismiss"
 
@@ -11176,119 +11446,45 @@ msgstr "Duration {successElapsedLabel}"
 msgid "Play exported"
 msgstr "Play exported"
 
-#: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Close"
-msgstr "Close"
+msgid "This queue is running. Wait for it to finish, then try again."
+msgstr "This queue is running. Wait for it to finish, then try again."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Project & output name"
-msgstr "Project & output name"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "The records of this queue could not be read. Nothing was changed."
+msgstr "The records of this queue could not be read. Nothing was changed."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Syncs project name on export"
-msgstr "Syncs project name on export"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not check whether these still use the files, so nothing was deleted: {names}"
+msgstr "Could not check whether these still use the files, so nothing was deleted: {names}"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Output format"
-msgstr "Output format"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not check which projects use the files, so nothing was deleted."
+msgstr "Could not check which projects use the files, so nothing was deleted."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
-msgstr "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+#: src/ui/studio/studio-media-manager.tsx
+msgid "The media records could not be saved. Check the disk, then try again."
+msgstr "The media records could not be saved. Check the disk, then try again."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Frame rate"
-msgstr "Frame rate"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete selected media."
+msgstr "Could not delete selected media."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quality"
-msgstr "Quality"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed {deletedFiles} video file(s) and freed"
+msgstr "Removed {deletedFiles} video file(s) and freed"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "High quality"
-msgstr "High quality"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Kept {keptClips} clip(s) still used by: {names}"
+msgstr "Kept {keptClips} clip(s) still used by: {names}"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast export"
-msgstr "Fast export"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete {failedClips} file(s). They may be open in another program."
+msgstr "Could not delete {failedClips} file(s). They may be open in another program."
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Encoder"
-msgstr "Encoder"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Auto (GPU hardware first)"
-msgstr "Auto (GPU hardware first)"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Frame blending & motion blur"
-msgstr "Frame blending & motion blur"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast optical flow"
-msgstr "Fast optical flow"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "FrameMeld AI"
-msgstr "FrameMeld AI"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Blur strength"
-msgstr "Blur strength"
-
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Light"
-msgstr "Light"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Standard"
-msgstr "Standard"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Cinematic"
-msgstr "Cinematic"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
-msgstr "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Final sharpening"
-msgstr "Final sharpening"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Sharpen amount"
-msgstr "Sharpen amount"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
-msgstr "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Open Video Settings"
-msgstr "Open Video Settings"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
-msgstr "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
-msgstr "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
-msgstr "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Change export folder in Settings"
-msgstr "Change export folder in Settings"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Start export"
-msgstr "Start export"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed from media library."
+msgstr "Removed from media library."
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Preview"
@@ -11303,8 +11499,8 @@ msgid "Could not load recorded media."
 msgstr "Could not load recorded media."
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Could not delete selected media."
-msgstr "Could not delete selected media."
+msgid "Search clips by player, map or name"
+msgstr "Search clips by player, map or name"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "{queueCount} queues"
@@ -11324,24 +11520,17 @@ msgid "Refresh"
 msgstr "Refresh"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Removed {deletedFilesCount} video file(s) and freed"
-msgstr "Removed {deletedFilesCount} video file(s) and freed"
-
-#: src/ui/studio/studio-media-manager.tsx
-msgid "Removed from media library."
-msgstr "Removed from media library."
-
-#: src/ui/studio/studio-media-manager.tsx
 msgid "Recorded queues"
 msgstr "Recorded queues"
 
 #: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
 msgid "{clipCount} clips"
 msgstr "{clipCount} clips"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "{activeClipCount} clips"
-msgstr "{activeClipCount} clips"
+msgid "{scopeClipCount} clips"
+msgstr "{scopeClipCount} clips"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Edit in workstation"
@@ -11352,8 +11541,12 @@ msgid "Delete queue"
 msgstr "Delete queue"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Select all ({activeClipCount})"
-msgstr "Select all ({activeClipCount})"
+msgid "All kills"
+msgstr "All kills"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Select all ({matchCount})"
+msgstr "Select all ({matchCount})"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "{selectedClipCount} selected"
@@ -11366,6 +11559,10 @@ msgstr "Clear selection"
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Delete selected ({selectedClipCount})"
 msgstr "Delete selected ({selectedClipCount})"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Show more ({hiddenCount})"
+msgstr "Show more ({hiddenCount})"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "No video clips remain in this queue."
@@ -11401,20 +11598,20 @@ msgid "Reveal in Explorer"
 msgstr "Reveal in Explorer"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Delete recording queue?"
-msgstr "Delete recording queue?"
+msgid "Remove recording queue?"
+msgstr "Remove recording queue?"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Delete {promptClipCount} clip(s)?"
-msgstr "Delete {promptClipCount} clip(s)?"
+msgid "Remove {promptClipCount} clip(s)?"
+msgstr "Remove {promptClipCount} clip(s)?"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
-msgstr "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
+msgid "The queue will no longer appear in DemoCraft. Its folder, exported montages and editor projects are kept."
+msgstr "The queue will no longer appear in DemoCraft. Its folder, exported montages and editor projects are kept."
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
-msgstr "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
+msgid "The selected clips will be removed from their recording queues. Exported montages will not be affected."
+msgstr "The selected clips will be removed from their recording queues. Exported montages will not be affected."
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Also delete original video file(s) from disk"
@@ -11425,16 +11622,24 @@ msgid "Frees approximately"
 msgstr "Frees approximately"
 
 #: src/ui/studio/studio-media-manager.tsx
+msgid "Files used by an editor project or another queue are kept."
+msgstr "Files used by an editor project or another queue are kept."
+
+#: src/ui/studio/studio-media-manager.tsx
 msgid "Original MP4 files on disk will be kept."
 msgstr "Original MP4 files on disk will be kept."
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Deleting…"
-msgstr "Deleting…"
+msgid "Removing…"
+msgstr "Removing…"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Confirm delete"
-msgstr "Confirm delete"
+msgid "Delete files"
+msgstr "Delete files"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Remove records"
+msgstr "Remove records"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Could not load analyzed CS2 matches."
@@ -11447,6 +11652,10 @@ msgstr "Could not load match details."
 #: src/ui/studio/studio-select.tsx
 msgid "Click any round across one or multiple CS2 demos to select clips, then build the recording queue below."
 msgstr "Click any round across one or multiple CS2 demos to select clips, then build the recording queue below."
+
+#: src/ui/studio/studio-select.tsx
+msgid "Some saved clips are no longer available and were skipped: {skippedNames}"
+msgstr "Some saved clips are no longer available and were skipped: {skippedNames}"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Analyzed CS2 matches"
@@ -11473,14 +11682,17 @@ msgid "Recording mode"
 msgstr "Recording mode"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "All kills compilation"
 msgstr "All kills compilation"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "Highlight rounds"
 msgstr "Highlight rounds"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "Deaths compilation"
 msgstr "Deaths compilation"
 
@@ -11491,6 +11703,14 @@ msgstr "Minimum kills"
 #: src/ui/studio/studio-select.tsx
 msgid "{currentSelectedCount} of {totalCount} rounds selected in this match"
 msgstr "{currentSelectedCount} of {totalCount} rounds selected in this match"
+
+#: src/ui/studio/studio-select.tsx
+msgid "One column"
+msgstr "One column"
+
+#: src/ui/studio/studio-select.tsx
+msgid "Two columns"
+msgstr "Two columns"
 
 #: src/ui/studio/studio-select.tsx
 msgid "2K highlight"
@@ -11517,6 +11737,10 @@ msgid "Click rounds above to select clips for recording."
 msgstr "Click rounds above to select clips for recording."
 
 #: src/ui/studio/studio-select.tsx
+msgid "View selected"
+msgstr "View selected"
+
+#: src/ui/studio/studio-select.tsx
 msgid "Clear all selected"
 msgstr "Clear all selected"
 
@@ -11527,6 +11751,42 @@ msgstr "Adding to queue…"
 #: src/ui/studio/studio-select.tsx
 msgid "Create recording queue ({totalSelectedRounds} rounds)"
 msgstr "Create recording queue ({totalSelectedRounds} rounds)"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Selected clips"
+msgstr "Selected clips"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Selected {roundCount} rounds across {matchCount} matches · Est."
+msgstr "Selected {roundCount} rounds across {matchCount} matches · Est."
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Clips are recorded in this order."
+msgstr "Clips are recorded in this order."
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Oldest first"
+msgstr "Oldest first"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Newest first"
+msgstr "Newest first"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Open this match"
+msgstr "Open this match"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Move up"
+msgstr "Move up"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Move down"
+msgstr "Move down"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Remove round {roundNumber}"
+msgstr "Remove round {roundNumber}"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "{remainder} s"
@@ -11608,10 +11868,6 @@ msgid "Paused"
 msgstr "Paused"
 
 #: src/ui/studio/studio-shared.tsx
-msgid "Cancelling"
-msgstr "Cancelling"
-
-#: src/ui/studio/studio-shared.tsx
 msgid "Cancelled"
 msgstr "Cancelled"
 
@@ -11624,12 +11880,9 @@ msgid "Interrupted"
 msgstr "Interrupted"
 
 #: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio.tsx
 msgid "Completed"
 msgstr "Completed"
-
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Default"
-msgstr "Default"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Green screen sky"
@@ -11676,6 +11929,7 @@ msgid "Thundersnow"
 msgstr "Thundersnow"
 
 #: src/ui/studio/studio-visual-effects.tsx
+#: src/ui/studio/studio.tsx
 msgid "Visual effects"
 msgstr "Visual effects"
 
@@ -11696,16 +11950,16 @@ msgid "All 13 skyboxes"
 msgstr "All 13 skyboxes"
 
 #: src/ui/studio/studio-visual-effects.tsx
+msgid "Map default"
+msgstr "Map default"
+
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Green screen"
 msgstr "Green screen"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Blue screen"
 msgstr "Blue screen"
-
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Map default"
-msgstr "Map default"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Quick atmosphere"
@@ -11780,10 +12034,6 @@ msgid "Chroma key skybox uses MapFX chroma map pack for clean keying."
 msgstr "Chroma key skybox uses MapFX chroma map pack for clean keying."
 
 #: src/ui/studio/studio.tsx
-msgid "{roundClipCount} rounds"
-msgstr "{roundClipCount} rounds"
-
-#: src/ui/studio/studio.tsx
 msgid "{completed}/{total} tasks"
 msgstr "{completed}/{total} tasks"
 
@@ -11816,12 +12066,20 @@ msgid "Recorded"
 msgstr "Recorded"
 
 #: src/ui/studio/studio.tsx
+msgid "Record again"
+msgstr "Record again"
+
+#: src/ui/studio/studio.tsx
+msgid "Record only this"
+msgstr "Record only this"
+
+#: src/ui/studio/studio.tsx
 msgid "Recording settings"
 msgstr "Recording settings"
 
 #: src/ui/studio/studio.tsx
-msgid "Unsaved"
-msgstr "Unsaved"
+msgid "Advanced options"
+msgstr "Advanced options"
 
 #: src/ui/studio/studio.tsx
 msgid "In-game HUD mode"
@@ -11850,10 +12108,6 @@ msgstr "Match default"
 #: src/ui/studio/studio.tsx
 msgid "Always expanded"
 msgstr "Always expanded"
-
-#: src/ui/studio/studio.tsx
-msgid "Advanced options"
-msgstr "Advanced options"
 
 #: src/ui/studio/studio.tsx
 msgid "{activeAdvancedCount} active"
@@ -11956,10 +12210,6 @@ msgid "Hidden"
 msgstr "Hidden"
 
 #: src/ui/studio/studio.tsx
-msgid "Custom"
-msgstr "Custom"
-
-#: src/ui/studio/studio.tsx
 msgid "W"
 msgstr "W"
 
@@ -11980,10 +12230,6 @@ msgid "This action is unavailable for the current task."
 msgstr "This action is unavailable for the current task."
 
 #: src/ui/studio/studio.tsx
-msgid "The recording service could not perform this action."
-msgstr "The recording service could not perform this action."
-
-#: src/ui/studio/studio.tsx
 msgid "Could not update recording parameters."
 msgstr "Could not update recording parameters."
 
@@ -11998,14 +12244,6 @@ msgstr "Environment incomplete"
 #: src/ui/studio/studio.tsx
 msgid "Configure environment"
 msgstr "Configure environment"
-
-#: src/ui/studio/studio.tsx
-msgid "Pending queue ({queueCount})"
-msgstr "Pending queue ({queueCount})"
-
-#: src/ui/studio/studio.tsx
-msgid "Add clips"
-msgstr "Add clips"
 
 #: src/ui/studio/studio.tsx
 msgid "Anti-cheat detected ({blockerNames}) — please exit it before recording"
@@ -12024,10 +12262,6 @@ msgid "Close the running CS2 window first so DemoCraft can launch it cleanly for
 msgstr "Close the running CS2 window first so DemoCraft can launch it cleanly for demo recording."
 
 #: src/ui/studio/studio.tsx
-msgid "Checking…"
-msgstr "Checking…"
-
-#: src/ui/studio/studio.tsx
 msgid "I have exited — Re-check"
 msgstr "I have exited — Re-check"
 
@@ -12036,8 +12270,16 @@ msgid "Recording tasks"
 msgstr "Recording tasks"
 
 #: src/ui/studio/studio.tsx
-msgid "{clipCount} rounds"
-msgstr "{clipCount} rounds"
+msgid "Pending queue ({queueCount})"
+msgstr "Pending queue ({queueCount})"
+
+#: src/ui/studio/studio.tsx
+msgid "Open in edit workstation"
+msgstr "Open in edit workstation"
+
+#: src/ui/studio/studio.tsx
+msgid "Manage recorded media"
+msgstr "Manage recorded media"
 
 #: src/ui/studio/studio.tsx
 msgid "Start recording"
@@ -12064,24 +12306,8 @@ msgid "Planned clips ({clipCount})"
 msgstr "Planned clips ({clipCount})"
 
 #: src/ui/studio/studio.tsx
-msgid "All recording tasks completed"
-msgstr "All recording tasks completed"
-
-#: src/ui/studio/studio.tsx
 msgid "No recording tasks yet."
 msgstr "No recording tasks yet."
-
-#: src/ui/studio/studio.tsx
-msgid "Completed recordings are automatically moved to the Edit workstation for preview and export."
-msgstr "Completed recordings are automatically moved to the Edit workstation for preview and export."
-
-#: src/ui/studio/studio.tsx
-msgid "Open in edit workstation"
-msgstr "Open in edit workstation"
-
-#: src/ui/studio/studio.tsx
-msgid "Manage recorded media"
-msgstr "Manage recorded media"
 
 #: src/ui/studio/studio.tsx
 msgid "Loading recording tasks…"
@@ -12250,11 +12476,6 @@ msgctxt "Tab link"
 msgid "Performance"
 msgstr "Performance"
 
-#: src/ui/team/team-tabs.tsx
-msgctxt "Tab link"
-msgid "Matches"
-msgstr "Matches"
-
 #: src/ui/teams/no-teams.tsx
 msgid "No team found with current filters."
 msgstr "No team found with current filters."
@@ -12366,10 +12587,6 @@ msgstr "Disk space"
 #: src/ui/videos/video-entry.tsx
 msgid "Merge sequences into single file"
 msgstr "Merge sequences into single file"
-
-#: src/ui/videos/video-entry.tsx
-msgid "Output"
-msgstr "Output"
 
 #: src/ui/videos/video-entry.tsx
 msgid "Close game after recording"

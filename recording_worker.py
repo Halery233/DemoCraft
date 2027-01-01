@@ -1,5 +1,5 @@
 """Persistent recording sessions. Control messages are scoped to one worker invocation."""
-import argparse,json,os,subprocess,threading,uuid
+import argparse,json,os,subprocess,threading,time,uuid
 import logging
 from pathlib import Path
 from single import data,record,QueueRecordingRequest,studio
@@ -85,6 +85,20 @@ def index_media(folder,results,probe=describe):
     save(folder/'media.json',items)
     return items
 
+def _export_target(folder,target):
+    """A project replaces only its own earlier export; any other file of that name stays and this one is numbered."""
+    manifest=folder/'exports.json'
+    try:
+        own={Path(p).resolve() for p in read(manifest)} if manifest.is_file() else set()
+    except (OSError,ValueError):
+        own=set()
+    free=target
+    number=2
+    while free.exists() and free.resolve() not in own:
+        free=target.with_name(f'{target.stem} ({number}){target.suffix}')
+        number+=1
+    return free
+
 def _record_export_path(folder,target):
     manifest=folder/'exports.json'
     existing=[]
@@ -114,7 +128,12 @@ def _extract_attempt_error(attempt_file):
                 return err
     return None
 
-def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,receipts=None):
+def finish_at(started,first,now,finished,left):
+    """Expected end in epoch milliseconds. The first clip includes the game's start, so later ones set the pace."""
+    pace=(now-first)/(finished-1) if finished>1 else now-started
+    return round((now+pace*left)*1000)
+
+def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,receipts=None,only=None):
     receipts=receipts or data/'recording_results'
     state=folder/'state.json'
     control=folder/('control-'+token+'.json')
@@ -130,6 +149,9 @@ def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,rec
         visual.apply(queue)
         if queue.model_dump()!=source.model_dump(): raise ValueError('Preset or queue changed')
         done,todo=reconcile(queue,folder,receipts)
+        if only:
+            if all(j.request_id!=only for j in queue.requests): raise ValueError('Unknown request')
+            todo=[j for j in todo if j.request_id==only]
         if todo and not command():
             check=visual.check(j.demo.map_name for j in todo)
             save(folder/'preflight.json',check)
@@ -138,16 +160,27 @@ def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,rec
             if any(not e.killer.spec_slot or (j.options.enable_victim_pov and not e.victim.spec_slot)
                    for j in todo for e in j.events): raise ValueError('Missing spectator slot')
             stop=threading.Event()
+            started=time.time()
+            before=len(done)
+            planned=len(todo)
             def watch():
                 previous=0
+                finished=0
+                first=started
                 while not stop.wait(.4):
                     if command() in ('pause','cancel'):
                         abort()
                     # Insight emits a separate receipt as each request finishes.
                     current=sum(1 for _ in receipts.glob('*.json'))
                     if current!=previous:
-                        reconcile(queue,folder,receipts)
+                        count=len(reconcile(queue,folder,receipts)[0])-before
                         previous=current
+                        if count>finished:
+                            now=time.time()
+                            if not finished: first=now
+                            finished=count
+                            if finished<planned:
+                                update('recording',finishAt=finish_at(started,first,now,finished,planned-finished))
             monitor=threading.Thread(target=watch,daemon=True)
             update('recording')
             monitor.start()
@@ -160,9 +193,12 @@ def worker(folder,token,recorder=record,abort=recording_abort,probe=describe,rec
                 done,todo=reconcile(queue,folder,receipts)
                 items=index_media(folder,done,probe)
         else:
+            done,todo=reconcile(queue,folder,receipts)
             items=index_media(folder,done,probe)
         if command()=='cancel': update('cancelled')
         elif todo and command()=='pause': update('paused')
+        # The chosen clip is saved and the others still wait for their turn.
+        elif only and todo and all(j.request_id!=only for j in todo): update('paused')
         elif todo:
             detail=_extract_attempt_error(folder/('attempt-'+token+'.json'))
             update('failed',error=detail or 'Incomplete recordings')
@@ -184,7 +220,7 @@ def export(folder,quick=False,transition='fade',transition_seconds=0.35,clip_ord
         summary=read(folder/'summary.json') if (folder/'summary.json').is_file() else {}
         prefix=(summary.get('maps',[folder.name[:8]])[0] if summary.get('maps') else folder.name[:8])
         filename=(f'{prefix}_quick-cut.mp4' if quick else f'{prefix}_highlights.mp4') if out_dir!=folder else ('quick-cut.mp4' if quick else 'highlights.mp4')
-        target=out_dir/filename
+        target=_export_target(folder,out_dir/filename)
         temp=out_dir/('render-'+uuid.uuid4().hex+'.mp4')
         if clip_order:
             lookup={row['request_id']:row for row in results if valid(row)}
@@ -302,8 +338,8 @@ def _apply_framemeld_svp_blur(
     sharpen_enabled=False,
     sharpen_amount=0.15,
     on_frame_progress=None,
+    cancel_event=None,
 ):
-    import re
     blur_map = {
         'light': '0.6',
         'medium': '0.95',
@@ -327,40 +363,26 @@ def _apply_framemeld_svp_blur(
         '-c:a', 'copy',
         str(dst_path),
     ]
-    proc = subprocess.Popen(
-        cmd,
-        stdout=subprocess.PIPE,
-        stderr=subprocess.STDOUT,
-        text=True,
-        encoding='utf-8',
-        errors='replace',
-    )
-    frame_re = re.compile(r'Frame:\s*(\d+)\s*/\s*(\d+)')
-    tail_lines = []
-    if proc.stdout is not None:
-        buf = ''
-        while True:
-            ch = proc.stdout.read(256)
-            if not ch:
-                break
-            buf += ch
-            parts = re.split(r'[\r\n]+', buf)
-            buf = parts[-1]
-            for line in parts[:-1]:
-                if line.strip():
-                    tail_lines.append(line.strip())
-                    if len(tail_lines) > 20:
-                        tail_lines.pop(0)
-                m = frame_re.search(line)
-                if m and on_frame_progress is not None:
-                    cur, tot = int(m.group(1)), max(1, int(m.group(2)))
-                    on_frame_progress(min(1.0, cur / tot))
-    rc = proc.wait()
-    if rc != 0:
-        err = ' | '.join(tail_lines[-5:]) if tail_lines else 'FrameMeld SVP optical-flow blur failed'
-        raise RuntimeError(err[-500:])
+    def progress(fraction, *_):
+        if on_frame_progress is not None:
+            on_frame_progress(fraction)
 
-def _remux_container(ff, src_mp4, dst_path, container):
+    _run_postprocess(cmd, dst_path, 'blending', 180, 7200, cancel_event, progress)
+
+
+def _run_postprocess(cmd, output, stage, stall_seconds, timeout, cancel_event=None, progress=None):
+    from app.features.lite_cut.ffmpeg_runtime import run_ffmpeg_process
+    result = run_ffmpeg_process(
+        cmd, timeout=timeout, stall_timeout=stall_seconds, cancel_event=cancel_event,
+        progress_callback=progress, progress_stage=stage,
+        watch_output=str(output), parse_stdout=stage == 'blending',
+    )
+    if result.returncode:
+        tail = (result.stderr or result.stdout or '').strip()[-500:]
+        raise RuntimeError(f'{stage} (exit {result.returncode}) {tail}')
+
+
+def _remux_container(ff, src_mp4, dst_path, container, cancel_event=None):
     cmd = [
         str(ff), '-y', '-loglevel', 'error',
         '-i', str(src_mp4),
@@ -369,10 +391,7 @@ def _remux_container(ff, src_mp4, dst_path, container):
     if container in ('mp4', 'mov'):
         cmd.extend(['-movflags', '+faststart'])
     cmd.append(str(dst_path))
-    res = subprocess.run(cmd, capture_output=True, text=True, encoding='utf-8', errors='replace')
-    if res.returncode != 0:
-        err = (res.stderr or 'Container remux failed').strip()[-500:]
-        raise RuntimeError(err)
+    _run_postprocess(cmd, dst_path, 'remuxing', 120, 3600, cancel_event)
 
 def _drop_silent_linked_audio_clips(body, ff):
     from app.video_composer import probe_video_audio_summary, resolve_ffprobe_binary
@@ -406,7 +425,16 @@ def _drop_silent_linked_audio_clips(body, ff):
                 kept.append(clip)
         track['clips'] = kept
 
-def litecut_render(folder, project_file):
+class ExportCancellation:
+    def __init__(self, folder, token):
+        self.control = folder / f'control-{token}.json' if token else None
+
+    def is_set(self):
+        return bool(self.control and self.control.is_file() and read(self.control).get('action') == 'cancel')
+
+
+def litecut_render(folder, project_file, token=None):
+    from app.features.lite_cut.ffmpeg_runtime import raise_if_cancelled
     import time
     from app.features.lite_cut.project_codec import serialize_project_body
     from app.features.lite_cut.render_pipeline import export_lite_cut_project
@@ -414,8 +442,10 @@ def litecut_render(folder, project_file):
     folder.mkdir(parents=True, exist_ok=True)
     state = folder / 'state.json'
     started_at = time.monotonic()
+    cancel_event = ExportCancellation(folder, token)
     save(state, dict(phase='exporting', progress=0, stageMessage='preparing', elapsedSeconds=0.0))
     try:
+        raise_if_cancelled(cancel_event)
         cfg = read(Path(os.environ['APPDATA']) / 'CS2 Insight Agent/data/cs2-insight.config.json')
         ff = Path(cfg['ffmpeg_path'])
         if not ff.is_file():
@@ -448,7 +478,7 @@ def litecut_render(folder, project_file):
             prefix = (summary.get('maps', [folder.name[:8]])[0] if summary.get('maps') else folder.name[:8])
             stamp = time.strftime('%H%M%S')
             safe_name = f'{prefix}_edit_{stamp}.{output_format}'
-        target = out_dir / safe_name
+        target = _export_target(folder, out_dir / safe_name)
         temp = out_dir / ('litecut-render-' + uuid.uuid4().hex + '.mp4')
         blended_temp = out_dir / ('litecut-blend-' + uuid.uuid4().hex + '.mp4')
         remux_temp = out_dir / ('litecut-remux-' + uuid.uuid4().hex + f'.{output_format}')
@@ -483,6 +513,7 @@ def litecut_render(folder, project_file):
                 output_path_str=str(temp.resolve()),
                 montage_encoder=encoder,
                 progress_callback=on_progress,
+                cancel_event=cancel_event,
             )
             final_mp4 = temp
             if use_svp_blur:
@@ -497,14 +528,15 @@ def litecut_render(folder, project_file):
                     sharpen_enabled=svp_sharpen_enabled,
                     sharpen_amount=svp_sharpen_amount,
                     on_frame_progress=on_svp_progress,
+                    cancel_event=cancel_event,
                 )
                 final_mp4 = blended_temp
             if output_format != 'mp4':
                 save(state, dict(phase='exporting', progress=99, stageMessage='remuxing', elapsedSeconds=round(time.monotonic() - started_at, 1)))
-                _remux_container(ff, final_mp4, remux_temp, output_format)
-                remux_temp.replace(target)
-            else:
-                final_mp4.replace(target)
+                _remux_container(ff, final_mp4, remux_temp, output_format, cancel_event)
+                final_mp4 = remux_temp
+            raise_if_cancelled(cancel_event)
+            final_mp4.replace(target)
         finally:
             temp.unlink(missing_ok=True)
             blended_temp.unlink(missing_ok=True)
@@ -516,6 +548,9 @@ def litecut_render(folder, project_file):
         elapsed_total = round(time.monotonic() - started_at, 1)
         save(state, dict(phase='completed', progress=100, lastExportPath=str(target.resolve()), elapsedSeconds=elapsed_total))
     except Exception as exc:
+        if getattr(exc, 'code', None) == 'MONTAGE_EXPORT_CANCELLED':
+            save(state, dict(phase='cancelled', elapsedSeconds=round(time.monotonic() - started_at, 1)))
+            return
         save(state, dict(phase='failed', error=_format_error(exc)))
         raise
 
@@ -533,12 +568,13 @@ if __name__=='__main__':
     parser.add_argument('--transition',choices=['none','fade','flash','dip_black'],default='fade')
     parser.add_argument('--transition-seconds',type=float,default=0.35)
     parser.add_argument('--clip-request-id',default=None)
+    parser.add_argument('--only-request',default=None)
     parser.add_argument('--clip-order-json',default=None)
     parser.add_argument('--transitions-json',default=None)
     args=parser.parse_args()
     if args.litecut_render:
         render_folder = Path(args.folder) if args.folder else (LIBRARY/str(args.job))
-        litecut_render(render_folder, args.project_file or str(render_folder/'timeline-project.json'))
+        litecut_render(render_folder, args.project_file or str(render_folder/'timeline-project.json'), str(args.token))
         raise SystemExit
     if args.litecut:
         create_edit(LIBRARY/str(args.job))
@@ -559,7 +595,7 @@ if __name__=='__main__':
         format='%(asctime)s %(levelname)s %(name)s %(message)s',
     )
     try:
-        worker(folder, str(args.token))
+        worker(folder, str(args.token), only=args.only_request)
     except Exception:
         logging.exception('Studio recording worker failed')
         raise

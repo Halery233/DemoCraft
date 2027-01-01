@@ -1,4 +1,5 @@
 import React from 'react';
+import { Game } from 'csdm/common/types/counter-strike';
 import { Trans } from '@lingui/react/macro';
 import { ExecutableLocation } from './executable-location';
 import { usePlaybackSettings } from './use-playback-settings';
@@ -30,6 +31,7 @@ export function Cs2Location() {
 
   return (
     <ExecutableLocation
+      game={Game.CS2}
       title={<Trans>CS2 location</Trans>}
       description={buildDescription()}
       executablePath={cs2ExecutablePath}

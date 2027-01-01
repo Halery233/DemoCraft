@@ -1,30 +1,93 @@
 import React, { useCallback, useEffect, useMemo, useState } from 'react';
-import { Link } from 'react-router';
-import { Trans } from '@lingui/react/macro';
+import { Link, useSearchParams } from 'react-router';
+import { Trans, useLingui } from '@lingui/react/macro';
 import clsx from 'clsx';
 import { Game } from 'csdm/common/types/counter-strike';
 import type { LibraryJob, StudioMedia } from 'csdm/server/handlers/renderer-process/video/studio-handler';
+import type { StudioDeleteMediaResult } from 'csdm/server/studio-media-removal';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import { Button } from 'csdm/ui/components/buttons/button';
 import { Checkbox } from 'csdm/ui/components/inputs/checkbox';
+import { Select } from 'csdm/ui/components/inputs/select';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { useGetMapThumbnailSrc } from 'csdm/ui/maps/use-get-map-thumbnail-src';
 import { RoutePath } from 'csdm/ui/routes-paths';
 import { DurationLabel, FileSizeLabel } from './studio-shared';
 import { toLocalFileUrl } from './editor/editor-types';
 import { formatCleanClipTitle, useVideoThumbnails } from './editor/video-thumbnails';
+import {
+  getMediaEntries,
+  groupEntriesByQueue,
+  matchesSearch,
+  mergeRemovalResults,
+  type MediaEntry,
+} from './media-search';
 
 type DeletePrompt =
   | {
       kind: 'clips';
-      job: LibraryJob;
-      clips: StudioMedia[];
+      entries: MediaEntry[];
     }
   | {
       kind: 'queue';
       job: LibraryJob;
-      clips: StudioMedia[];
+      entries: MediaEntry[];
     };
+
+const ALL_QUEUES = 'all';
+// Cards decode a cover each, so a large library is shown a page at a time.
+const PAGE_SIZE = 60;
+
+function RemovalError({ result }: { result: StudioDeleteMediaResult }) {
+  const names = result.usedBy.join(', ');
+  switch (result.error) {
+    case 'busy':
+      return <Trans>This queue is running. Wait for it to finish, then try again.</Trans>;
+    case 'unreadable-media':
+      return <Trans>The records of this queue could not be read. Nothing was changed.</Trans>;
+    case 'unreadable-references':
+      return names ? (
+        <Trans>Could not check whether these still use the files, so nothing was deleted: {names}</Trans>
+      ) : (
+        <Trans>Could not check which projects use the files, so nothing was deleted.</Trans>
+      );
+    case 'write-failed':
+      return <Trans>The media records could not be saved. Check the disk, then try again.</Trans>;
+    default:
+      return <Trans>Could not delete selected media.</Trans>;
+  }
+}
+
+function RemovalNotice({ result }: { result: StudioDeleteMediaResult }) {
+  const { deletedFiles, keptClips, failedClips } = result;
+  const names = result.usedBy.join(', ');
+  return (
+    <div className="flex min-w-0 flex-col gap-4 tabular-nums">
+      {deletedFiles > 0 && (
+        <p>
+          <Trans>Removed {deletedFiles} video file(s) and freed</Trans> <FileSizeLabel bytes={result.freedBytes} />
+        </p>
+      )}
+      {keptClips > 0 && (
+        <p className="wrap-break-word">
+          <Trans>
+            Kept {keptClips} clip(s) still used by: {names}
+          </Trans>
+        </p>
+      )}
+      {failedClips > 0 && (
+        <p>
+          <Trans>Could not delete {failedClips} file(s). They may be open in another program.</Trans>
+        </p>
+      )}
+      {deletedFiles + keptClips + failedClips === 0 && (
+        <p>
+          <Trans>Removed from media library.</Trans>
+        </p>
+      )}
+    </div>
+  );
+}
 
 function formatQueueDate(iso?: string): string {
   if (!iso) return '';
@@ -39,6 +102,7 @@ function formatQueueDate(iso?: string): string {
 
 function ClipAssetCard({
   clip,
+  queueLabel,
   isSelected,
   onToggleSelect,
   onPreview,
@@ -46,6 +110,7 @@ function ClipAssetCard({
   onDelete,
 }: {
   clip: StudioMedia;
+  queueLabel?: string;
   isSelected: boolean;
   onToggleSelect: () => void;
   onPreview: () => void;
@@ -135,6 +200,11 @@ function ClipAssetCard({
             <FileSizeLabel bytes={clip.bytes} />
           </span>
         </div>
+        {queueLabel && (
+          <p className="truncate text-caption text-gray-700" title={queueLabel}>
+            {queueLabel}
+          </p>
+        )}
 
         <div className="flex items-center justify-between gap-8">
           <button
@@ -168,16 +238,21 @@ function ClipAssetCard({
 
 export function StudioMediaManager() {
   const client = useWebSocketClient();
+  const { t } = useLingui();
   const getMapThumbnailSrc = useGetMapThumbnailSrc();
   const [jobs, setJobs] = useState<LibraryJob[] | undefined>(undefined);
-  const [selectedJobId, setSelectedJobId] = useState<string | null>(null);
-  const [selectedPaths, setSelectedPaths] = useState<Set<string>>(() => new Set());
+  const [params] = useSearchParams();
+  const [selectedJobId, setSelectedJobId] = useState(() => params.get('job'));
+  const [selectedIds, setSelectedIds] = useState<Set<string>>(() => new Set());
+  const [search, setSearch] = useState('');
+  const [minimumKills, setMinimumKills] = useState(1);
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [previewClip, setPreviewClip] = useState<StudioMedia | null>(null);
   const [deletePrompt, setDeletePrompt] = useState<DeletePrompt | null>(null);
-  const [deleteDiskFiles, setDeleteDiskFiles] = useState(true);
+  const [deleteDiskFiles, setDeleteDiskFiles] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<React.ReactNode>();
-  const [notice, setNotice] = useState<{ deletedFiles: number; freedBytes: number } | null>(null);
+  const [notice, setNotice] = useState<StudioDeleteMediaResult | null>(null);
 
   const refreshLibrary = useCallback(async () => {
     try {
@@ -211,12 +286,22 @@ export function StudioMediaManager() {
     [jobs],
   );
 
+  const showAll = selectedJobId === ALL_QUEUES;
   const activeJob = useMemo(
-    () => mediaJobs.find((job) => job.id === selectedJobId) ?? mediaJobs[0],
-    [mediaJobs, selectedJobId],
+    () => (showAll ? undefined : (mediaJobs.find((job) => job.id === selectedJobId) ?? mediaJobs[0])),
+    [mediaJobs, selectedJobId, showAll],
   );
-
-  const activeClips = useMemo(() => (activeJob ? activeJob.media.filter((m) => m.kind === 'clip') : []), [activeJob]);
+  const scopeEntries = useMemo(
+    () => (activeJob ? [activeJob] : mediaJobs).flatMap(getMediaEntries),
+    [activeJob, mediaJobs],
+  );
+  const entries = useMemo(
+    () =>
+      scopeEntries.filter(
+        ({ media, terms }) => (minimumKills === 1 || media.kills >= minimumKills) && matchesSearch(terms, search),
+      ),
+    [scopeEntries, minimumKills, search],
+  );
 
   const totals = useMemo(() => {
     let clips = 0;
@@ -232,43 +317,53 @@ export function StudioMediaManager() {
     return { queues: mediaJobs.length, clips, bytes };
   }, [mediaJobs]);
 
-  const activeJobStats = useMemo(() => {
-    const seconds = activeClips.reduce((sum, c) => sum + (c.seconds || 0), 0);
-    const bytes = activeClips.reduce((sum, c) => sum + (c.bytes || 0), 0);
+  const scopeStats = useMemo(() => {
+    const seconds = scopeEntries.reduce((sum, { media }) => sum + (media.seconds || 0), 0);
+    const bytes = scopeEntries.reduce((sum, { media }) => sum + (media.bytes || 0), 0);
     return { seconds, bytes };
-  }, [activeClips]);
+  }, [scopeEntries]);
 
-  const selectedClips = useMemo(
-    () => activeClips.filter((clip) => selectedPaths.has(clip.path)),
-    [activeClips, selectedPaths],
-  );
-  const selectedBytes = useMemo(() => selectedClips.reduce((sum, c) => sum + (c.bytes || 0), 0), [selectedClips]);
-  const allSelected = activeClips.length > 0 && selectedClips.length === activeClips.length;
+  // Clips hidden by the search are never part of a batch action.
+  const selectedEntries = useMemo(() => entries.filter(({ id }) => selectedIds.has(id)), [entries, selectedIds]);
+  const selectedBytes = selectedEntries.reduce((sum, { media }) => sum + (media.bytes || 0), 0);
+  const allSelected = entries.length > 0 && selectedEntries.length === entries.length;
 
   const handleSelectQueue = (id: string) => {
     setSelectedJobId(id);
-    setSelectedPaths(new Set());
+    setSelectedIds(new Set());
+    setVisibleCount(PAGE_SIZE);
     setNotice(null);
   };
 
-  const toggleClipSelected = (clipPath: string) => {
-    setSelectedPaths((prev) => {
-      const next = new Set(prev);
-      if (next.has(clipPath)) {
-        next.delete(clipPath);
-      } else {
-        next.add(clipPath);
-      }
+  const handleSearch = (value: string) => {
+    // A new search starts over the whole library. Picking a queue afterwards narrows it.
+    if (search === '' && value !== '' && !showAll) handleSelectQueue(ALL_QUEUES);
+    setSearch(value);
+    setVisibleCount(PAGE_SIZE);
+  };
+
+  const toggleSelected = (id: string) => {
+    setSelectedIds((previous) => {
+      const next = new Set(previous);
+      if (!next.delete(id)) next.add(id);
       return next;
     });
   };
 
   const toggleSelectAll = () => {
-    if (allSelected) {
-      setSelectedPaths(new Set());
-    } else {
-      setSelectedPaths(new Set(activeClips.map((c) => c.path)));
-    }
+    setSelectedIds(allSelected ? new Set() : new Set(entries.map(({ id }) => id)));
+  };
+
+  const askToDelete = (prompt: DeletePrompt) => {
+    setError(undefined);
+    setDeleteDiskFiles(false);
+    setDeletePrompt(prompt);
+  };
+
+  const closeDeletePrompt = () => {
+    if (busy) return;
+    setDeletePrompt(null);
+    setError(undefined);
   };
 
   const handleConfirmDelete = async () => {
@@ -276,50 +371,61 @@ export function StudioMediaManager() {
     setBusy(true);
     setError(undefined);
     setNotice(null);
+    const groups = deletePrompt.kind === 'queue' ? [deletePrompt.entries] : groupEntriesByQueue(deletePrompt.entries);
+    const removed: MediaEntry[] = [];
+    const results: StudioDeleteMediaResult[] = [];
+    let failure: React.ReactNode;
     try {
-      const result =
-        deletePrompt.kind === 'clips'
-          ? await client.send({
+      for (const entries of groups) {
+        // oxlint-disable-next-line no-await-in-loop -- each removal checks the files the other queues still use
+        const result = await (deletePrompt.kind === 'queue'
+          ? client.send({
+              name: RendererClientMessageName.StudioDeleteJob,
+              payload: { jobId: deletePrompt.job.id, deleteFiles: deleteDiskFiles },
+            })
+          : client.send({
               name: RendererClientMessageName.StudioDeleteMediaClips,
               payload: {
-                jobId: deletePrompt.job.id,
-                paths: deletePrompt.clips.map((c) => c.path),
+                jobId: entries[0].job.id,
+                paths: entries.map(({ media }) => media.path),
                 deleteFiles: deleteDiskFiles,
               },
-            })
-          : await client.send({
-              name: RendererClientMessageName.StudioDeleteJob,
-              payload: {
-                jobId: deletePrompt.job.id,
-                deleteFiles: deleteDiskFiles,
-              },
-            });
-
-      if (!result.ok) {
-        setError(result.error || <Trans>Could not delete selected media.</Trans>);
-      } else {
-        setNotice({ deletedFiles: result.deletedFiles, freedBytes: result.freedBytes });
-        setSelectedPaths(new Set());
-        if (previewClip && deletePrompt.clips.some((c) => c.path === previewClip.path)) {
-          setPreviewClip(null);
+            }));
+        if (result.error) {
+          failure = <RemovalError result={result} />;
+          if (result.deletedFiles > 0) results.push(result);
+          break;
         }
-        setDeletePrompt(null);
-        await refreshLibrary();
+        results.push(result);
+        removed.push(...entries);
       }
     } catch {
-      setError(<Trans>Could not delete selected media.</Trans>);
-    } finally {
-      setBusy(false);
+      failure = <Trans>Could not delete selected media.</Trans>;
     }
+
+    setError(failure);
+    // Nothing changed: leave the question open to try again.
+    if (!failure || results.length > 0) {
+      setNotice(mergeRemovalResults(results));
+      setSelectedIds((previous) => previous.difference(new Set(removed.map(({ id }) => id))));
+      if (previewClip && removed.some(({ media }) => media.path === previewClip.path)) {
+        setPreviewClip(null);
+      }
+      setDeletePrompt(null);
+      await refreshLibrary();
+    }
+    setBusy(false);
   };
 
-  const promptBytes = deletePrompt ? deletePrompt.clips.reduce((sum, c) => sum + (c.bytes || 0), 0) : 0;
+  const promptBytes = deletePrompt?.entries.reduce((sum, { media }) => sum + (media.bytes || 0), 0) ?? 0;
   const queueCount = totals.queues;
   const totalClipCount = totals.clips;
-  const activeClipCount = activeClips.length;
-  const selectedClipCount = selectedClips.length;
-  const promptClipCount = deletePrompt?.clips.length ?? 0;
-  const deletedFilesCount = notice?.deletedFiles ?? 0;
+  const scopeClipCount = scopeEntries.length;
+  const matchCount = entries.length;
+  const selectedClipCount = selectedEntries.length;
+  const promptClipCount = deletePrompt?.entries.length ?? 0;
+  const hiddenCount = Math.max(0, matchCount - visibleCount);
+  const searchLabel = t`Search clips by player, map or name`;
 
   return (
     <div className="mx-auto flex size-full min-h-0 max-w-[1480px] flex-col overflow-hidden bg-gray-50 px-24 pt-8 pb-20">
@@ -359,28 +465,27 @@ export function StudioMediaManager() {
         </div>
       </header>
 
-      {error && (
+      {error && !deletePrompt && (
         <p role="alert" className="mb-12 text-caption text-red-600">
           {error}
         </p>
       )}
 
       {notice && (
-        <div className="mb-12 flex items-center justify-between gap-12 rounded-8 bg-green-400/12 px-12 py-8 text-caption text-green-700">
-          <span className="tabular-nums">
-            {deletedFilesCount > 0 ? (
-              <>
-                <Trans>Removed {deletedFilesCount} video file(s) and freed</Trans>{' '}
-                <FileSizeLabel bytes={notice.freedBytes} />
-              </>
-            ) : (
-              <Trans>Removed from media library.</Trans>
-            )}
-          </span>
+        <div
+          role="status"
+          className={clsx(
+            'mb-12 flex items-center justify-between gap-12 rounded-8 px-12 py-8 text-caption',
+            notice.keptClips + notice.failedClips > 0
+              ? 'bg-orange-400/12 text-orange-700'
+              : 'bg-green-400/12 text-green-700',
+          )}
+        >
+          <RemovalNotice result={notice} />
           <button
             type="button"
             onClick={() => setNotice(null)}
-            className="cursor-pointer rounded-4 px-8 py-2 hover:bg-green-500/15"
+            className="shrink-0 cursor-pointer rounded-4 px-8 py-2 hover:bg-gray-500/15"
           >
             <Trans>Close</Trans>
           </button>
@@ -388,13 +493,27 @@ export function StudioMediaManager() {
       )}
 
       {jobs ? (
-        mediaJobs.length > 0 && activeJob ? (
+        mediaJobs.length > 0 ? (
           <div className="grid min-h-0 flex-1 grid-cols-1 gap-16 lg:grid-cols-[276px_minmax(0,1fr)]">
             <aside className="flex min-h-0 flex-col rounded-20 border border-gray-300/30 bg-gray-75 p-12">
               <h2 className="mb-8 px-4 text-body-strong text-gray-900">
                 <Trans>Recorded queues</Trans>
               </h2>
-              <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pr-4">
+              <div className="flex min-h-0 flex-1 flex-col gap-8 overflow-y-auto pr-4 max-lg:max-h-studio-clips">
+                {mediaJobs.length > 1 && (
+                  <button
+                    type="button"
+                    aria-pressed={showAll}
+                    onClick={() => handleSelectQueue(ALL_QUEUES)}
+                    className={clsx(
+                      'flex w-full shrink-0 cursor-pointer items-center justify-between gap-8 rounded-12 px-10 py-8 text-left text-body-strong text-gray-900 transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500',
+                      showAll ? 'bg-gray-200 ring-1 ring-gray-400/60' : 'bg-gray-100/60 hover:bg-gray-100',
+                    )}
+                  >
+                    <Trans>All recorded queues</Trans>
+                    <span className="text-caption text-gray-700 tabular-nums">{totalClipCount}</span>
+                  </button>
+                )}
                 {mediaJobs.map((job) => {
                   const clips = job.media.filter((m) => m.kind === 'clip');
                   const clipCount = clips.length;
@@ -402,7 +521,7 @@ export function StudioMediaManager() {
                   const seconds = clips.reduce((sum, c) => sum + (c.seconds || 0), 0);
                   const primaryMap = job.maps?.[0];
                   const title = job.maps?.join(' · ') || job.id.slice(0, 8);
-                  const isSelected = activeJob.id === job.id;
+                  const isSelected = activeJob?.id === job.id;
                   const dateLabel = formatQueueDate(job.createdAt);
 
                   return (
@@ -412,7 +531,7 @@ export function StudioMediaManager() {
                       aria-pressed={isSelected}
                       onClick={() => handleSelectQueue(job.id)}
                       className={clsx(
-                        'relative flex w-full cursor-pointer flex-col gap-8 overflow-hidden rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500',
+                        'relative flex w-full shrink-0 cursor-pointer flex-col gap-8 overflow-hidden rounded-12 p-10 text-left transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500',
                         isSelected ? 'bg-gray-200 ring-1 ring-gray-400/60' : 'bg-gray-100/60 hover:bg-gray-100',
                       )}
                     >
@@ -456,7 +575,7 @@ export function StudioMediaManager() {
             <section className="flex min-h-0 min-w-0 flex-col gap-16">
               <div className="flex flex-wrap items-center justify-between gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
                 <div className="flex min-w-0 items-center gap-12">
-                  {activeJob.maps?.[0] && (
+                  {activeJob?.maps?.[0] && (
                     <img
                       src={getMapThumbnailSrc(activeJob.maps[0], Game.CS2)}
                       alt={activeJob.maps[0]}
@@ -466,111 +585,160 @@ export function StudioMediaManager() {
                   )}
                   <div className="flex min-w-0 flex-col gap-4">
                     <h2 className="truncate text-subtitle text-gray-900">
-                      {activeJob.maps?.join(' · ') || activeJob.id.slice(0, 8)}
+                      {activeJob ? (
+                        activeJob.maps?.join(' · ') || activeJob.id.slice(0, 8)
+                      ) : (
+                        <Trans>All recorded queues</Trans>
+                      )}
                     </h2>
                     <div className="flex flex-wrap items-center gap-8 text-caption text-gray-600 tabular-nums">
-                      <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-900">
-                        {activeJob.player ?? activeJob.steamId}
+                      {activeJob && (
+                        <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-900">
+                          {activeJob.player ?? activeJob.steamId}
+                        </span>
+                      )}
+                      <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
+                        <Trans>{scopeClipCount} clips</Trans>
                       </span>
                       <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
-                        <Trans>{activeClipCount} clips</Trans>
+                        <DurationLabel seconds={scopeStats.seconds} />
                       </span>
                       <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
-                        <DurationLabel seconds={activeJobStats.seconds} />
-                      </span>
-                      <span className="rounded-6 bg-gray-100 px-8 py-2 text-gray-800">
-                        <FileSizeLabel bytes={activeJobStats.bytes} />
+                        <FileSizeLabel bytes={scopeStats.bytes} />
                       </span>
                     </div>
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-8">
-                  {activeClips.length > 0 && (
-                    <Link
-                      to={{
-                        pathname: RoutePath.StudioEditor,
-                        search: new URLSearchParams({ job: activeJob.id }).toString(),
-                      }}
-                      className="inline-flex h-32 items-center rounded-full bg-gray-900 px-20 text-caption font-semibold text-gray-50 no-underline transition-all duration-85 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]"
+                {activeJob && (
+                  <div className="flex flex-wrap items-center gap-8">
+                    {scopeEntries.length > 0 && (
+                      <>
+                        <Link
+                          to={{
+                            pathname: RoutePath.StudioEditor,
+                            search: new URLSearchParams({ job: activeJob.id }).toString(),
+                          }}
+                          className="inline-flex h-32 items-center rounded-full bg-gray-900 px-20 text-caption font-semibold text-gray-50 no-underline transition-all duration-85 hover:bg-gray-800 focus-visible:outline-2 focus-visible:outline-blue-500 active:scale-[0.98]"
+                        >
+                          <Trans>Edit in workstation</Trans>
+                        </Link>
+                        <Button onClick={() => window.csdm.browseToFile(scopeEntries[0].media.path)}>
+                          <Trans>Open folder</Trans>
+                        </Button>
+                      </>
+                    )}
+                    <button
+                      type="button"
+                      disabled={busy}
+                      onClick={() => askToDelete({ kind: 'queue', job: activeJob, entries: scopeEntries })}
+                      className="h-32 cursor-pointer rounded-full bg-red-500/15 px-16 text-caption font-medium text-red-700 transition-colors hover:bg-red-500/25 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50 dark:text-red-400"
                     >
-                      <Trans>Edit in workstation</Trans>
-                    </Link>
-                  )}
-                  {activeClips[0] && (
-                    <Button onClick={() => window.csdm.browseToFile(activeClips[0].path)}>
-                      <Trans>Open folder</Trans>
-                    </Button>
-                  )}
-                  <button
-                    type="button"
-                    disabled={busy}
-                    onClick={() => {
-                      setDeleteDiskFiles(true);
-                      setDeletePrompt({ kind: 'queue', job: activeJob, clips: activeClips });
-                    }}
-                    className="h-32 cursor-pointer rounded-full bg-red-500/15 px-16 text-caption font-medium text-red-400 transition-colors hover:bg-red-500/25 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50"
-                  >
-                    <Trans>Delete queue</Trans>
-                  </button>
-                </div>
+                      <Trans>Delete queue</Trans>
+                    </button>
+                  </div>
+                )}
               </div>
 
-              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20">
-                <div className="flex flex-wrap items-center justify-between gap-12">
-                  <div className="flex items-center gap-12">
-                    {activeClips.length > 0 && (
+              <div className="flex min-h-0 flex-1 flex-col gap-12 rounded-20 border border-gray-300/30 bg-gray-75 p-20 max-lg:min-h-studio-clips">
+                <div className="flex flex-wrap items-center gap-8">
+                  <label className="flex h-32 min-w-0 flex-1 basis-studio-library items-center gap-8 rounded-12 border border-gray-300/70 bg-gray-100 px-12 text-caption text-gray-700 focus-within:border-blue-500">
+                    <svg
+                      viewBox="0 0 20 20"
+                      className="size-16 shrink-0 fill-none"
+                      stroke="currentColor"
+                      strokeWidth="1.6"
+                      aria-hidden="true"
+                    >
+                      <circle cx="8.5" cy="8.5" r="5.5" />
+                      <path d="m13 13 4 4" strokeLinecap="round" />
+                    </svg>
+                    <input
+                      type="search"
+                      value={search}
+                      aria-label={searchLabel}
+                      placeholder={searchLabel}
+                      onChange={(event) => handleSearch(event.target.value)}
+                      className="min-w-0 flex-1 bg-transparent text-gray-900 outline-hidden placeholder:text-gray-700"
+                    />
+                    {search.trim() && <span className="tabular-nums">{matchCount}</span>}
+                  </label>
+                  <Select
+                    options={[
+                      { value: 1, label: <Trans>All kills</Trans> },
+                      { value: 2, label: '2K+' },
+                      { value: 3, label: '3K+' },
+                      { value: 4, label: '4K+' },
+                      { value: 5, label: '5K' },
+                    ]}
+                    value={minimumKills}
+                    onChange={(value) => {
+                      setMinimumKills(value);
+                      setVisibleCount(PAGE_SIZE);
+                    }}
+                  />
+                </div>
+
+                {(entries.length > 0 || selectedClipCount > 0) && (
+                  <div className="flex min-h-32 flex-wrap items-center justify-between gap-12">
+                    <div className="flex items-center gap-12">
                       <Checkbox
-                        label={<Trans>Select all ({activeClipCount})</Trans>}
+                        label={<Trans>Select all ({matchCount})</Trans>}
                         isChecked={allSelected}
                         onChange={toggleSelectAll}
                       />
-                    )}
+                      {selectedClipCount > 0 && (
+                        <span className="text-caption text-gray-600 tabular-nums">
+                          <Trans>{selectedClipCount} selected</Trans> · <FileSizeLabel bytes={selectedBytes} />
+                        </span>
+                      )}
+                    </div>
+
                     {selectedClipCount > 0 && (
-                      <span className="text-caption text-gray-600 tabular-nums">
-                        <Trans>{selectedClipCount} selected</Trans> · <FileSizeLabel bytes={selectedBytes} />
-                      </span>
+                      <div className="flex items-center gap-8">
+                        <Button onClick={() => setSelectedIds(new Set())}>
+                          <Trans>Clear selection</Trans>
+                        </Button>
+                        <button
+                          type="button"
+                          disabled={busy}
+                          onClick={() => askToDelete({ kind: 'clips', entries: selectedEntries })}
+                          className="cursor-pointer rounded-8 bg-red-600 px-12 py-8 text-caption font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
+                        >
+                          <Trans>Delete selected ({selectedClipCount})</Trans>
+                        </button>
+                      </div>
                     )}
                   </div>
+                )}
 
-                  {selectedClipCount > 0 && (
-                    <div className="flex items-center gap-8">
-                      <Button onClick={() => setSelectedPaths(new Set())}>
-                        <Trans>Clear selection</Trans>
-                      </Button>
-                      <button
-                        type="button"
-                        disabled={busy}
-                        onClick={() => {
-                          setDeleteDiskFiles(true);
-                          setDeletePrompt({ kind: 'clips', job: activeJob, clips: selectedClips });
-                        }}
-                        className="cursor-pointer rounded-8 bg-red-600 px-12 py-8 text-caption font-medium text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
-                      >
-                        <Trans>Delete selected ({selectedClipCount})</Trans>
-                      </button>
-                    </div>
-                  )}
-                </div>
-
-                {activeClips.length > 0 ? (
+                {entries.length > 0 ? (
                   <div className="grid min-h-0 flex-1 auto-rows-max grid-cols-1 gap-12 overflow-y-auto pr-4 sm:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4">
-                    {activeClips.map((clip) => (
+                    {entries.slice(0, visibleCount).map((entry) => (
                       <ClipAssetCard
-                        key={clip.path}
-                        clip={clip}
-                        isSelected={selectedPaths.has(clip.path)}
-                        onToggleSelect={() => toggleClipSelected(clip.path)}
-                        onPreview={() => setPreviewClip(clip)}
-                        onReveal={() => window.csdm.browseToFile(clip.path)}
-                        onDelete={() => {
-                          setDeleteDiskFiles(true);
-                          setDeletePrompt({ kind: 'clips', job: activeJob, clips: [clip] });
-                        }}
+                        key={entry.id}
+                        clip={entry.media}
+                        queueLabel={
+                          activeJob
+                            ? undefined
+                            : [entry.job.maps?.join(' · '), entry.job.player].filter(Boolean).join(' · ')
+                        }
+                        isSelected={selectedIds.has(entry.id)}
+                        onToggleSelect={() => toggleSelected(entry.id)}
+                        onPreview={() => setPreviewClip(entry.media)}
+                        onReveal={() => window.csdm.browseToFile(entry.media.path)}
+                        onDelete={() => askToDelete({ kind: 'clips', entries: [entry] })}
                       />
                     ))}
+                    {hiddenCount > 0 && (
+                      <div className="col-span-full flex justify-center py-8">
+                        <Button onClick={() => setVisibleCount((count) => count + PAGE_SIZE)}>
+                          <Trans>Show more ({hiddenCount})</Trans>
+                        </Button>
+                      </div>
+                    )}
                   </div>
-                ) : (
+                ) : activeJob && scopeEntries.length === 0 ? (
                   <div className="flex flex-1 flex-col items-center justify-center gap-12 text-center">
                     <p className="text-body-strong text-gray-800">
                       <Trans>No video clips remain in this queue.</Trans>
@@ -581,15 +749,16 @@ export function StudioMediaManager() {
                     <button
                       type="button"
                       disabled={busy}
-                      onClick={() => {
-                        setDeleteDiskFiles(false);
-                        setDeletePrompt({ kind: 'queue', job: activeJob, clips: [] });
-                      }}
+                      onClick={() => askToDelete({ kind: 'queue', job: activeJob, entries: [] })}
                       className="cursor-pointer rounded-8 bg-gray-200 px-16 py-8 text-caption font-medium text-gray-900 transition-colors hover:bg-red-500/15 hover:text-red-600"
                     >
                       <Trans>Remove empty queue</Trans>
                     </button>
                   </div>
+                ) : (
+                  <p className="flex flex-1 items-center justify-center text-caption text-gray-700">
+                    <Trans>No results found.</Trans>
+                  </p>
                 )}
               </div>
             </section>
@@ -663,7 +832,7 @@ export function StudioMediaManager() {
       {deletePrompt && (
         <div
           className="fixed inset-0 z-20 flex items-center justify-center bg-black/60 p-16"
-          onClick={() => !busy && setDeletePrompt(null)}
+          onClick={closeDeletePrompt}
         >
           <div
             role="dialog"
@@ -674,26 +843,27 @@ export function StudioMediaManager() {
             <div className="flex flex-col gap-8">
               <h2 className="text-subtitle text-gray-900">
                 {deletePrompt.kind === 'queue' ? (
-                  <Trans>Delete recording queue?</Trans>
+                  <Trans>Remove recording queue?</Trans>
                 ) : (
-                  <Trans>Delete {promptClipCount} clip(s)?</Trans>
+                  <Trans>Remove {promptClipCount} clip(s)?</Trans>
                 )}
               </h2>
               <p className="text-caption leading-relaxed text-gray-600">
                 {deletePrompt.kind === 'queue' ? (
                   <Trans>
-                    This removes the recording queue record from DemoCraft. Exported montages in your output folder will
-                    not be affected.
+                    The queue will no longer appear in DemoCraft. Its folder, exported montages and editor projects are
+                    kept.
                   </Trans>
                 ) : (
                   <Trans>
-                    This removes the selected clip(s) from this recording queue. Exported montages will not be affected.
+                    The selected clips will be removed from their recording queues. Exported montages will not be
+                    affected.
                   </Trans>
                 )}
               </p>
             </div>
 
-            {deletePrompt.clips.length > 0 && (
+            {deletePrompt.entries.length > 0 && (
               <div className="flex flex-col gap-4 rounded-8 bg-gray-100 p-12">
                 <Checkbox
                   label={<Trans>Also delete original video file(s) from disk</Trans>}
@@ -704,6 +874,8 @@ export function StudioMediaManager() {
                   {deleteDiskFiles ? (
                     <>
                       <Trans>Frees approximately</Trans> <FileSizeLabel bytes={promptBytes} />
+                      <br />
+                      <Trans>Files used by an editor project or another queue are kept.</Trans>
                     </>
                   ) : (
                     <Trans>Original MP4 files on disk will be kept.</Trans>
@@ -712,8 +884,14 @@ export function StudioMediaManager() {
               </div>
             )}
 
+            {error && (
+              <p role="alert" className="text-caption wrap-break-word text-red-600">
+                {error}
+              </p>
+            )}
+
             <div className="flex items-center justify-end gap-8">
-              <Button isDisabled={busy} onClick={() => setDeletePrompt(null)}>
+              <Button isDisabled={busy} onClick={closeDeletePrompt}>
                 <Trans>Cancel</Trans>
               </Button>
               <button
@@ -722,7 +900,13 @@ export function StudioMediaManager() {
                 onClick={() => void handleConfirmDelete()}
                 className="cursor-pointer rounded-8 bg-red-600 px-16 py-8 text-body-strong text-white transition-colors hover:bg-red-700 focus-visible:outline-2 focus-visible:outline-blue-600 disabled:opacity-50"
               >
-                {busy ? <Trans>Deleting…</Trans> : <Trans>Confirm delete</Trans>}
+                {busy ? (
+                  <Trans>Removing…</Trans>
+                ) : deleteDiskFiles ? (
+                  <Trans>Delete files</Trans>
+                ) : (
+                  <Trans>Remove records</Trans>
+                )}
               </button>
             </div>
           </div>

@@ -17,20 +17,9 @@ export async function fetchDemosByFilePaths(filePaths: string[]): Promise<Demo[]
     .select('comments.comment')
     .leftJoin('matches', 'matches.checksum', 'demos.checksum')
     .select('matches.analyze_date as analyzeDate')
-    .where('demo_paths.file_path', 'in', filePaths)
+    .where((eb) => eb('demo_paths.file_path', '=', eb.fn.any(eb.val(filePaths))))
     .execute();
 
-  const checksumTags = await fetchChecksumTags();
-  const demos: Demo[] = [];
-  for (const row of rows) {
-    const tagIds = checksumTags
-      .filter(({ checksum }) => checksum === row.checksum)
-      .map((row) => {
-        return row.tag_id;
-      });
-    const demo = demoRowToDemo(row, row.file_path, tagIds, row.comment);
-    demos.push(demo);
-  }
-
-  return demos;
+  const tags = await fetchChecksumTags(rows.map((row) => row.checksum));
+  return rows.map((row) => demoRowToDemo(row, row.file_path, tags.get(row.checksum) ?? [], row.comment));
 }

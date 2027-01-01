@@ -1,10 +1,16 @@
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vite-plus/test';
 import {
   buildLiteCutProjectBody,
+  createBlankDocument,
+  formatTimecode,
   freezeFrameAtTime,
   generateKillOverlaysForDoc,
   getClipTimelineDuration,
+  getVideoDuration,
+  getTimelineDisplayDuration,
+  timelineKills,
   normalizeDocAudioClips,
+  renameEditorProject,
   repackClips,
   reorderClipsInDoc,
   splitAudioClipAtTime,
@@ -13,6 +19,30 @@ import {
   syncTransitions,
   type EditorDocument,
 } from './editor-types';
+
+describe('formatTimecode', () => {
+  it('rounds to tenths and carries across minute boundaries', () => {
+    expect(formatTimecode(9.259)).toBe('00:09.3');
+    expect(formatTimecode(59.99)).toBe('01:00.0');
+    expect(formatTimecode(60.3)).toBe('01:00.3');
+    expect(formatTimecode(Number.NaN)).toBe('00:00.0');
+  });
+});
+
+describe('project name and export filename', () => {
+  it('updates the default output name and sanitizes it on subsequent renames', () => {
+    const project = createBlankDocument('project', 'Untitled');
+    const renamed = renameEditorProject(project, 'A/B');
+    expect(renamed.output.filename).toBe('A_B');
+    expect(renameEditorProject(renamed, 'Final').output.filename).toBe('Final');
+    expect(project.output.filename).toBe('Untitled');
+  });
+
+  it('preserves a custom export filename', () => {
+    const project = makeDoc();
+    expect(renameEditorProject(project, 'New title').output.filename).toBe('test_out.mp4');
+  });
+});
 
 function makeDoc(): EditorDocument {
   const clips = repackClips([
@@ -129,6 +159,28 @@ describe('editor-types', () => {
     expect(revSplit.clips[1].trimOut).toBe(7);
   });
 
+  it('uses the base video duration for export and keeps longer overlays and audio on the editing timeline', () => {
+    const doc = generateKillOverlaysForDoc(makeDoc());
+    doc.overlays[0].duration = 40;
+    expect(getVideoDuration(doc)).toBe(14);
+    expect(getTimelineDisplayDuration(doc)).toBe(120);
+    doc.bgm = null;
+    expect(getTimelineDisplayDuration(doc)).toBe(43);
+  });
+
+  it('maps reversed and sped-up kills to the same times in the timeline, captions and export', () => {
+    const doc = makeDoc();
+    doc.clips[0] = { ...doc.clips[0], reverse: true, speed: 2, trimOut: 9 };
+    doc.clips = repackClips(doc.clips);
+    expect(timelineKills(doc.clips[0]).map(({ time }) => time)).toEqual([1.25, 3]);
+    expect(generateKillOverlaysForDoc(doc).overlays.map((o) => o.timelineStart)).toEqual([1.25, 3]);
+    expect(buildLiteCutProjectBody(doc).markers).toMatchObject([{ time_sec: 1.25 }, { time_sec: 3 }]);
+    const split = splitClipAtPlayhead(doc, 1.25).doc;
+    expect(split.clips.flatMap(timelineKills).map(({ time }) => time)).toEqual([1.25, 3]);
+    const forward = splitClipAtPlayhead(makeDoc(), 3).doc;
+    expect(forward.clips.flatMap(timelineKills).map(({ time }) => time)).toEqual([3, 6.5]);
+  });
+
   it('reorders clips and repacks timeline starts', () => {
     const doc = makeDoc();
     const reordered = reorderClipsInDoc(doc, 1, 0);
@@ -227,6 +279,15 @@ describe('editor-types', () => {
     };
     expect(body.tracks[0].clips[0].freeze_frame_sec).toBe(2);
     expect(body.tracks[0].clips[1].freeze_frame_sec).toBe(0);
+  });
+
+  it('exports the displayed frame rate while preserving the project rate when turning blending off', () => {
+    const doc = makeDoc();
+    doc.output.fps = 30;
+    for (const mode of ['ffmpeg_blend', 'framemeld', 'off'] as const) {
+      doc.output.frameBlendMode = mode;
+      expect(buildLiteCutProjectBody(doc).output).toMatchObject({ fps: mode === 'off' ? 30 : 60 });
+    }
   });
 
   it('serializes FrameMeld and FFmpeg frame-blend options cleanly', () => {

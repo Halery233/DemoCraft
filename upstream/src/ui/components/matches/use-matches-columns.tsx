@@ -429,7 +429,7 @@ export function useMatchesColumns(focus: MatchesFocus) {
       maxWidth: 200,
       sortFunction: dateSortFunction<MatchTable>,
       formatter: (date: string) => {
-        return formatDate(date, { timeZone: 'UTC' });
+        return formatDate(date);
       },
     },
     {

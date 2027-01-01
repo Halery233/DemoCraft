@@ -18,6 +18,11 @@ with tempfile.TemporaryDirectory(dir=root/'runs',ignore_cleanup_errors=True) as 
     ctl=[pg/'pg_ctl.exe','-D',cluster,'-w']
     subprocess.run(ctl+['-l',Path(tmp)/'pg.log','-o',f'-p {port} -h 127.0.0.1','start'],check=True)
     try:
-        subprocess.run([project/'node_modules/.bin/vp.cmd','test','run','src/server/handlers/renderer-process/video/studio-handler.test.ts'],cwd=project,env=env,check=True)
+        test_file = 'studio-handler.test.ts'
+        if sys.argv[1] == '--queries':
+            env['CS2_STUDIO_LIBRARY'] = str(Path(tmp) / 'library')
+            env['STUDIO_TEST_METRICS'] = str(root / 'runs' / 'editor-metrics.json')
+            test_file = 'studio-library.test.ts'
+        subprocess.run([project/'node_modules/.bin/vp.cmd','test','run',f'src/server/handlers/renderer-process/video/{test_file}'],cwd=project,env=env,check=True)
     finally:
         subprocess.run(ctl+['stop','-m','fast'],check=True)

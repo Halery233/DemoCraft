@@ -1,6 +1,7 @@
 import type { Download } from 'csdm/common/download/download-types';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import type { FaceitAccount } from 'csdm/common/types/faceit-account';
+import { studioWaveformHandler, type Waveform } from './renderer-process/video/studio-waveform';
 import { addDownloadHandler } from './renderer-process/download/add-download-handler';
 import { addFaceitAccountHandler } from './renderer-process/faceit/add-faceit-account-handler';
 import {
@@ -75,10 +76,13 @@ import type {
   FfmpegInstallEdition,
   FfmpegInstallState,
   StudioUpdateJobRequest,
-  StudioDeleteMediaClipsPayload,
-  StudioDeleteJobPayload,
-  StudioDeleteMediaResult,
 } from './renderer-process/video/studio-handler';
+import type {
+  StudioDeleteJobPayload,
+  StudioDeleteMediaClipsPayload,
+  StudioDeleteMediaResult,
+} from 'csdm/server/studio-media-removal';
+import type { StudioLoadTimelineResult, StudioRestoreTimelinePayload } from 'csdm/server/studio-project-store';
 import {
   planStudioHandler,
   studioStatusHandler,
@@ -93,6 +97,7 @@ import {
   studioProbeMediaHandler,
   studioSaveTimelineHandler,
   studioLoadTimelineHandler,
+  studioRestoreTimelineHandler,
   studioListProjectsHandler,
   studioCreateProjectHandler,
   studioDeleteProjectHandler,
@@ -363,9 +368,11 @@ export interface RendererMessageHandlers {
     StudioTestObsResult
   >;
   [RendererClientMessageName.StudioCalibrateObs]: Handler<undefined, StudioCalibrateObsResult>;
+  [RendererClientMessageName.StudioWaveform]: Handler<string, Waveform | null>;
   [RendererClientMessageName.StudioProbeMedia]: Handler<string, StudioProbeMediaResult>;
   [RendererClientMessageName.StudioSaveTimeline]: Handler<StudioTimelineSavePayload, { ok: boolean }>;
-  [RendererClientMessageName.StudioLoadTimeline]: Handler<string, Record<string, unknown> | null>;
+  [RendererClientMessageName.StudioLoadTimeline]: Handler<string, StudioLoadTimelineResult>;
+  [RendererClientMessageName.StudioRestoreTimeline]: Handler<StudioRestoreTimelinePayload, { ok: boolean }>;
   [RendererClientMessageName.StudioListProjects]: Handler<undefined, StudioProjectSummary[]>;
   [RendererClientMessageName.StudioCreateProject]: Handler<
     StudioCreateProjectPayload | undefined,
@@ -517,9 +524,11 @@ export const rendererHandlers: RendererMessageHandlers = {
   [RendererClientMessageName.StudioSaveConfig]: studioSaveConfigHandler,
   [RendererClientMessageName.StudioTestObs]: studioTestObsHandler,
   [RendererClientMessageName.StudioCalibrateObs]: studioCalibrateObsHandler,
+  [RendererClientMessageName.StudioWaveform]: studioWaveformHandler,
   [RendererClientMessageName.StudioProbeMedia]: studioProbeMediaHandler,
   [RendererClientMessageName.StudioSaveTimeline]: studioSaveTimelineHandler,
   [RendererClientMessageName.StudioLoadTimeline]: studioLoadTimelineHandler,
+  [RendererClientMessageName.StudioRestoreTimeline]: studioRestoreTimelineHandler,
   [RendererClientMessageName.StudioListProjects]: studioListProjectsHandler,
   [RendererClientMessageName.StudioCreateProject]: studioCreateProjectHandler,
   [RendererClientMessageName.StudioDeleteProject]: studioDeleteProjectHandler,

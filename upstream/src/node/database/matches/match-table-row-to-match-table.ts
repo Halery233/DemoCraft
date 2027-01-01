@@ -42,6 +42,7 @@ export function matchTableRowToMatchTable(
     fourKillCount: row.fourKillCount,
     threeKillCount: row.threeKillCount,
     hltvRating2: row.hltvRating2,
+    playerRank: row.playerRank,
     tagIds,
   };
 }

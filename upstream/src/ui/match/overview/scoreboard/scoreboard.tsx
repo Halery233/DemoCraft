@@ -18,7 +18,7 @@ export function Scoreboard({ table, teamName, score, scoreOppositeTeam }: Props)
     <>
       <TeamScore teamName={teamName} teamScore={score} scoreOppositeTeam={scoreOppositeTeam} />
       {table.isReady() ? (
-        <div>
+        <div className="[&_table]:min-w-scoreboard">
           <Table<MatchPlayer> table={table} />
         </div>
       ) : (

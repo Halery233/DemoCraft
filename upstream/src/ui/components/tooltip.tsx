@@ -159,7 +159,12 @@ export function Tooltip({
   return (
     <>
       {cloneElement(children, getReferenceProps({ ...children.props, ref }))}
-      {isVisible ? (renderInPortal ? ReactDOM.createPortal(node, document.body) : node) : null}
+      {isVisible
+        ? renderInPortal
+          ? // Only what is inside the fullscreen element is visible in fullscreen.
+            ReactDOM.createPortal(node, document.fullscreenElement ?? document.body)
+          : node
+        : null}
     </>
   );
 }

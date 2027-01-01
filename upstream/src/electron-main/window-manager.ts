@@ -75,6 +75,7 @@ class WindowManager {
     const mainWindow = new BrowserWindow({
       // Persist bounds and display mode (maximized, fullscreen...) across restarts, requires a unique window name.
       name: 'main',
+      title: app.name,
       windowStatePersistence: true,
       width: 1024,
       height: 768,

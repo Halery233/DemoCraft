@@ -43,7 +43,7 @@ function ColorButton({ color, selected, onClick }: { color: string; selected: bo
   return (
     <button
       className={clsx(
-        'size-32 cursor-pointer border-2 border-white outline-3',
+        'size-32 cursor-pointer border-2 border-gray-400 outline-3',
         selected ? `scale-110 rounded-8 outline-blue-700 transition-all duration-200` : `rounded-4 outline-transparent`,
       )}
       style={{ backgroundColor: color }}
@@ -70,7 +70,7 @@ function DrawingPopover({ drawing }: Props) {
   const colors = ['#ffffff', '#ff0000', '#00ff00', '#0000ff', '#ffff00', '#ffa500', '#800080'];
 
   return (
-    <div className="flex w-[24rem] flex-col gap-y-16 rounded-8 bg-gray-100 p-16">
+    <div className="flex w-[24rem] flex-col gap-y-16 rounded-8 border border-gray-300 bg-gray-100 p-16">
       <div className="flex gap-x-16">
         <div className="flex flex-col gap-y-16">
           <div className="flex flex-col gap-y-8">

@@ -12,7 +12,7 @@ export async function fetchPlayerPremierRankHistory(
     .selectFrom('players')
     .select(['rank as rank', 'wins_count as winCount'])
     .innerJoin('demos', 'demos.checksum', 'players.match_checksum')
-    .select(sql<string>`to_char(demos.date, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as('matchDate'))
+    .select('demos.date')
     .where('steam_id', '=', steamId)
     .where('rank', '>', CompetitiveRank.GlobalElite)
     .orderBy('demos.date', 'asc');
@@ -23,5 +23,5 @@ export async function fetchPlayerPremierRankHistory(
 
   const history = await query.execute();
 
-  return history;
+  return history.map(({ date, rank, winCount }) => ({ matchDate: date.toISOString(), rank, winCount }));
 }

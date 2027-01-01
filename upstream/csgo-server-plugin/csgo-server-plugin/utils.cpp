@@ -24,7 +24,7 @@ void Log(const char* msg, ...)
     va_start(args, msg);
     char buf[1024] = {};
     vsnprintf(buf, sizeof(buf), msg, args);
-    ConColorMsg(Color(227, 0, 255, 255), "CSDM: %s\n", buf);
+    ConColorMsg(Color(227, 0, 255, 255), "DemoCraft: %s\n", buf);
     va_end(args);
     LogToFile(buf);
 }

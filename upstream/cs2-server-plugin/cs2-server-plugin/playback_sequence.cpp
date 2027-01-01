@@ -119,7 +119,7 @@ bool EndPlaybackSequence(int tick) {
     int startSeconds = start / playbackTickrate;
     int endSeconds = tick / playbackTickrate;
     char toast[96];
-    snprintf(toast, sizeof(toast), "Video sequence %d:%02d - %d:%02d sent to CS Demo Manager", startSeconds / 60,
+    snprintf(toast, sizeof(toast), "Video sequence %d:%02d - %d:%02d sent to DemoCraft", startSeconds / 60,
              startSeconds % 60, endSeconds / 60, endSeconds % 60);
     ShowOverlayToast(toast);
 

@@ -14,7 +14,7 @@ export class HelpCommand extends Command {
       return { label: commandName, description: CommandToRun.Description };
     });
 
-    console.log(`CS Demo Manager ${pkg.version}`);
+    console.log(`DemoCraft ${pkg.version}`);
     console.log('');
     console.log('Usage:');
     console.log('  csdm <command> [arguments] [options]');

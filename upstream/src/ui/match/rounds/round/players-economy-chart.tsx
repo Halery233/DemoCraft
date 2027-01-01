@@ -112,7 +112,7 @@ function useEconomyChartOption() {
       type: 'value',
       max,
       name: '$',
-      axisLabel: label,
+      axisLabel: { ...label, hideOverlap: true },
       nameTextStyle: {
         color: colors.axisColor,
       },
@@ -261,8 +261,8 @@ function TeamEconomyOverview({ name, equipmentValue, startMoney, moneySpent, eco
   const { translateEconomyType } = useTranslateEconomyType();
 
   return (
-    <div>
-      <p className="text-subtitle">{name}</p>
+    <div className="min-w-0">
+      <p className="truncate text-subtitle">{name}</p>
       <TeamEconomyOverviewRow label={<Trans>Cash</Trans>} value={startMoney} />
       <TeamEconomyOverviewRow label={<Trans>Equipment value</Trans>} value={equipmentValue} />
       <TeamEconomyOverviewRow label={<Trans>Cash spent</Trans>} value={moneySpent} />
@@ -280,7 +280,7 @@ export function PlayersEconomyChart() {
 
   return (
     <Panel header={<Trans>Teams economy</Trans>}>
-      <div className="flex w-full justify-between">
+      <div className="flex w-full justify-between gap-x-16">
         <TeamEconomyOverview
           name={match.teamA.name}
           startMoney={round.teamAStartMoney}
@@ -297,16 +297,16 @@ export function PlayersEconomyChart() {
         />
       </div>
 
-      <div className="flex">
+      <div className="flex max-md:flex-col">
         <div
-          className="w-1/2"
+          className="w-1/2 max-md:w-full"
           style={{
             height: chartHeightTeamA,
           }}
           ref={chartRefTeamA}
         />
         <div
-          className="w-1/2"
+          className="w-1/2 max-md:w-full"
           style={{
             height: chartHeightTeamB,
           }}

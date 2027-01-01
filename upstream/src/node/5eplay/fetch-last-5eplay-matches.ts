@@ -1,3 +1,4 @@
+import { sharePendingRequest } from 'csdm/node/download/share-pending-request';
 import { getSettings } from 'csdm/node/settings/get-settings';
 import { FiveEPlayResourceNotFound } from './errors/5eplay-resource-not-found';
 import { fetch5EPlayMatch } from './fetch-5eplay-match';
@@ -31,7 +32,9 @@ async function fetchLastMatchIdsForGame(accountId: string, game: Game, limit: nu
   return matches.data.map((matchDTO) => matchDTO.match_id);
 }
 
-export async function fetchLast5EPlayMatches(accountId: string) {
+export const fetchLast5EPlayMatches = sharePendingRequest(loadLastMatches);
+
+async function loadLastMatches(accountId: string) {
   const matches: FiveEPlayMatch[] = [];
   const maxMatchCount = 20;
   const matchIds = await fetchLastMatchIdsForGame(accountId, Game.CS2, maxMatchCount);

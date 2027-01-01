@@ -15,15 +15,25 @@ export async function startBackgroundTasks() {
   }
 
   listenForCounterStrikeClosed();
-  await downloadLastMatchesIfNecessary();
-
   const runScheduledTasks = async () => {
-    await checkForNewBannedSteamAccounts();
+    try {
+      await checkForNewBannedSteamAccounts();
+    } catch (error) {
+      logger.error('Failed to run scheduled checks', error);
+    }
   };
 
-  await runScheduledTasks();
+  // Register before yielding so concurrent renderer initializations cannot schedule duplicate work.
   const intervalInMs = 3_600_000; // 1 hour
   scheduledTasksIntervalId = setInterval(runScheduledTasks, intervalInMs);
+  try {
+    await downloadLastMatchesIfNecessary();
+  } catch (error) {
+    logger.error('Failed to initialize automatic downloads', error);
+  }
+  if (scheduledTasksIntervalId) {
+    await runScheduledTasks();
+  }
 }
 
 export function stopBackgroundTasks() {

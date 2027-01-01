@@ -6,7 +6,7 @@ import { Cs2Location } from './cs2-location';
 export function PlaybackSettings() {
   return (
     <div className="flex flex-col gap-16">
-      <div className="flex flex-col gap-4 rounded-12 bg-gray-100/80 p-16">
+      <div className="flex flex-col gap-4">
         <h3 className="text-subtitle text-gray-900">
           <Trans>Native CS2 demo playback</Trans>
         </h3>

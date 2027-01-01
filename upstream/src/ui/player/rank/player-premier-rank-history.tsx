@@ -1,10 +1,10 @@
 import React from 'react';
 import { useLingui } from '@lingui/react/macro';
 import { renderToString } from 'react-dom/server';
-import { useLocale } from 'csdm/ui/settings/ui/use-locale';
+import { useUiSettings } from 'csdm/ui/settings/ui/use-ui-settings';
 import type { ChartOption, ChartTextStyle } from 'csdm/ui/hooks/use-chart';
 import { useChart } from 'csdm/ui/hooks/use-chart';
-import { type PremierRank } from 'csdm/common/types/counter-strike';
+import { getPremierRankPoints } from './get-premier-rank-points';
 import { useChartColors } from 'csdm/ui/hooks/use-charts-colors';
 import { usePlayer } from '../use-player';
 import { PremierRank as PremierRankLogo } from 'csdm/ui/components/premier-rank';
@@ -14,8 +14,11 @@ export function PlayerPremierRankHistory() {
   const { premierRankHistory } = usePlayer();
   const { t } = useLingui();
   const colors = useChartColors();
-  const locale = useLocale();
+  const { locale, dateTimezone } = useUiSettings();
   const getWinCountTranslation = useGetWinCountTranslation();
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: dateTimezone });
+  const timeFormat = new Intl.DateTimeFormat(locale, { timeStyle: 'short', timeZone: dateTimezone });
+  const scoreFormat = new Intl.NumberFormat(locale);
   const richConfig: { [tier: number]: ChartTextStyle } = {};
 
   const ranks = [0, 5000, 10000, 15000, 20000, 25000, 30000];
@@ -31,22 +34,21 @@ export function PlayerPremierRankHistory() {
 
   const option: ChartOption = {
     tooltip: {
+      trigger: 'axis',
+      confine: true,
+      axisPointer: { type: 'line', lineStyle: { color: colors.axisColor, opacity: 0.35 } },
       backgroundColor: colors.tooltipBackgroundColor,
       borderColor: colors.tooltipBorderColor,
       textStyle: {
         color: colors.tooltipTextColor,
       },
       formatter: (parameters) => {
-        const { data } = parameters as unknown as {
-          data: [matchDate: string, rank: PremierRank, winCount: number];
-        };
-        const [matchDate, rank, winCount] = data;
-
-        const date = new Intl.DateTimeFormat(locale, {
-          year: 'numeric',
-          month: 'numeric',
-          day: 'numeric',
-        }).format(new Date(matchDate));
+        const point = Array.isArray(parameters) ? parameters[0] : parameters;
+        if (!point) {
+          return '';
+        }
+        const { matchDate, rank, winCount } = premierRankHistory[point.dataIndex];
+        const date = new Date(matchDate);
 
         return renderToString(
           <div className="flex flex-col gap-y-4">
@@ -55,7 +57,9 @@ export function PlayerPremierRankHistory() {
             </div>
             <div className="mt-8 flex flex-col">
               <p>{getWinCountTranslation(winCount)}</p>
-              <p>{date}</p>
+              <p>
+                {dateFormat.format(date)} {timeFormat.format(date)}
+              </p>
             </div>
           </div>,
         );
@@ -76,11 +80,15 @@ export function PlayerPremierRankHistory() {
       left: 96,
       right: 48,
       top: 56,
-      bottom: 40,
+      bottom: 52,
     },
     color: ['#38bdf8'],
     xAxis: {
-      type: 'time',
+      // Separate back-to-back matches even when they share a timestamp.
+      type: 'category',
+      data: premierRankHistory.map(({ matchDate }) => matchDate),
+      boundaryGap: premierRankHistory.length === 1,
+      axisTick: { alignWithLabel: true },
       name: t({
         context: 'Chart axis label',
         message: 'Date',
@@ -92,29 +100,33 @@ export function PlayerPremierRankHistory() {
         },
       },
       axisLabel: {
-        formatter: (timestamp: number) => {
-          return new Intl.DateTimeFormat(locale, {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-          }).format(new Date(timestamp));
+        color: colors.axisColor,
+        hideOverlap: true,
+        lineHeight: 16,
+        formatter: (matchDate: string) => {
+          const date = new Date(matchDate);
+          return dateFormat.format(date) + '\n' + timeFormat.format(date);
         },
       },
     },
     yAxis: {
       type: 'value',
+      scale: true,
+      minInterval: 1000,
+      boundaryGap: ['10%', '10%'],
       name: t({
         context: 'Chart axis label',
         message: 'Rank',
       }),
       axisLabel: {
+        color: colors.axisColor,
         rich: richConfig,
         formatter: (value: number) => {
           if (ranks.includes(value)) {
             return '{' + value + '| }';
           }
 
-          return value.toString();
+          return scoreFormat.format(value);
         },
       },
       splitLine: {
@@ -148,11 +160,11 @@ export function PlayerPremierRankHistory() {
             ],
           },
         },
-        data: premierRankHistory.map((history) => {
-          return [history.matchDate, history.rank, history.winCount];
-        }),
+        data: getPremierRankPoints(premierRankHistory),
+        // By default a crowded axis drops the points without a tick, and the score labels with them.
+        showAllSymbol: true,
         label: {
-          show: true,
+          formatter: ({ dataIndex }) => scoreFormat.format(premierRankHistory[dataIndex].rank),
           distance: 8,
           color: colors.labelTextColor,
         },

@@ -265,14 +265,17 @@ msgstr "正在加载封禁数据…"
 #: src/ui/settings/cameras/add-camera-dialog.tsx
 #: src/ui/settings/cameras/edit-camera-dialog.tsx
 #: src/ui/settings/downloads/5eplay-settings.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 #: src/ui/settings/downloads/renown-settings.tsx
 #: src/ui/settings/maps/add-map-dialog.tsx
 #: src/ui/settings/maps/edit-map-dialog.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/settings/tags/use-get-tag-error-message-from-error.ts
 #: src/ui/settings/ui/reset-tables-state.tsx
 #: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
 #: src/ui/settings/video/hlae/hlae-location.tsx
+#: src/ui/studio/studio-editor.tsx
 #: src/ui/team/heatmap/team-heatmap.tsx
 #: src/ui/videos/use-remove-videos.tsx
 #: src/ui/videos/video-entry.tsx
@@ -348,19 +351,19 @@ msgid "An error occurred while loading the application."
 msgstr "加载应用程序时发生错误。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "It looks like you installed an older version of CS Demo Manager and the current database schema is not compatible with it."
-msgstr "看起来你安装了旧版本的 CS Demo Manager，而当前数据库架构与它不兼容。"
+msgid "It looks like you installed an older version of DemoCraft and the current database schema is not compatible with it."
+msgstr "看起来你安装了旧版本的 DemoCraft，而当前数据库架构与它不兼容。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "You can either update CS Demo Manager to the latest version or reset the database to start from scratch."
-msgstr "你可以选择更新 CS Demo Manager 到最新版本，或者重置数据库从零开始。"
+msgid "You can either update DemoCraft to the latest version or reset the database to start from scratch."
+msgstr "你可以选择更新 DemoCraft 到最新版本，或者重置数据库从零开始。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
 msgid "The embedded PostgreSQL server could not be started, see the application log file and the PostgreSQL log file in <0>{folderPath}</0> for details."
 msgstr "内置 PostgreSQL 数据库启动失败，请查看 <0>{folderPath}</0> 中的应用日志与 PostgreSQL 日志了解详情。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The existing data was created by a different PostgreSQL version than the one bundled with this version of CS Demo Manager, it cannot be read."
+msgid "The existing data was created by a different PostgreSQL version than the one bundled with this version of DemoCraft, it cannot be read."
 msgstr "现有数据由不同版本的 PostgreSQL 创建，当前内置版本无法直接读取。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
@@ -368,7 +371,7 @@ msgid "To keep your data, follow the <0>migration guide</0> before connecting. O
 msgstr "如需保留数据，请在连接前参考<0>迁移指南</0>；否则可清空数据重新开始。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an external server."
+msgid "The PostgreSQL binaries bundled with DemoCraft are missing, reinstall the application or use an external server."
 msgstr "缺少内置 PostgreSQL 程序文件，请重新安装应用或改用外部数据库。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
@@ -390,7 +393,7 @@ msgid "Database"
 msgstr "数据库"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
-msgid "Choose where CS Demo Manager stores its data."
+msgid "Choose where DemoCraft stores its data."
 msgstr "选择应用数据的存储目录。"
 
 #: src/ui/bootstrap/connect-database/connect-database.tsx
@@ -464,6 +467,8 @@ msgid "Apply"
 msgstr "应用"
 
 #: src/ui/components/buttons/cancel-button.tsx
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
 msgctxt "Button"
 msgid "Cancel"
 msgstr "取消"
@@ -474,12 +479,14 @@ msgid "Change"
 msgstr "更改"
 
 #: src/ui/components/buttons/close-button.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Button"
 msgid "Close"
 msgstr "关闭"
 
 #: src/ui/components/buttons/confirm-button.tsx
 #: src/ui/dialogs/confirm-dialog.tsx
+#: src/ui/studio/studio.tsx
 msgctxt "Button"
 msgid "Confirm"
 msgstr "确认"
@@ -545,11 +552,14 @@ msgid "Remove"
 msgstr "移除"
 
 #: src/ui/components/buttons/reset-button.tsx
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/settings/video/video-settings.tsx
 msgctxt "Button"
 msgid "Reset"
 msgstr "重置"
 
 #: src/ui/components/buttons/retry-button.tsx
+#: src/ui/studio/studio-editor.tsx
 msgctxt "Button"
 msgid "Retry"
 msgstr "重试"
@@ -560,8 +570,11 @@ msgid "Reveal"
 msgstr "显示"
 
 #: src/ui/components/buttons/reveal-file-in-explorer-button.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
 #: src/ui/settings/video/hlae/hlae-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
 msgid "File not found"
 msgstr "未能找到文件"
 
@@ -1728,10 +1741,12 @@ msgid "Win rate"
 msgstr "胜率"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "K/D"
 msgstr "K/D"
 
 #: src/ui/components/maps-stats.tsx
+#: src/ui/demos/demos-overview-bento.tsx
 msgid "ADR"
 msgstr "ADR"
 
@@ -2631,6 +2646,7 @@ msgid "TTK {formattedTimeToKill}"
 msgstr "击杀耗时 {formattedTimeToKill}"
 
 #: src/ui/components/timeline/timestamp-item.tsx
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Minutes timestamp in timelines"
 msgid "{minutes} min"
 msgstr "{minutes} 分钟"
@@ -2646,6 +2662,8 @@ msgstr "您可以从设置中添加自定义地图，请阅读<0>文档</0>以�
 #: src/ui/components/valve-match/player-performance/performance-timeline-bar.tsx
 #: src/ui/components/valve-match/player-performance/performance-timeline.tsx
 #: src/ui/match/players/player-rounds.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgid "Died"
 msgstr "阵亡"
 
@@ -2778,6 +2796,7 @@ msgstr "分析中…"
 
 #: src/ui/demo/demo-hero-header.tsx
 #: src/ui/match/overview/scoreboard/match-information.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "More actions"
 msgstr "更多操作"
 
@@ -2900,39 +2919,6 @@ msgid "Open folder"
 msgstr "打开目录"
 
 #: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{filteredCount} demos"
-#~ msgstr "共 {filteredCount} 场"
-
-#: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{analyzedCount} analyzed of {totalDemoCount} demos"
-#~ msgstr "已解析 {analyzedCount} / {totalDemoCount} 场对局"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{totalDemoCount} demos"
-#~ msgstr "共 {totalDemoCount} 场"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "View all {totalDemoCount} matches"
-#~ msgstr "查看全部比赛记录（共 {totalDemoCount} 场）"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "Open in Downloads"
-#~ msgstr "前往下载"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "{filteredLocalCount} demos"
-#~ msgstr "共 {filteredLocalCount} 场"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "Rating"
-#~ msgstr "Rating"
-
-#: src/ui/demos/demos-card-grid.tsx
-#~ msgid "View all {totalLocalCount} local matches"
-#~ msgstr "查看全部本地比赛记录（共 {totalLocalCount} 场）"
-
-#: src/ui/demos/demos-card-grid.tsx
 #: src/ui/downloads/sidebar/match-result-text.tsx
 msgid "Victory"
 msgstr "胜利"
@@ -2954,6 +2940,11 @@ msgstr "已解析"
 #: src/ui/demos/demos-card-grid.tsx
 msgid "Not analyzed"
 msgstr "未解析"
+
+#: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Other"
+msgstr "其他"
 
 #: src/ui/demos/demos-card-grid.tsx
 #: src/ui/demos/table/demos-table.tsx
@@ -2999,13 +2990,12 @@ msgid "The download link has expired."
 msgstr "下载链接已过期。"
 
 #: src/ui/demos/demos-card-grid.tsx
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "Other"
-msgstr "其他"
-
-#: src/ui/demos/demos-card-grid.tsx
 msgid "Cloud"
 msgstr "云端"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Rating {activeRatingVal}"
+msgstr "Rating {activeRatingVal}"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "ADR {itemAdrVal}"
@@ -3054,6 +3044,14 @@ msgid "Overview"
 msgstr "概览"
 
 #: src/ui/demos/demos-card-grid.tsx
+msgid "All matches"
+msgstr "全部比赛"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "{filteredCount} matches"
+msgstr "共 {filteredCount} 场"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "All ({allCountInScope})"
 msgstr "全部 ({allCountInScope})"
 
@@ -3066,16 +3064,9 @@ msgid "Cloud only ({cloudCountInScope})"
 msgstr "仅云端 ({cloudCountInScope})"
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/studio/studio-select.tsx
 msgid "Filter map or platform…"
 msgstr "搜索地图、平台或日期…"
-
-#: src/ui/demos/demos-card-grid.tsx
-msgid "All matches"
-msgstr "全部比赛"
-
-#: src/ui/demos/demos-card-grid.tsx
-msgid "{filteredCount} matches"
-msgstr "共 {filteredCount} 场"
 
 #: src/ui/demos/demos-card-grid.tsx
 msgid "No matches found for this filter."
@@ -3102,64 +3093,21 @@ msgid "{totalCrossMatches} matches across all platforms · {analyzedCrossCount} 
 msgstr "已汇总全平台 {totalCrossMatches} 场对局 · 本地已解析 {analyzedCrossCount} 场"
 
 #: src/ui/demos/demos-card-grid.tsx
-msgid "Recent matches"
-msgstr "最近比赛"
-
-#: src/ui/demos/demos-card-grid.tsx
 msgid "{totalCrossMatches} matches"
 msgstr "共 {totalCrossMatches} 场"
 
 #: src/ui/demos/demos-card-grid.tsx
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Analyzed demos"
+msgstr "已解析场次"
+
+#: src/ui/demos/demos-card-grid.tsx
+msgid "Recent matches"
+msgstr "最近比赛"
+
+#: src/ui/demos/demos-card-grid.tsx
 msgid "View all {totalCrossMatches} matches"
 msgstr "查看全部比赛记录（共 {totalCrossMatches} 场）"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Recent {recentCount} matches Rating"
-#~ msgstr "近期 {recentCount} 场 Rating 走势"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
-#~ msgstr "{activeMapName} · {activeScoreA}:{activeScoreB} · Rating {activeRatingText}"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
-#~ msgstr "{barMapName} · {barScoreA}:{barScoreB} · Rating {barRating}"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Avg Rating"
-#~ msgstr "平均 Rating"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Multi-kills (3K+)"
-#~ msgstr "多杀高光 (3K+)"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Matches in library"
-#~ msgstr "收录对局"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Most played map"
-#~ msgstr "最常游玩地图"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{topMapCount} matches"
-#~ msgstr "{topMapCount} 场"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Avg match length"
-#~ msgstr "平均单场时长"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "{avgDurationMin} min"
-#~ msgstr "{avgDurationMin} 分钟"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Banned players seen"
-#~ msgstr "同场封禁玩家"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#~ msgid "Pinned player"
-#~ msgstr "置顶玩家"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "ADR {activeAdrVal}"
@@ -3170,16 +3118,20 @@ msgid "K/D {activeKdVal}"
 msgstr "K/D {activeKdVal}"
 
 #: src/ui/demos/demos-overview-bento.tsx
-msgid "Rating {activeRatingVal}"
-msgstr "Rating {activeRatingVal}"
-
-#: src/ui/demos/demos-overview-bento.tsx
 msgid "Overall performance · Rating 2.0"
 msgstr "综合表现 · Rating 2.0"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Overall performance · Avg K/D"
 msgstr "综合表现 · 平均 K/D"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "Open analytics"
+msgstr "打开深度复盘"
+
+#: src/ui/demos/demos-overview-bento.tsx
+msgid "My stats"
+msgstr "我的数据"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "{wins}W"
@@ -3218,20 +3170,8 @@ msgid "Click any bar to inspect match details"
 msgstr "点击任意柱子直达比赛详情"
 
 #: src/ui/demos/demos-overview-bento.tsx
-msgid "Open analytics"
-msgstr "打开深度复盘"
-
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "My stats"
-msgstr "我的数据"
-
-#: src/ui/demos/demos-overview-bento.tsx
 msgid "Avg ADR"
 msgstr "平均 ADR"
-
-#: src/ui/demos/demos-overview-bento.tsx
-msgid "Analyzed demos"
-msgstr "已解析场次"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Match time"
@@ -3252,11 +3192,6 @@ msgstr "爆头率"
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "Multi-kill rounds (3K+)"
 msgstr "高光多杀"
-
-#: src/ui/demos/demos-overview-bento.tsx
-#: src/ui/player/matches/player-matches-table.tsx
-msgid "Highlights"
-msgstr "高光"
 
 #: src/ui/demos/demos-overview-bento.tsx
 msgid "{multiKillRounds} rounds"
@@ -3522,14 +3457,6 @@ msgid "No matches found across connected platforms yet."
 msgstr "暂未在已绑定平台获取到对局记录。"
 
 #: src/ui/downloads/demo-hub-tabs.tsx
-#~ msgid "Auto-analyze downloaded demos"
-#~ msgstr "下载后自动分析"
-
-#: src/ui/downloads/demo-hub-tabs.tsx
-#~ msgid "Change download folder"
-#~ msgstr "更改下载目录"
-
-#: src/ui/downloads/demo-hub-tabs.tsx
 msgid "Platform binding · FACEIT sign-in needed"
 msgstr "平台绑定 · 需登录 FACEIT"
 
@@ -3623,13 +3550,13 @@ msgid "Select downloads folder"
 msgstr "选择下载文件夹"
 
 #: src/ui/downloads/faceit/action-bar.tsx
-msgid "FACEIT signed in"
-msgstr "FACEIT 已登录"
-
-#: src/ui/downloads/faceit/action-bar.tsx
 #: src/ui/settings/downloads/faceit-settings.tsx
 msgid "Sign in to FACEIT"
 msgstr "登录 FACEIT 网页"
+
+#: src/ui/downloads/faceit/action-bar.tsx
+msgid "FACEIT signed in"
+msgstr "FACEIT 已登录"
 
 #: src/ui/downloads/faceit/current-match.tsx
 msgctxt "Button"
@@ -3943,6 +3870,7 @@ msgstr "已完成"
 
 #: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio.tsx
 msgid "Failed"
 msgstr "失败"
 
@@ -3952,6 +3880,7 @@ msgstr "排队中"
 
 #: src/ui/downloads/pending/pending-downloads-popover.tsx
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 #: src/ui/studio/studio.tsx
 msgid "Remove"
 msgstr "移除"
@@ -4427,6 +4356,7 @@ msgid "Studio"
 msgstr "创作中心"
 
 #: src/ui/left-bar/left-bar.tsx
+#: src/ui/match/overview/scoreboard/match-information.tsx
 #: src/ui/navigation/top-navigation.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "Clip selector"
@@ -4440,6 +4370,7 @@ msgstr "录制队列"
 
 #: src/ui/left-bar/left-bar.tsx
 #: src/ui/navigation/top-navigation.tsx
+#: src/ui/studio/editor/editor-canvas.tsx
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Media library"
 msgstr "素材管理"
@@ -4471,6 +4402,7 @@ msgstr "玩家"
 
 #: src/ui/left-bar/search-link.tsx
 #: src/ui/navigation/top-navigation.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
 msgctxt "Tooltip"
 msgid "Search"
 msgstr "搜索"
@@ -4574,6 +4506,8 @@ msgstr "回合"
 
 #: src/ui/match/duels/opening-duels-map/use-opening-duels-map-columns.ts
 #: src/ui/match/duels/opening-duels-stats/opening-duels-round-breakdown.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio.tsx
 msgctxt "Table header"
 msgid "Killer"
 msgstr "击杀者"
@@ -5002,12 +4936,12 @@ msgid "Match not found."
 msgstr "未找到比赛"
 
 #: src/ui/match/match-tabs.tsx
-msgid "Previous match ({shortcut})"
-msgstr "上一场比赛({shortcut})"
+msgid "Previous match ({previousShortcut})"
+msgstr "上一场比赛（{previousShortcut}）"
 
 #: src/ui/match/match-tabs.tsx
-msgid "Next match ({shortcut})"
-msgstr "下一场比赛({shortcut})"
+msgid "Next match ({nextShortcut})"
+msgstr "下一场比赛（{nextShortcut}）"
 
 #: src/ui/match/match-tabs.tsx
 #: src/ui/player/player-tabs.tsx
@@ -5172,6 +5106,17 @@ msgid "Generate video"
 msgstr "生成视频"
 
 #: src/ui/match/overview/scoreboard/match-information.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+msgid "Player viewpoint"
+msgstr "玩家视角"
+
+#: src/ui/match/overview/scoreboard/match-information.tsx
+msgctxt "Button"
+msgid "Export as XLSX"
+msgstr "导出为 XLSX"
+
+#: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Top rated"
 msgstr "本场最佳"
 
@@ -5182,11 +5127,6 @@ msgstr "回合数"
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Tickrate"
 msgstr "Tickrate"
-
-#: src/ui/match/overview/scoreboard/match-information.tsx
-msgctxt "Button"
-msgid "Export as XLSX"
-msgstr "导出为 XLSX"
 
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Name"
@@ -5208,6 +5148,15 @@ msgstr "帧速率"
 #: src/ui/match/overview/scoreboard/match-information.tsx
 msgid "Checksum"
 msgstr "校验值"
+
+#: src/ui/match/overview/scoreboard/rounds-timeline.tsx
+#: src/ui/match/rounds/overview/round-entry.tsx
+#: src/ui/search/results/result-row.tsx
+#: src/ui/studio/match-studio.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Round {roundNumber}"
+msgstr "第 {roundNumber} 回合"
 
 #: src/ui/match/overview/scoreboard/rounds-timeline.tsx
 #: src/ui/match/players/player-rounds.tsx
@@ -5942,13 +5891,6 @@ msgid "Economy type"
 msgstr "Eco的种类"
 
 #: src/ui/match/rounds/overview/round-entry.tsx
-#: src/ui/search/results/result-row.tsx
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Round {roundNumber}"
-msgstr "第 {roundNumber} 回合"
-
-#: src/ui/match/rounds/overview/round-entry.tsx
 #: src/ui/match/rounds/overview/rounds-history.tsx
 msgid "Edit tags for round {roundNumber}"
 msgstr "标记第 {roundNumber} 回合标签"
@@ -5983,6 +5925,74 @@ msgstr "{clutcherName} 输掉了1v{opponentCount}"
 msgctxt "Panel title"
 msgid "Clutches"
 msgstr "残局"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Target Successfully Bombed!"
+msgstr "目标已被成功炸毁！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists escaped!"
+msgstr "T 已逃脱！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists stopped Terrorists from escape!"
+msgstr "CT 阻止了 T 逃脱！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Escaping terrorists have all been neutralized!"
+msgstr "试图逃脱的 T 已被全部歼灭！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "The bomb has been defused!"
+msgstr "炸弹已被拆除！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists win!"
+msgstr "CT 获胜！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists win!"
+msgstr "T 获胜！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Round draw!"
+msgstr "回合平局！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "All Hostages have been rescued!"
+msgstr "所有人质均已获救！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Target has been saved!"
+msgstr "目标已被成功保护！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Hostages have not been rescued!"
+msgstr "人质未被解救！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists have not escaped!"
+msgstr "T 未能逃脱！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Game Commencing!"
+msgstr "比赛开始！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists surrender!"
+msgstr "T 投降！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists surrender!"
+msgstr "CT 投降！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Terrorists Planted the bomb!"
+msgstr "T 已安放炸弹！"
+
+#: src/ui/match/rounds/round/end-reason.tsx
+msgid "Counter-Terrorists Reached the hostage!"
+msgstr "CT 已接触到人质！"
 
 #: src/ui/match/rounds/round/end-reason.tsx
 msgid "Unknown"
@@ -6108,6 +6118,7 @@ msgstr "标签"
 #: src/ui/match/rounds/round/round-tags.tsx
 #: src/ui/settings/cameras/camera-entry.tsx
 #: src/ui/settings/maps/map-entry.tsx
+#: src/ui/studio/editor/editor-canvas.tsx
 msgctxt "Button"
 msgid "Edit"
 msgstr "编辑"
@@ -6438,6 +6449,7 @@ msgstr "可用的占位符"
 
 #. Input placeholder
 #: src/ui/match/video/output-folder-path.tsx
+#: src/ui/studio/editor/editor-export-dialog.tsx
 #: src/ui/studio/studio-editor.tsx
 msgid "Output folder"
 msgstr "输出文件夹"
@@ -7066,6 +7078,7 @@ msgid "Reset settings"
 msgstr "重置设置"
 
 #: src/ui/match/video/video-loader.tsx
+#: src/ui/settings/playback/executable-location.tsx
 #: src/ui/shared/get-playback-error-from-error-code.tsx
 msgid "Counter-Strike executable not found."
 msgstr "未找到 Counter-Strike 可执行文件。"
@@ -7561,14 +7574,6 @@ msgid "{0, plural, one {# match selected} other {# matches selected}}"
 msgstr "{0, plural, other {# 场比赛已选择}}"
 
 #: src/ui/navigation/top-navigation.tsx
-#~ msgid "Analyses"
-#~ msgstr "分析"
-
-#: src/ui/navigation/top-navigation.tsx
-#~ msgid "Pending downloads ({pendingDownloadCount})"
-#~ msgstr "等待下载 ({pendingDownloadCount})"
-
-#: src/ui/navigation/top-navigation.tsx
 msgid "Main navigation"
 msgstr "主导航"
 
@@ -7750,6 +7755,10 @@ msgctxt "Table header"
 msgid "Score"
 msgstr "评分"
 
+#: src/ui/player/matches/player-matches-table.tsx
+msgid "Highlights"
+msgstr "高光"
+
 #: src/ui/player/overview/matchmaking-panel.tsx
 msgctxt "Panel title"
 msgid "Matchmaking"
@@ -7904,6 +7913,12 @@ msgstr "瞄准分析"
 msgctxt "Tab link"
 msgid "Rank"
 msgstr "排名"
+
+#: src/ui/player/player-tabs.tsx
+#: src/ui/team/team-tabs.tsx
+msgctxt "Tab link"
+msgid "Matches"
+msgstr "比赛"
 
 #: src/ui/player/rank/player-competitive-rank-history.tsx
 msgctxt "Chart title"
@@ -8197,6 +8212,9 @@ msgid "Searching…"
 msgstr "正在搜索…"
 
 #: src/ui/search/search-results.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio-select.tsx
 msgid "No results found."
 msgstr "未找到结果。"
 
@@ -8287,6 +8305,7 @@ msgid "Download v{availableVersion}"
 msgstr "下载更新 v{availableVersion}"
 
 #: src/ui/settings/about/app-update-section.tsx
+#: src/ui/settings/playback/executable-location.tsx
 msgid "Re-check"
 msgstr "重新检查"
 
@@ -8582,7 +8601,7 @@ msgid "Embedded (recommended)"
 msgstr "内置数据库（推荐）"
 
 #: src/ui/settings/database/database-mode-option-cards.tsx
-msgid "Managed by CS Demo Manager, nothing to install."
+msgid "Managed by DemoCraft, nothing to install."
 msgstr "由 DemoCraft 自动托管，无需手动安装。"
 
 #: src/ui/settings/database/database-mode-option-cards.tsx
@@ -8795,35 +8814,31 @@ msgctxt "Settings title"
 msgid "Analyze downloaded demos"
 msgstr "自动分析已下载的 Demo"
 
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgid "Automatically download {name} demos in the background."
-msgstr "在后台自动下载 {name} 的 Demo。"
-
-#: src/ui/settings/downloads/auto-download-third-party-demos-background.tsx
-msgctxt "Settings title"
-msgid "Background download"
-msgstr "后台下载"
-
 #: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgid "Automatically download {name} demos at application startup."
 msgstr "在本程序启动时自动下载 {name} 的 demo。"
+
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgid "Automatically download {name} demos in the background."
+msgstr "在后台自动下载 {name} 的 Demo。"
+
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgid "CS2"
+msgstr "CS2"
 
 #: src/ui/settings/downloads/auto-download-third-party-demos.tsx
 msgctxt "Settings title"
 msgid "Startup download"
 msgstr "启动下载"
 
+#: src/ui/settings/downloads/auto-download-third-party-demos.tsx
+msgctxt "Settings title"
+msgid "Background download"
+msgstr "后台下载"
+
 #: src/ui/settings/downloads/download-folder-path.tsx
 msgid "Download folder"
 msgstr "下载文件夹路径"
-
-#: src/ui/settings/downloads/download-view.tsx
-#~ msgid "General download settings"
-#~ msgstr "通用下载设置"
-
-#: src/ui/settings/downloads/download-view.tsx
-#~ msgid "Choose where downloaded demos are stored. Automatic downloads are disabled by default."
-#~ msgstr "设置 Demo 下载保存路径；所有平台的自动下载均默认关闭。"
 
 #: src/ui/settings/downloads/download-view.tsx
 msgid "Connect your Valve, FACEIT, and 5EPlay accounts to auto-sync match history on startup and download demos in one click."
@@ -9186,10 +9201,26 @@ msgid "Lowlights"
 msgstr "低光时刻"
 
 #: src/ui/settings/playback/executable-location.tsx
-#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
-#: src/ui/settings/video/hlae/hlae-location.tsx
-msgid "Enable custom location"
-msgstr "使用自定义位置"
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
+msgid "Custom"
+msgstr "自定义"
+
+#: src/ui/settings/playback/executable-location.tsx
+msgid "Steam"
+msgstr "Steam"
+
+#: src/ui/settings/playback/executable-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
+msgid "Checking…"
+msgstr "检测中…"
+
+#: src/ui/settings/playback/executable-location.tsx
+#: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Ready"
+msgstr "就绪"
 
 #: src/ui/settings/playback/follow-symbolic-links.tsx
 msgid "Follow symbolic links when looking for the Steam runtime script used to launch Counter-Strike."
@@ -9253,6 +9284,11 @@ msgid "How many seconds to start before a kill when watching highlights"
 msgstr "观看高光时，击杀前多少秒开始播放"
 
 #: src/ui/settings/playback/launch-parameters.tsx
+msgctxt "Settings title"
+msgid "Launch parameters"
+msgstr "启动参数"
+
+#: src/ui/settings/playback/launch-parameters.tsx
 msgctxt "Input placeholder"
 msgid "Launch parameters"
 msgstr "启动参数"
@@ -9260,11 +9296,6 @@ msgstr "启动参数"
 #: src/ui/settings/playback/launch-parameters.tsx
 msgid "Additional launch parameters added to the game when it starts (CS2 includes -worldwide by default; add -perfectworld if you need Perfect World mode)"
 msgstr "启动游戏时附加的额外启动参数（CS2 查看 Demo 默认附带 -worldwide；如需国服可在此填写 -perfectworld）"
-
-#: src/ui/settings/playback/launch-parameters.tsx
-msgctxt "Settings title"
-msgid "Launch parameters"
-msgstr "启动参数"
 
 #: src/ui/settings/playback/lowlights-include-damages.tsx
 msgid "Lowlights also include damage above 40 HP that did not lead to the player's death"
@@ -9373,10 +9404,6 @@ msgid "Wait for round end"
 msgstr "等待回合结束"
 
 #: src/ui/settings/settings-tabs.tsx
-#~ msgid "Download"
-#~ msgstr "下载"
-
-#: src/ui/settings/settings-tabs.tsx
 msgid "General"
 msgstr "常规"
 
@@ -9397,6 +9424,7 @@ msgid "Demos & Playback"
 msgstr "Demo 与回放"
 
 #: src/ui/settings/settings-tabs.tsx
+#: src/ui/settings/video/video-settings.tsx
 msgid "Playback"
 msgstr "播放"
 
@@ -9591,6 +9619,11 @@ msgstr "主题"
 msgid "Invalid FFmpeg executable"
 msgstr "无效的 FFmpeg 可执行文件"
 
+#: src/ui/settings/video/ffmpeg/ffmpeg-location.tsx
+#: src/ui/settings/video/hlae/hlae-location.tsx
+msgid "Enable custom location"
+msgstr "使用自定义位置"
+
 #: src/ui/settings/video/hlae/hlae-config-folder-path.tsx
 msgid "Enable config folder"
 msgstr "使用配置文件夹"
@@ -9671,11 +9704,6 @@ msgid "Show X-Ray"
 msgstr "开启 X 光"
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio-shared.tsx
-msgid "Ready"
-msgstr "就绪"
-
-#: src/ui/settings/video/video-settings.tsx
 msgid "Needs setup"
 msgstr "待配置"
 
@@ -9744,6 +9772,7 @@ msgid "1. Counter-Strike 2 executable"
 msgstr "1. Counter-Strike 2 游戏路径"
 
 #: src/ui/settings/video/video-settings.tsx
+#: src/ui/studio/studio.tsx
 msgid "CS2 executable path (cs2.exe)"
 msgstr "CS2 主程序路径 (cs2.exe)"
 
@@ -9956,7 +9985,7 @@ msgid "FrameMeld {framemeldVersion} ready"
 msgstr "FrameMeld {framemeldVersion} 已就绪"
 
 #: src/ui/settings/video/video-settings.tsx
-#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/editor/editor-export-dialog.tsx
 msgid "FrameMeld ready"
 msgstr "FrameMeld 已就绪"
 
@@ -10145,8 +10174,18 @@ msgid "No deaths found"
 msgstr "未找到死亡"
 
 #: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/videos/video-entry.tsx
+msgid "Output"
+msgstr "输出"
+
+#: src/ui/studio/editor/editor-canvas.tsx
 msgid "Exported video preview"
 msgstr "成片预览"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Volume"
+msgstr "音量"
 
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Canvas preview"
@@ -10165,8 +10204,39 @@ msgid "Canvas"
 msgstr "画布"
 
 #: src/ui/studio/editor/editor-canvas.tsx
-msgid "Add clips from the media library on the left to start editing"
-msgstr "从左侧素材库添加片段即可开始剪辑"
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Clip properties"
+msgstr "片段属性"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+msgid "Canvas settings"
+msgstr "画布设置"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/studio.tsx
+msgid "Add clips"
+msgstr "添加片段"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Drop files to import"
+msgstr "松开鼠标即可导入"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Supports local videos and BGM audio"
+msgstr "支持本地视频与 BGM 音频文件"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "Importing..."
+msgstr "导入中…"
+
+#: src/ui/studio/editor/editor-canvas.tsx
+#: src/ui/studio/editor/editor-media-panel.tsx
+msgid "+ Import"
+msgstr "+ 导入"
 
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Jump to start"
@@ -10188,6 +10258,150 @@ msgstr "播放"
 #: src/ui/studio/editor/editor-canvas.tsx
 msgid "Next frame"
 msgstr "下一帧"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Export video"
+msgstr "导出成片"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Close"
+msgstr "关闭"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Project & output name"
+msgstr "项目与导出名称"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Syncs project name on export"
+msgstr "导出后自动同步项目名"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Output format"
+msgstr "输出格式"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
+msgstr "MP4 通用推荐；MOV 适合 PR/达芬奇剪辑，MKV 容错率高，均无损秒转。"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Frame rate"
+msgstr "帧率"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Quality"
+msgstr "画质档位"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "High quality"
+msgstr "高画质"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Fast export"
+msgstr "快速导出"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Encoder"
+msgstr "编码器"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Auto (GPU hardware first)"
+msgstr "自动（优先显卡硬件加速）"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Change export folder in Settings"
+msgstr "在设置中修改成片导出目录"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Default"
+msgstr "默认"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Frame blending & motion blur"
+msgstr "帧融合与动态模糊"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Off"
+msgstr "关闭"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Fast optical flow"
+msgstr "极速光流模糊"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "FrameMeld AI"
+msgstr "FrameMeld AI"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
+msgstr "当前 FFmpeg 未包含 FrameMeld 引擎。请前往「设置 → 视频」一键安装（或切到「关闭」以原画质导出）。"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Open Video Settings"
+msgstr "去视频设置配置 FrameMeld"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/editor/editor-inspector.tsx
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "clips"
+msgstr "个片段"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Blur strength"
+msgstr "动态模糊强度"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/studio-visual-effects.tsx
+msgid "Light"
+msgstr "轻度"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Standard"
+msgstr "标准"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Cinematic"
+msgstr "电影感"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
+msgstr "使用 FrameMeld 内置 SVP 显卡光流插帧（60→240 FPS）合成自然动态模糊，无重影且速度极快（1 分钟 1080p 成片仅约 15～30 秒）。"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
+msgstr "调用原版 FrameMeld（RIFE 光流 AI 补帧 + 动态模糊帧融合），输出丝滑 60 FPS 成片。"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
+msgstr "耗时提示：AI 帧融合会调用显卡逐帧插帧并合成动态模糊，显卡将满载运行，耗时通常为视频时长的 3～8 倍（1 分钟 1080p 成片约需 4～8 分钟），请耐心等待。如需快速出片，可改用「极速光流模糊」或「关闭」。"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Final sharpening"
+msgstr "成片锐化增强"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Sharpen amount"
+msgstr "锐化强度"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+#: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
+msgid "Cancel"
+msgstr "取消"
+
+#: src/ui/studio/editor/editor-export-dialog.tsx
+msgid "Start export"
+msgstr "开始导出"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 #: src/ui/studio/editor/editor-media-panel.tsx
@@ -10235,50 +10449,6 @@ msgid "Slide down"
 msgstr "下滑"
 
 #: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Original"
-msgstr "原片"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Esports"
-msgstr "电竞"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Cool"
-msgstr "冷色"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Warm"
-msgstr "暖色"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Vintage"
-msgstr "复古"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "High contrast"
-msgstr "高对比"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Faded"
-msgstr "褪色"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Night ops"
-msgstr "夜战"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Clip properties"
-msgstr "片段属性"
-
-#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Text properties"
 msgstr "文字属性"
 
@@ -10289,10 +10459,6 @@ msgstr "转场属性"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "BGM properties"
 msgstr "BGM 属性"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Canvas settings"
-msgstr "画布设置"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "All clips properties"
@@ -10313,15 +10479,6 @@ msgstr "变速与倒放"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Clip audio"
 msgstr "片段原声"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Applies to all clips"
-msgstr "全局生效（所有片段）"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/studio-editor.tsx
-msgid "clips"
-msgstr "个片段"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Add clips to the timeline to adjust color, speed and audio for all clips."
@@ -10366,12 +10523,6 @@ msgid "Freeze last frame"
 msgstr "尾帧定格时长"
 
 #: src/ui/studio/editor/editor-inspector.tsx
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Off"
-msgstr "关闭"
-
-#: src/ui/studio/editor/editor-inspector.tsx
 msgid "Holds the clip's final frame while BGM continues playing and fading out."
 msgstr "静止拉长当前片段最后一帧，期间游戏原声静音，BGM 继续播放并可平滑淡出。"
 
@@ -10386,10 +10537,6 @@ msgstr "出点"
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Mute"
 msgstr "静音"
-
-#: src/ui/studio/editor/editor-inspector.tsx
-msgid "Volume"
-msgstr "音量"
 
 #: src/ui/studio/editor/editor-inspector.tsx
 msgid "Fade in"
@@ -10521,6 +10668,7 @@ msgid "Add to timeline"
 msgstr "添加到时间轴"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-editor.tsx
 msgid "Media"
 msgstr "素材"
 
@@ -10539,28 +10687,13 @@ msgid "Audio"
 msgstr "音频"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Drop files to import"
-msgstr "松开鼠标即可导入"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Supports local videos and BGM audio"
-msgstr "支持本地视频与 BGM 音频文件"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
 msgid "No recorded queues"
 msgstr "暂无已录队列"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
+#: src/ui/studio/studio-media-manager.tsx
 msgid "All recorded queues"
 msgstr "全部录制队列"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "Importing..."
-msgstr "导入中…"
-
-#: src/ui/studio/editor/editor-media-panel.tsx
-msgid "+ Import"
-msgstr "+ 导入"
 
 #: src/ui/studio/editor/editor-media-panel.tsx
 msgid "No recorded clips yet. Record clips in Studio or drag local videos here to import."
@@ -10613,6 +10746,73 @@ msgstr "支持 MP3、WAV、M4A、AAC、FLAC、OGG，可直接拖入或在 A1 轨
 #: src/ui/studio/editor/editor-media-panel.tsx
 msgid "Edit audio"
 msgstr "编辑音频"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "This project file is damaged"
+msgstr "项目文件已损坏"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Unsaved edits found"
+msgstr "发现未保存的修改"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "The editor closed before the last edits were saved."
+msgstr "剪辑器关闭前，最后的修改还没有保存。"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "It can be restored from the version below. The damaged file is kept in the project folder."
+msgstr "可以用下面的版本恢复，损坏的文件会保留在项目文件夹中。"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "There is no saved version to restore. The file has been left as it is."
+msgstr "没有可恢复的保存版本，原文件未做任何改动。"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Unsaved edits"
+msgstr "未保存的修改"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Saved version"
+msgstr "已保存的版本"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Last saved version"
+msgstr "上次保存的版本"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Delete this project and its saved versions?"
+msgstr "删除此项目及其保存的版本？"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Confirm delete"
+msgstr "确认删除"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Back"
+msgstr "返回"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+#: src/ui/studio/studio-editor.tsx
+msgid "Delete project"
+msgstr "删除当前项目"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Open another project"
+msgstr "打开其他项目"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Discard edits"
+msgstr "放弃修改"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Restore project"
+msgstr "恢复项目"
+
+#: src/ui/studio/editor/editor-recovery.tsx
+msgid "Recover edits"
+msgstr "恢复修改"
 
 #: src/ui/studio/editor/editor-timeline.tsx
 msgid "REV"
@@ -10715,6 +10915,38 @@ msgstr "对齐视频结尾"
 msgid "Delete clip"
 msgstr "删除片段"
 
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Original"
+msgstr "原片"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Esports"
+msgstr "电竞"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Cool"
+msgstr "冷色"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Warm"
+msgstr "暖色"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Vintage"
+msgstr "复古"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "High contrast"
+msgstr "高对比"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Faded"
+msgstr "褪色"
+
+#: src/ui/studio/editor/filter-gallery.tsx
+msgid "Night ops"
+msgstr "夜战"
+
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
 msgid "No clips match this selection. Try a lower kill threshold."
@@ -10759,11 +10991,6 @@ msgstr "录制工作台"
 #: src/ui/studio/match-studio.tsx
 msgid "Selection filters"
 msgstr "选段筛选"
-
-#: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
-msgid "Player viewpoint"
-msgstr "玩家视角"
 
 #: src/ui/studio/match-studio.tsx
 #: src/ui/studio/studio-select.tsx
@@ -10860,12 +11087,10 @@ msgid "1v{clutchOpponents} clutch"
 msgstr "1v{clutchOpponents} 残局"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 msgid "Player + Victim POV"
 msgstr "本人 + 受害者视角"
 
 #: src/ui/studio/match-studio.tsx
-#: src/ui/studio/studio-select.tsx
 #: src/ui/studio/studio.tsx
 msgid "Player POV"
 msgstr "本人视角"
@@ -10886,22 +11111,60 @@ msgstr "正在生成计划…"
 msgid "Create recording plan"
 msgstr "创建录制计划"
 
+#: src/ui/studio/recording-details.tsx
+msgid "The recorder closed unexpectedly. Resume to record the remaining clips."
+msgstr "录制程序意外关闭，继续录制即可完成剩余片段。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "The demo file was moved or deleted. Restore it, then try again."
+msgstr "Demo 文件已被移动或删除，请恢复后重试。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "Files needed for the chosen visual effects are missing."
+msgstr "缺少所选视觉效果需要的文件。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "The player could not be located in this demo, so their view cannot be recorded."
+msgstr "在此 Demo 中找不到该玩家，无法录制其视角。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "The recording settings changed after planning. Save them again, then retry."
+msgstr "规划后录制设置有变动，请重新保存设置后重试。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "Some recorded videos could not be read."
+msgstr "部分已录制的视频无法读取。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "The recording stopped before every clip was finished."
+msgstr "录制在全部片段完成前停止了。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "OBS did not return a video file."
+msgstr "OBS 没有返回视频文件。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "The clip was recorded but could not be saved to the library. Check the disk space."
+msgstr "片段已录制，但无法保存到素材库，请检查磁盘空间。"
+
+#: src/ui/studio/recording-details.tsx
+msgid "Less than a minute left"
+msgstr "剩余不到 1 分钟"
+
+#: src/ui/studio/recording-details.tsx
+msgid "{minutes, plural, one {About # minute left} other {About # minutes left}}"
+msgstr "{minutes, plural, other {约剩 # 分钟}}"
+
 #: src/ui/studio/recording-params-modal.tsx
 msgid "Confirm recording parameters"
 msgstr "确认录制参数"
-
-#: src/ui/studio/recording-params-modal.tsx
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-media-manager.tsx
-#: src/ui/studio/studio.tsx
-msgid "Cancel"
-msgstr "取消"
 
 #: src/ui/studio/recording-params-modal.tsx
 msgid "Visual preset & environment"
 msgstr "画面预设与环境特效"
 
 #: src/ui/studio/recording-params-modal.tsx
+#: src/ui/studio/studio.tsx
 msgid "HUD & overlays"
 msgstr "HUD 与画面叠加"
 
@@ -11059,12 +11322,12 @@ msgid "Untitled project 1"
 msgstr "未命名项目 1"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Untitled project"
-msgstr "未命名项目"
-
-#: src/ui/studio/studio-editor.tsx
 msgid "Untitled project {nextNum}"
 msgstr "未命名项目 {nextNum}"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "The project could not be restored."
+msgstr "项目恢复失败。"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "Move the playhead inside a video or audio clip to split, or use the Razor tool (B) directly."
@@ -11079,6 +11342,11 @@ msgid "Failed to inspect imported media file."
 msgstr "读取拖入的媒体文件信息失败。"
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio.tsx
+msgid "The recording service could not perform this action."
+msgstr "录制服务未能执行该操作。"
+
+#: src/ui/studio/studio-editor.tsx
 msgid "Another recording or export task is currently running."
 msgstr "当前有其他录制或导出任务正在运行。"
 
@@ -11091,8 +11359,12 @@ msgid "Loading edit workstation..."
 msgstr "正在加载剪辑工作站…"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Back"
-msgstr "返回"
+msgid "Rename project"
+msgstr "重命名项目"
+
+#: src/ui/studio/studio-editor.tsx
+msgid "Damaged"
+msgstr "已损坏"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "New blank project"
@@ -11103,12 +11375,8 @@ msgid "New project"
 msgstr "新建项目"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Rename project"
-msgstr "重命名项目"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Delete project"
-msgstr "删除当前项目"
+msgid "Clear timeline"
+msgstr "清空时间轴"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "Saving..."
@@ -11116,20 +11384,17 @@ msgstr "正在保存…"
 
 #: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio.tsx
+msgid "Unsaved"
+msgstr "有未保存修改"
+
+#: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio.tsx
 msgid "Saved"
 msgstr "已保存"
 
 #: src/ui/studio/studio-editor.tsx
-msgid "Clear timeline"
-msgstr "清空时间轴"
-
-#: src/ui/studio/studio-editor.tsx
 msgid "Exporting {exportProgress}%..."
 msgstr "正在导出 {exportProgress}%…"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Export video"
-msgstr "导出成片"
 
 #: src/ui/studio/studio-editor.tsx
 msgid "FrameMeld AI frame blending: {exportProgress}%"
@@ -11152,6 +11417,11 @@ msgid "Elapsed {elapsedLabel}"
 msgstr "已耗时 {elapsedLabel}"
 
 #: src/ui/studio/studio-editor.tsx
+#: src/ui/studio/studio-shared.tsx
+msgid "Cancelling"
+msgstr "取消中"
+
+#: src/ui/studio/studio-editor.tsx
 msgid "Dismiss"
 msgstr "关闭"
 
@@ -11167,119 +11437,45 @@ msgstr "耗时 {successElapsedLabel}"
 msgid "Play exported"
 msgstr "播放成片"
 
-#: src/ui/studio/studio-editor.tsx
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Close"
-msgstr "关闭"
+msgid "This queue is running. Wait for it to finish, then try again."
+msgstr "队列正在运行，请等它结束后再试。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Project & output name"
-msgstr "项目与导出名称"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "The records of this queue could not be read. Nothing was changed."
+msgstr "无法读取此队列的记录，未做任何改动。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Syncs project name on export"
-msgstr "导出后自动同步项目名"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not check whether these still use the files, so nothing was deleted: {names}"
+msgstr "无法确认以下内容是否仍在使用这些文件，因此没有删除：{names}"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Output format"
-msgstr "输出格式"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not check which projects use the files, so nothing was deleted."
+msgstr "无法确认哪些项目在使用这些文件，因此没有删除。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second."
-msgstr "MP4 通用推荐；MOV 适合 PR/达芬奇剪辑，MKV 容错率高，均无损秒转。"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "The media records could not be saved. Check the disk, then try again."
+msgstr "素材记录保存失败，请检查磁盘后重试。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Frame rate"
-msgstr "帧率"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete selected media."
+msgstr "删除所选素材失败。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Quality"
-msgstr "画质档位"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed {deletedFiles} video file(s) and freed"
+msgstr "已删除 {deletedFiles} 个视频文件，释放"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "High quality"
-msgstr "高画质"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Kept {keptClips} clip(s) still used by: {names}"
+msgstr "保留了 {keptClips} 个仍在使用的片段：{names}"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast export"
-msgstr "快速导出"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Could not delete {failedClips} file(s). They may be open in another program."
+msgstr "有 {failedClips} 个文件删除失败，可能正被其他程序占用。"
 
-#: src/ui/studio/studio-editor.tsx
-msgid "Encoder"
-msgstr "编码器"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Auto (GPU hardware first)"
-msgstr "自动（优先显卡硬件加速）"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Frame blending & motion blur"
-msgstr "帧融合与动态模糊"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast optical flow"
-msgstr "极速光流模糊"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "FrameMeld AI"
-msgstr "FrameMeld AI"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Blur strength"
-msgstr "动态模糊强度"
-
-#: src/ui/studio/studio-editor.tsx
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Light"
-msgstr "轻度"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Standard"
-msgstr "标准"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Cinematic"
-msgstr "电影感"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much faster than AI mode (about 15–30s per minute of 1080p video)."
-msgstr "使用 FrameMeld 内置 SVP 显卡光流插帧（60→240 FPS）合成自然动态模糊，无重影且速度极快（1 分钟 1080p 成片仅约 15～30 秒）。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Final sharpening"
-msgstr "成片锐化增强"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Sharpen amount"
-msgstr "锐化强度"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video Settings (or switch to Off for crisp original export)."
-msgstr "极速光流动态模糊需要 FrameMeld 版 FFmpeg。请前往「设置 → 视频」一键安装（或先切到「关闭」以原画质快速导出）。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Open Video Settings"
-msgstr "去视频设置配置 FrameMeld"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video."
-msgstr "调用原版 FrameMeld（RIFE 光流 AI 补帧 + 动态模糊帧融合），输出丝滑 60 FPS 成片。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for faster exports."
-msgstr "耗时提示：AI 帧融合会调用显卡逐帧插帧并合成动态模糊，显卡将满载运行，耗时通常为视频时长的 3～8 倍（1 分钟 1080p 成片约需 4～8 分钟），请耐心等待。如需快速出片，可改用「极速光流模糊」或「关闭」。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to Off for crisp original export)."
-msgstr "当前 FFmpeg 未包含 FrameMeld 引擎。请前往「设置 → 视频」一键安装（或切到「关闭」以原画质导出）。"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Change export folder in Settings"
-msgstr "在设置中修改成片导出目录"
-
-#: src/ui/studio/studio-editor.tsx
-msgid "Start export"
-msgstr "开始导出"
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Removed from media library."
+msgstr "已从素材库移除。"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Preview"
@@ -11294,8 +11490,8 @@ msgid "Could not load recorded media."
 msgstr "无法加载已录制素材。"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Could not delete selected media."
-msgstr "删除所选素材失败。"
+msgid "Search clips by player, map or name"
+msgstr "按玩家、地图或名称搜索片段"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "{queueCount} queues"
@@ -11315,24 +11511,17 @@ msgid "Refresh"
 msgstr "刷新"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Removed {deletedFilesCount} video file(s) and freed"
-msgstr "已删除 {deletedFilesCount} 个视频文件，释放空间"
-
-#: src/ui/studio/studio-media-manager.tsx
-msgid "Removed from media library."
-msgstr "已从素材库移除。"
-
-#: src/ui/studio/studio-media-manager.tsx
 msgid "Recorded queues"
 msgstr "已录队列"
 
 #: src/ui/studio/studio-media-manager.tsx
+#: src/ui/studio/studio.tsx
 msgid "{clipCount} clips"
 msgstr "{clipCount} 个片段"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "{activeClipCount} clips"
-msgstr "{activeClipCount} 个片段"
+msgid "{scopeClipCount} clips"
+msgstr "{scopeClipCount} 个片段"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Edit in workstation"
@@ -11343,8 +11532,12 @@ msgid "Delete queue"
 msgstr "删除此队列"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Select all ({activeClipCount})"
-msgstr "全选 ({activeClipCount})"
+msgid "All kills"
+msgstr "全部击杀"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Select all ({matchCount})"
+msgstr "全选（{matchCount}）"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "{selectedClipCount} selected"
@@ -11357,6 +11550,10 @@ msgstr "取消选择"
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Delete selected ({selectedClipCount})"
 msgstr "删除所选 ({selectedClipCount})"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Show more ({hiddenCount})"
+msgstr "显示更多（{hiddenCount}）"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "No video clips remain in this queue."
@@ -11392,20 +11589,20 @@ msgid "Reveal in Explorer"
 msgstr "在文件夹中显示"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Delete recording queue?"
-msgstr "确认删除此录制队列？"
+msgid "Remove recording queue?"
+msgstr "移除录制队列？"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Delete {promptClipCount} clip(s)?"
-msgstr "确认删除 {promptClipCount} 个片段？"
+msgid "Remove {promptClipCount} clip(s)?"
+msgstr "移除 {promptClipCount} 个片段？"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "This removes the recording queue record from DemoCraft. Exported montages in your output folder will not be affected."
-msgstr "将从 DemoCraft 移除该录制队列记录，不会删除你已导出的成片视频。"
+msgid "The queue will no longer appear in DemoCraft. Its folder, exported montages and editor projects are kept."
+msgstr "队列将不再显示在 DemoCraft 中，它的文件夹、已导出的集锦和剪辑项目都会保留。"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "This removes the selected clip(s) from this recording queue. Exported montages will not be affected."
-msgstr "将从当前录制队列移除所选片段，不会影响已导出的成片视频。"
+msgid "The selected clips will be removed from their recording queues. Exported montages will not be affected."
+msgstr "将从所属录制队列移除所选片段，不会影响已导出的成片视频。"
 
 #: src/ui/studio/studio-media-manager.tsx
 msgid "Also delete original video file(s) from disk"
@@ -11416,16 +11613,24 @@ msgid "Frees approximately"
 msgstr "预计可释放空间"
 
 #: src/ui/studio/studio-media-manager.tsx
+msgid "Files used by an editor project or another queue are kept."
+msgstr "仍被剪辑项目或其他队列使用的文件会保留。"
+
+#: src/ui/studio/studio-media-manager.tsx
 msgid "Original MP4 files on disk will be kept."
 msgstr "仅移出列表记录，硬盘上的原 MP4 文件将被保留。"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Deleting…"
-msgstr "正在删除…"
+msgid "Removing…"
+msgstr "正在移除…"
 
 #: src/ui/studio/studio-media-manager.tsx
-msgid "Confirm delete"
-msgstr "确认删除"
+msgid "Delete files"
+msgstr "删除文件"
+
+#: src/ui/studio/studio-media-manager.tsx
+msgid "Remove records"
+msgstr "移除记录"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Could not load analyzed CS2 matches."
@@ -11438,6 +11643,10 @@ msgstr "无法加载该场比赛详情。"
 #: src/ui/studio/studio-select.tsx
 msgid "Click any round across one or multiple CS2 demos to select clips, then build the recording queue below."
 msgstr "点击任意回合即可选中（支持跨多场 CS2 Demo 连续勾选），选完后在右下角一键生成录制队列。"
+
+#: src/ui/studio/studio-select.tsx
+msgid "Some saved clips are no longer available and were skipped: {skippedNames}"
+msgstr "部分已保存的选段不再可用，已跳过：{skippedNames}"
 
 #: src/ui/studio/studio-select.tsx
 msgid "Analyzed CS2 matches"
@@ -11464,14 +11673,17 @@ msgid "Recording mode"
 msgstr "录制模式"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "All kills compilation"
 msgstr "全击杀合辑"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "Highlight rounds"
 msgstr "高光回合"
 
 #: src/ui/studio/studio-select.tsx
+#: src/ui/studio/studio-selection-drawer.tsx
 msgid "Deaths compilation"
 msgstr "阵亡合辑"
 
@@ -11482,6 +11694,14 @@ msgstr "最低击杀"
 #: src/ui/studio/studio-select.tsx
 msgid "{currentSelectedCount} of {totalCount} rounds selected in this match"
 msgstr "本场已选 {currentSelectedCount} / {totalCount} 个回合"
+
+#: src/ui/studio/studio-select.tsx
+msgid "One column"
+msgstr "单列"
+
+#: src/ui/studio/studio-select.tsx
+msgid "Two columns"
+msgstr "双列"
 
 #: src/ui/studio/studio-select.tsx
 msgid "2K highlight"
@@ -11508,6 +11728,10 @@ msgid "Click rounds above to select clips for recording."
 msgstr "请先点击上方回合选择要录制的片段。"
 
 #: src/ui/studio/studio-select.tsx
+msgid "View selected"
+msgstr "查看已选"
+
+#: src/ui/studio/studio-select.tsx
 msgid "Clear all selected"
 msgstr "清空全部已选"
 
@@ -11518,6 +11742,42 @@ msgstr "正在加入队列…"
 #: src/ui/studio/studio-select.tsx
 msgid "Create recording queue ({totalSelectedRounds} rounds)"
 msgstr "整理并加入录制队列（{totalSelectedRounds} 个回合）"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Selected clips"
+msgstr "已选片段"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Selected {roundCount} rounds across {matchCount} matches · Est."
+msgstr "已选 {matchCount} 场比赛的 {roundCount} 个回合 · 预计"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Clips are recorded in this order."
+msgstr "将按此顺序录制。"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Oldest first"
+msgstr "最早优先"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Newest first"
+msgstr "最新优先"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Open this match"
+msgstr "打开这场比赛"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Move up"
+msgstr "上移"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Move down"
+msgstr "下移"
+
+#: src/ui/studio/studio-selection-drawer.tsx
+msgid "Remove round {roundNumber}"
+msgstr "移除第 {roundNumber} 回合"
 
 #: src/ui/studio/studio-shared.tsx
 msgid "{remainder} s"
@@ -11599,10 +11859,6 @@ msgid "Paused"
 msgstr "已暂停"
 
 #: src/ui/studio/studio-shared.tsx
-msgid "Cancelling"
-msgstr "取消中"
-
-#: src/ui/studio/studio-shared.tsx
 msgid "Cancelled"
 msgstr "已取消"
 
@@ -11615,12 +11871,9 @@ msgid "Interrupted"
 msgstr "已中断"
 
 #: src/ui/studio/studio-shared.tsx
+#: src/ui/studio/studio.tsx
 msgid "Completed"
 msgstr "已完成"
-
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Default"
-msgstr "默认"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Green screen sky"
@@ -11667,6 +11920,7 @@ msgid "Thundersnow"
 msgstr "雷雪交加"
 
 #: src/ui/studio/studio-visual-effects.tsx
+#: src/ui/studio/studio.tsx
 msgid "Visual effects"
 msgstr "画面特效"
 
@@ -11687,16 +11941,16 @@ msgid "All 13 skyboxes"
 msgstr "全部 13 款天空盒"
 
 #: src/ui/studio/studio-visual-effects.tsx
+msgid "Map default"
+msgstr "地图原版"
+
+#: src/ui/studio/studio-visual-effects.tsx
 msgid "Green screen"
 msgstr "绿幕"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Blue screen"
 msgstr "蓝幕"
-
-#: src/ui/studio/studio-visual-effects.tsx
-msgid "Map default"
-msgstr "地图原版"
 
 #: src/ui/studio/studio-visual-effects.tsx
 msgid "Quick atmosphere"
@@ -11771,10 +12025,6 @@ msgid "Chroma key skybox uses MapFX chroma map pack for clean keying."
 msgstr "绿/蓝幕天空盒会使用 MapFX 抠像地图包，方便后期抠像。"
 
 #: src/ui/studio/studio.tsx
-msgid "{roundClipCount} rounds"
-msgstr "共 {roundClipCount} 个回合"
-
-#: src/ui/studio/studio.tsx
 msgid "{completed}/{total} tasks"
 msgstr "已完成 {completed}/{total} 项"
 
@@ -11807,12 +12057,20 @@ msgid "Recorded"
 msgstr "已录制"
 
 #: src/ui/studio/studio.tsx
+msgid "Record again"
+msgstr "重新录制"
+
+#: src/ui/studio/studio.tsx
+msgid "Record only this"
+msgstr "只录制此片段"
+
+#: src/ui/studio/studio.tsx
 msgid "Recording settings"
 msgstr "录制画面与功能设置"
 
 #: src/ui/studio/studio.tsx
-msgid "Unsaved"
-msgstr "有未保存修改"
+msgid "Advanced options"
+msgstr "高级选项"
 
 #: src/ui/studio/studio.tsx
 msgid "In-game HUD mode"
@@ -11841,10 +12099,6 @@ msgstr "比赛默认"
 #: src/ui/studio/studio.tsx
 msgid "Always expanded"
 msgstr "始终展开"
-
-#: src/ui/studio/studio.tsx
-msgid "Advanced options"
-msgstr "高级选项"
 
 #: src/ui/studio/studio.tsx
 msgid "{activeAdvancedCount} active"
@@ -11947,10 +12201,6 @@ msgid "Hidden"
 msgstr "隐藏"
 
 #: src/ui/studio/studio.tsx
-msgid "Custom"
-msgstr "自定义"
-
-#: src/ui/studio/studio.tsx
 msgid "W"
 msgstr "宽"
 
@@ -11971,10 +12221,6 @@ msgid "This action is unavailable for the current task."
 msgstr "当前任务状态无法执行此操作。"
 
 #: src/ui/studio/studio.tsx
-msgid "The recording service could not perform this action."
-msgstr "录制服务未能执行该操作。"
-
-#: src/ui/studio/studio.tsx
 msgid "Could not update recording parameters."
 msgstr "无法更新录制参数。"
 
@@ -11989,14 +12235,6 @@ msgstr "录制环境配置未完成"
 #: src/ui/studio/studio.tsx
 msgid "Configure environment"
 msgstr "配置录制环境"
-
-#: src/ui/studio/studio.tsx
-msgid "Pending queue ({queueCount})"
-msgstr "待录队列 ({queueCount})"
-
-#: src/ui/studio/studio.tsx
-msgid "Add clips"
-msgstr "添加片段"
 
 #: src/ui/studio/studio.tsx
 msgid "Anti-cheat detected ({blockerNames}) — please exit it before recording"
@@ -12015,10 +12253,6 @@ msgid "Close the running CS2 window first so DemoCraft can launch it cleanly for
 msgstr "请先关闭当前运行中的 CS2 游戏窗口，以便 DemoCraft 使用录制参数干净启动。"
 
 #: src/ui/studio/studio.tsx
-msgid "Checking…"
-msgstr "检测中…"
-
-#: src/ui/studio/studio.tsx
 msgid "I have exited — Re-check"
 msgstr "我已退出，重新检测"
 
@@ -12027,8 +12261,16 @@ msgid "Recording tasks"
 msgstr "录制任务"
 
 #: src/ui/studio/studio.tsx
-msgid "{clipCount} rounds"
-msgstr "共 {clipCount} 个回合"
+msgid "Pending queue ({queueCount})"
+msgstr "待录队列 ({queueCount})"
+
+#: src/ui/studio/studio.tsx
+msgid "Open in edit workstation"
+msgstr "前往剪辑工作站"
+
+#: src/ui/studio/studio.tsx
+msgid "Manage recorded media"
+msgstr "管理已录素材"
 
 #: src/ui/studio/studio.tsx
 msgid "Start recording"
@@ -12055,24 +12297,8 @@ msgid "Planned clips ({clipCount})"
 msgstr "计划片段 ({clipCount})"
 
 #: src/ui/studio/studio.tsx
-msgid "All recording tasks completed"
-msgstr "所有录制任务已完成"
-
-#: src/ui/studio/studio.tsx
 msgid "No recording tasks yet."
 msgstr "当前录制队列为空。"
-
-#: src/ui/studio/studio.tsx
-msgid "Completed recordings are automatically moved to the Edit workstation for preview and export."
-msgstr "已录完的素材已自动归入「剪辑工作站」，可前往预览、导出合辑或精剪。"
-
-#: src/ui/studio/studio.tsx
-msgid "Open in edit workstation"
-msgstr "前往剪辑工作站"
-
-#: src/ui/studio/studio.tsx
-msgid "Manage recorded media"
-msgstr "管理已录素材"
 
 #: src/ui/studio/studio.tsx
 msgid "Loading recording tasks…"
@@ -12241,11 +12467,6 @@ msgctxt "Tab link"
 msgid "Performance"
 msgstr "表现"
 
-#: src/ui/team/team-tabs.tsx
-msgctxt "Tab link"
-msgid "Matches"
-msgstr "比赛"
-
 #: src/ui/teams/no-teams.tsx
 msgid "No team found with current filters."
 msgstr "当前筛选条件下未找到队伍。"
@@ -12357,10 +12578,6 @@ msgstr "磁盘空间"
 #: src/ui/videos/video-entry.tsx
 msgid "Merge sequences into single file"
 msgstr "将序列合并为单个视频文件…"
-
-#: src/ui/videos/video-entry.tsx
-msgid "Output"
-msgstr "输出"
 
 #: src/ui/videos/video-entry.tsx
 msgid "Close game after recording"

@@ -1,7 +1,6 @@
 import {
   controlJob,
   getStudioEnv,
-  isProjectActive,
   jobPath,
   projectPath,
   readJobState,
@@ -13,11 +12,31 @@ import {
 } from 'csdm/server/studio-session';
 import type { StudioControl, ControlReply } from 'csdm/server/studio-session';
 import { randomUUID } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { mapConcurrent } from 'csdm/server/map-concurrent';
+import { storeStudioJson } from 'csdm/server/studio-files';
+import {
+  deleteStudioProject,
+  loadStudioProject,
+  readProjectFile,
+  restoreStudioProject,
+  saveStudioProject,
+  storeProjectFile,
+  type StudioLoadTimelineResult,
+  type StudioRestoreTimelinePayload,
+} from 'csdm/server/studio-project-store';
+import {
+  isQueueRemoved,
+  removeStudioClips,
+  removeStudioQueue,
+  type StudioDeleteJobPayload,
+  type StudioDeleteMediaClipsPayload,
+  type StudioDeleteMediaResult,
+} from 'csdm/server/studio-media-removal';
+import { getInsightConfigPath, readInsightConfigJson, resolveStudioCs2Path } from 'csdm/server/studio-cs2-path';
 import os from 'node:os';
 import path from 'node:path';
 import { execFile } from 'node:child_process';
-import { access, mkdir, readFile, readdir, rm, stat, writeFile } from 'node:fs/promises';
+import { access, mkdir, readFile, readdir, stat } from 'node:fs/promises';
 import { Game } from 'csdm/common/types/counter-strike';
 import { db } from 'csdm/node/database/database';
 import {
@@ -160,6 +179,7 @@ export type StudioEnvCheck = {
   configExists: boolean;
   cs2Ready: boolean;
   cs2Path: string;
+  cs2Override: string;
   ffmpegReady: boolean;
   ffmpegPath: string;
   obsConfigured: boolean;
@@ -168,21 +188,6 @@ export type StudioEnvCheck = {
   missingTools: string[];
   mapfxReady: boolean;
   blockers: StudioRecordingBlocker[];
-};
-export type StudioDeleteMediaClipsPayload = {
-  jobId: string;
-  paths: string[];
-  deleteFiles: boolean;
-};
-export type StudioDeleteJobPayload = {
-  jobId: string;
-  deleteFiles: boolean;
-};
-export type StudioDeleteMediaResult = {
-  ok: boolean;
-  deletedFiles: number;
-  freedBytes: number;
-  error?: string;
 };
 export type StudioUpdateJobRequest = {
   jobId: string;
@@ -202,6 +207,10 @@ export type StudioStatus = StudioSummary & {
   progress?: number;
   stageMessage?: string;
   lastExportPath?: string;
+  // Expected end of the running recording, in epoch milliseconds. Known once a clip is finished.
+  finishAt?: number;
+  // Last recording error of each remaining request. Queues recorded by older versions lack it.
+  failures?: Record<string, string>;
 };
 
 let planning = false;
@@ -256,12 +265,17 @@ async function fetchStudioMap(checksum: string) {
     .executeTakeFirstOrThrow();
 }
 
-function runLibraryBridge<T = StudioReply>(payload: object) {
+async function runLibraryBridge<T = StudioReply>(payload: object) {
+  const env = getStudioEnv();
+  if (!('action' in payload) || payload.action === 'update-job') {
+    const { cs2Path } = await resolveStudioCs2Path(await readInsightConfigJson());
+    env.DEMOCRAFT_CS2_PATH = cs2Path;
+  }
   return new Promise<T>((resolve, reject) => {
     const child = execFile(
       resolveStudioPython(),
       ['-X', 'utf8', path.join(root, 'library_bridge.py')],
-      { cwd: root, env: getStudioEnv(), windowsHide: true, timeout: 300000 },
+      { cwd: root, env, windowsHide: true, timeout: 300000 },
       (error, stdout) => {
         if (error) {
           reject(error);
@@ -415,6 +429,7 @@ export type StudioProjectSummary = {
   lastExportPath?: string;
   elapsedSeconds?: number;
   error?: string;
+  damaged?: boolean;
 };
 export type StudioCreateProjectPayload = {
   name?: string;
@@ -435,6 +450,8 @@ export type StudioClip = {
   weapons: string[];
   headshots: number;
   victims: string[];
+  deathCompilation?: boolean;
+  killers?: string[];
 };
 type RawQueueEvent = {
   tick?: number;
@@ -442,9 +459,11 @@ type RawQueueEvent = {
   weapon?: string;
   headshot?: boolean;
   victim?: { name?: string };
+  killer?: { name?: string };
 };
 type RawQueueRequest = {
   request_id: string;
+  request_type?: string;
   events?: RawQueueEvent[];
 };
 type RawQueue = {
@@ -473,16 +492,14 @@ export type LibraryJob = StudioStatus & {
   settings?: StudioVisualOverrides;
 };
 
-function extractClips(plans: RawPlan[], queue?: RawQueue): StudioClip[] {
-  const eventsByRequest = new Map<string, RawQueueEvent[]>();
-  for (const req of queue?.requests ?? []) {
-    eventsByRequest.set(req.request_id, req.events ?? []);
-  }
-
+export function extractClips(plans: RawPlan[], queue?: RawQueue): StudioClip[] {
+  const requests = new Map(queue?.requests?.map((request) => [request.request_id, request]));
   const clips: StudioClip[] = [];
   for (const plan of plans) {
     const tickRate = plan.tick_rate && plan.tick_rate > 0 ? plan.tick_rate : 64;
-    const reqEvents = eventsByRequest.get(plan.request_id) ?? [];
+    const request = requests.get(plan.request_id);
+    const reqEvents = request?.events ?? [];
+    const deathCompilation = request?.request_type === 'death_compilation';
     for (const segment of plan.segments ?? []) {
       if (segment.disabled) continue;
       const anchorSet = new Set(segment.anchor_ticks ?? []);
@@ -508,6 +525,10 @@ function extractClips(plans: RawPlan[], queue?: RawQueue): StudioClip[] {
         weapons,
         headshots,
         victims,
+        ...(deathCompilation && {
+          deathCompilation,
+          killers: [...new Set(matchedEvents.flatMap((event) => (event.killer?.name ? [event.killer.name] : [])))],
+        }),
       });
     }
   }
@@ -521,76 +542,77 @@ export async function studioLibraryHandler(): Promise<LibraryJob[]> {
       throw error;
     });
     const dirEntries = entries.filter((entry) => entry.isDirectory());
-    const results = await Promise.all(
-      dirEntries.map(async (entry): Promise<LibraryJob | undefined> => {
-        try {
-          const dir = jobPath(entry.name);
-          const [status, media, edits, plans, settings, queue, rawResults] = await Promise.all([
-            studioStatusHandler(entry.name),
-            ...['media.json', 'edits.json', 'plans.json', 'settings.json', 'queue.json', 'results.json'].map(
-              async (file) => {
-                try {
-                  return JSON.parse(await readFile(path.join(dir, file), 'utf8'));
-                } catch (error) {
-                  if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-                    return file === 'settings.json' || file === 'queue.json' ? undefined : [];
-                  }
-                  throw error;
+    const results = await mapConcurrent(dirEntries, 4, async (entry): Promise<LibraryJob | undefined> => {
+      try {
+        const dir = jobPath(entry.name);
+        if (await isQueueRemoved(dir)) return undefined;
+        const [status, media, edits, plans, settings, queue, rawResults] = await Promise.all([
+          studioStatusHandler(entry.name),
+          ...['media.json', 'edits.json', 'plans.json', 'settings.json', 'queue.json', 'results.json'].map(
+            async (file) => {
+              try {
+                return JSON.parse(await readFile(path.join(dir, file), 'utf8'));
+              } catch (error) {
+                if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
+                  return file === 'settings.json' || file === 'queue.json' ? undefined : [];
                 }
-              },
-            ),
-          ]);
-          const markersByRequest = new Map<string, StudioKillMarker[]>();
-          if (Array.isArray(rawResults)) {
-            for (const row of rawResults as {
-              request_id?: string;
-              kill_markers?: {
-                video_sec?: number;
-                kind?: string;
-                perspective?: string;
-                weapon?: string;
-                headshot?: boolean;
-                victim_name?: string;
-              }[];
-            }[]) {
-              if (!row?.request_id || !Array.isArray(row.kill_markers)) continue;
-              const kills = row.kill_markers
-                .filter(
-                  (m) =>
-                    typeof m?.video_sec === 'number' &&
-                    Number.isFinite(m.video_sec) &&
-                    m.video_sec >= 0 &&
-                    (m.kind === 'kill' || !m.kind) &&
-                    (m.perspective === 'killer' || !m.perspective),
-                )
-                .map((m) => ({
-                  videoSec: Math.round((m.video_sec as number) * 100) / 100,
-                  weapon: m.weapon,
-                  headshot: m.headshot,
-                  victimName: m.victim_name,
-                }))
-                .sort((a, b) => a.videoSec - b.videoSec);
-              if (kills.length > 0) {
-                markersByRequest.set(row.request_id, kills);
+                throw error;
               }
+            },
+          ),
+        ]);
+        const markersByRequest = new Map<string, StudioKillMarker[]>();
+        if (Array.isArray(rawResults)) {
+          for (const row of rawResults as {
+            request_id?: string;
+            kill_markers?: {
+              video_sec?: number;
+              kind?: string;
+              perspective?: string;
+              weapon?: string;
+              headshot?: boolean;
+              victim_name?: string;
+            }[];
+          }[]) {
+            if (!row?.request_id || !Array.isArray(row.kill_markers)) continue;
+            const kills = row.kill_markers
+              .filter(
+                (m) =>
+                  typeof m?.video_sec === 'number' &&
+                  Number.isFinite(m.video_sec) &&
+                  m.video_sec >= 0 &&
+                  (m.kind === 'kill' || !m.kind) &&
+                  (m.perspective === 'killer' || !m.perspective),
+              )
+              .map((m) => ({
+                videoSec: Math.round((m.video_sec as number) * 100) / 100,
+                weapon: m.weapon,
+                headshot: m.headshot,
+                victimName: m.victim_name,
+              }))
+              .sort((a, b) => a.videoSec - b.videoSec);
+            if (kills.length > 0) {
+              markersByRequest.set(row.request_id, kills);
             }
           }
-          const enrichedMedia: StudioMedia[] = Array.isArray(media)
-            ? (media as StudioMedia[])
-                .filter((item) => typeof item?.path === 'string' && item.path.length > 0 && existsSync(item.path))
-                .map((item) =>
-                  item.requestId && markersByRequest.has(item.requestId)
-                    ? { ...item, killMarkers: markersByRequest.get(item.requestId) }
-                    : item,
-                )
-            : [];
-          return { ...status, media: enrichedMedia, edits, clips: extractClips(plans, queue), settings };
-        } catch (error) {
-          logger.warn(error);
-          return undefined;
         }
-      }),
-    );
+        const candidates = Array.isArray(media)
+          ? (media as StudioMedia[]).filter((item) => typeof item?.path === 'string' && item.path.length > 0)
+          : [];
+        const present = await mapConcurrent(candidates, 4, (item) => pathExists(item.path));
+        const enrichedMedia = candidates
+          .filter((_, index) => present[index])
+          .map((item) =>
+            item.requestId && markersByRequest.has(item.requestId)
+              ? { ...item, killMarkers: markersByRequest.get(item.requestId) }
+              : item,
+          );
+        return { ...status, media: enrichedMedia, edits, clips: extractClips(plans, queue), settings };
+      } catch (error) {
+        logger.warn(error);
+        return undefined;
+      }
+    });
     return results
       .filter((job): job is LibraryJob => job !== undefined)
       .sort((a, b) => (b.createdAt ?? '').localeCompare(a.createdAt ?? ''));
@@ -723,20 +745,10 @@ async function detectRecordingBlockers(): Promise<StudioRecordingBlocker[]> {
   return blockers;
 }
 
-type StaticStudioEnvCheck = Omit<StudioEnvCheck, 'blockers'>;
+type StaticStudioEnvCheck = Omit<StudioEnvCheck, 'blockers' | 'cs2Path' | 'cs2Ready' | 'cs2Override'>;
 
-async function checkEnvNative(): Promise<StaticStudioEnvCheck> {
-  const cfgPath = path.join(process.env.APPDATA ?? '', 'CS2 Insight Agent', 'data', 'cs2-insight.config.json');
-  const configExists = await isFile(cfgPath);
-  let cfg: Record<string, unknown> = {};
-  if (configExists) {
-    try {
-      cfg = JSON.parse(await readFile(cfgPath, 'utf8')) as Record<string, unknown>;
-    } catch {
-      cfg = {};
-    }
-  }
-  const cs2Path = typeof cfg.cs2_path === 'string' ? cfg.cs2_path : '';
+async function checkEnvNative(cfg: Record<string, unknown>): Promise<StaticStudioEnvCheck> {
+  const configExists = await isFile(getInsightConfigPath());
   const ffmpegPath = typeof cfg.ffmpeg_path === 'string' ? cfg.ffmpeg_path : '';
   const obs = typeof cfg.obs === 'object' && cfg.obs !== null ? (cfg.obs as Record<string, unknown>) : {};
   const obsHost =
@@ -756,8 +768,7 @@ async function checkEnvNative(): Promise<StaticStudioEnvCheck> {
   const requiredTools = ['demo-terminal-phase.exe', 'demo-sky-handle-rewriter.exe', 'demo-input-hud-track.exe'];
   const mapfxDir = path.join(root, 'runs', 'runtime', 'mapfx');
 
-  const [cs2Ready, ffmpegReady, obsPathReady, toolChecks, mapfxEntries] = await Promise.all([
-    pathExists(cs2Path),
+  const [ffmpegReady, obsPathReady, toolChecks, mapfxEntries] = await Promise.all([
     isFile(ffmpegPath),
     isFile(obsPath),
     Promise.all(requiredTools.map(async (name) => ({ name, ok: await isFile(path.join(toolsDir, name)) }))),
@@ -767,8 +778,6 @@ async function checkEnvNative(): Promise<StaticStudioEnvCheck> {
   const missingTools = toolChecks.filter((t) => !t.ok).map((t) => t.name);
   return {
     configExists,
-    cs2Ready,
-    cs2Path,
     ffmpegReady,
     ffmpegPath,
     obsConfigured: Boolean(obsPathReady || obs.obs_config_verified),
@@ -783,86 +792,28 @@ let cachedEnvCheck: { value: StaticStudioEnvCheck; expiresAt: number } | undefin
 
 export async function studioEnvCheckHandler(): Promise<StudioEnvCheck> {
   try {
-    const [staticEnv, blockers] = await Promise.all([
+    const cfg = await readInsightConfigJson();
+    const [staticEnv, blockers, cs2] = await Promise.all([
       cachedEnvCheck && Date.now() < cachedEnvCheck.expiresAt
         ? Promise.resolve(cachedEnvCheck.value)
-        : checkEnvNative().then((value) => {
+        : checkEnvNative(cfg).then((value) => {
             cachedEnvCheck = { value, expiresAt: Date.now() + 60_000 };
             return value;
           }),
       detectRecordingBlockers(),
+      resolveStudioCs2Path(cfg),
     ]);
-    return { ...staticEnv, blockers };
+    return { ...staticEnv, ...cs2, cs2Override: typeof cfg.cs2_path === 'string' ? cfg.cs2_path.trim() : '', blockers };
   } catch (error) {
     handleError(error, 'Failed to check studio environment');
   }
-}
-
-function normalizePathKey(filePath: string): string {
-  return path.resolve(filePath).toLowerCase();
 }
 
 export async function studioDeleteMediaClipsHandler(
   payload: StudioDeleteMediaClipsPayload,
 ): Promise<StudioDeleteMediaResult> {
   try {
-    if (!payload?.jobId || !Array.isArray(payload.paths) || payload.paths.length === 0) {
-      return { ok: false, deletedFiles: 0, freedBytes: 0, error: 'Invalid request' };
-    }
-    if (isProjectActive(payload.jobId)) {
-      return { ok: false, deletedFiles: 0, freedBytes: 0, error: 'Task is currently running' };
-    }
-    const dir = jobPath(payload.jobId);
-    const mediaFile = path.join(dir, 'media.json');
-    let existingMedia: StudioMedia[] = [];
-    try {
-      const parsed = JSON.parse(await readFile(mediaFile, 'utf8'));
-      if (Array.isArray(parsed)) {
-        existingMedia = parsed as StudioMedia[];
-      }
-    } catch {
-      return { ok: false, deletedFiles: 0, freedBytes: 0, error: 'Media list not found' };
-    }
-
-    const targetKeys = new Set(payload.paths.filter((p) => typeof p === 'string' && p.trim()).map(normalizePathKey));
-    const toDelete = existingMedia.filter((item) => item?.path && targetKeys.has(normalizePathKey(item.path)));
-    const remaining = existingMedia.filter((item) => !item?.path || !targetKeys.has(normalizePathKey(item.path)));
-
-    let deletedFiles = 0;
-    let freedBytes = 0;
-    if (payload.deleteFiles) {
-      for (const item of toDelete) {
-        try {
-          const st = await stat(item.path);
-          if (st.isFile()) {
-            await rm(item.path, { force: true });
-            deletedFiles += 1;
-            freedBytes += st.size;
-          }
-        } catch {
-          // File may already be moved or removed externally.
-        }
-      }
-    }
-
-    await writeFile(mediaFile, JSON.stringify(remaining, null, 2), 'utf8');
-
-    // Keep results.json aligned so reconcile does not resurface deleted clips.
-    const resultsFile = path.join(dir, 'results.json');
-    try {
-      const parsedResults = JSON.parse(await readFile(resultsFile, 'utf8'));
-      if (Array.isArray(parsedResults)) {
-        const filteredResults = parsedResults.filter((row: { output_path?: string }) => {
-          if (!row?.output_path) return true;
-          return !targetKeys.has(normalizePathKey(row.output_path));
-        });
-        await writeFile(resultsFile, JSON.stringify(filteredResults, null, 2), 'utf8');
-      }
-    } catch {
-      // results.json is optional.
-    }
-
-    return { ok: true, deletedFiles, freedBytes };
+    return await removeStudioClips(payload);
   } catch (error) {
     handleError(error, 'Failed to delete studio media clips');
   }
@@ -870,42 +821,7 @@ export async function studioDeleteMediaClipsHandler(
 
 export async function studioDeleteJobHandler(payload: StudioDeleteJobPayload): Promise<StudioDeleteMediaResult> {
   try {
-    if (!payload?.jobId) {
-      return { ok: false, deletedFiles: 0, freedBytes: 0, error: 'Invalid request' };
-    }
-    if (isProjectActive(payload.jobId)) {
-      return { ok: false, deletedFiles: 0, freedBytes: 0, error: 'Task is currently running' };
-    }
-    const dir = jobPath(payload.jobId);
-    let deletedFiles = 0;
-    let freedBytes = 0;
-
-    if (payload.deleteFiles) {
-      try {
-        const parsed = JSON.parse(await readFile(path.join(dir, 'media.json'), 'utf8'));
-        if (Array.isArray(parsed)) {
-          for (const item of parsed as StudioMedia[]) {
-            // Only remove recorded raw clips automatically; never delete exported montages stored outside the job folder.
-            if (item?.kind !== 'clip' || !item.path) continue;
-            try {
-              const st = await stat(item.path);
-              if (st.isFile()) {
-                await rm(item.path, { force: true });
-                deletedFiles += 1;
-                freedBytes += st.size;
-              }
-            } catch {
-              // Ignore already-deleted files.
-            }
-          }
-        }
-      } catch {
-        // media.json may not exist for unrecorded queues.
-      }
-    }
-
-    await rm(dir, { recursive: true, force: true });
-    return { ok: true, deletedFiles, freedBytes };
+    return await removeStudioQueue(payload);
   } catch (error) {
     handleError(error, 'Failed to delete studio recording queue');
   }
@@ -919,24 +835,10 @@ type FrameMeldProbeResult = {
 
 const frameMeldProbeCache = new Map<string, FrameMeldProbeResult>();
 
-function getInsightConfigPath(): string {
-  return path.join(process.env.APPDATA ?? '', 'CS2 Insight Agent', 'data', 'cs2-insight.config.json');
-}
-
-async function readInsightConfigJson(): Promise<Record<string, unknown>> {
-  try {
-    const raw = await readFile(getInsightConfigPath(), 'utf8');
-    const parsed = JSON.parse(raw);
-    return typeof parsed === 'object' && parsed !== null ? (parsed as Record<string, unknown>) : {};
-  } catch {
-    return {};
-  }
-}
-
 async function writeInsightConfigJson(cfg: Record<string, unknown>): Promise<void> {
   const cfgPath = getInsightConfigPath();
   await mkdir(path.dirname(cfgPath), { recursive: true });
-  await writeFile(cfgPath, JSON.stringify(cfg, null, 2), 'utf8');
+  await storeStudioJson(cfgPath, cfg, 2);
 }
 
 async function probeFrameMeldNative(ffmpegPath: string): Promise<FrameMeldProbeResult> {
@@ -1045,9 +947,19 @@ export async function studioGetConfigHandler(): Promise<StudioConfig> {
   }
 }
 
-export async function studioSaveConfigHandler(payload: StudioSaveConfigRequest): Promise<StudioConfig> {
+let configWrites = Promise.resolve();
+
+export function studioSaveConfigHandler(payload: StudioSaveConfigRequest): Promise<StudioConfig> {
+  const saving = configWrites.then(() => saveStudioConfig(payload));
+  configWrites = saving.then(
+    () => undefined,
+    () => undefined,
+  );
+  return saving;
+}
+
+async function saveStudioConfig(payload: StudioSaveConfigRequest): Promise<StudioConfig> {
   try {
-    cachedEnvCheck = undefined;
     const cfg = await readInsightConfigJson();
     const obs: Record<string, unknown> =
       typeof cfg.obs === 'object' && cfg.obs !== null ? { ...(cfg.obs as Record<string, unknown>) } : {};
@@ -1072,6 +984,7 @@ export async function studioSaveConfigHandler(payload: StudioSaveConfigRequest):
     }
     cfg.obs = obs;
     await writeInsightConfigJson(cfg);
+    cachedEnvCheck = undefined;
     return await buildStudioConfigNative();
   } catch (error) {
     handleError(error, 'Failed to save studio config');
@@ -1151,37 +1064,37 @@ export async function studioListProjectsHandler(): Promise<StudioProjectSummary[
       throw error;
     });
     const dirs = entries.filter((entry) => entry.isDirectory());
-    const items = await Promise.all(
-      dirs.map(async (entry): Promise<StudioProjectSummary | undefined> => {
-        try {
-          const dir = projectPath(entry.name);
-          const raw = await readFile(path.join(dir, 'editor-project.json'), 'utf8');
-          const doc = JSON.parse(raw) as Record<string, unknown>;
-          const state = await readProjectState(entry.name);
-          const { clipCount, durationSec } = computeDocMetrics(doc);
-          const name = typeof doc.name === 'string' && doc.name.trim() ? doc.name.trim() : entry.name.slice(0, 8);
-          const updatedAt =
-            typeof doc.updatedAt === 'string' && doc.updatedAt
-              ? doc.updatedAt
-              : (await stat(path.join(dir, 'editor-project.json'))).mtime.toISOString();
-          return {
-            id: entry.name,
-            name,
-            updatedAt,
-            clipCount,
-            durationSec,
-            phase: state.phase,
-            progress: state.progress,
-            stageMessage: state.stageMessage,
-            lastExportPath: state.lastExportPath,
-            elapsedSeconds: state.elapsedSeconds,
-            error: state.error,
-          };
-        } catch {
-          return undefined;
-        }
-      }),
-    );
+    const items = await mapConcurrent(dirs, 4, async (entry): Promise<StudioProjectSummary | undefined> => {
+      try {
+        const dir = projectPath(entry.name);
+        const file = path.join(dir, 'editor-project.json');
+        const project = await readProjectFile(file);
+        if (project.status === 'missing') return undefined;
+        const doc = project.status === 'ready' ? project.document : (project.backup ?? {});
+        const state = await readProjectState(entry.name);
+        const { clipCount, durationSec } = computeDocMetrics(doc);
+        const name = typeof doc.name === 'string' && doc.name.trim() ? doc.name.trim() : entry.name.slice(0, 8);
+        const updatedAt =
+          typeof doc.updatedAt === 'string' && doc.updatedAt ? doc.updatedAt : (await stat(file)).mtime.toISOString();
+        return {
+          id: entry.name,
+          name,
+          updatedAt,
+          clipCount,
+          durationSec,
+          phase: state.phase,
+          progress: state.progress,
+          stageMessage: state.stageMessage,
+          lastExportPath: state.lastExportPath,
+          elapsedSeconds: state.elapsedSeconds,
+          error: state.error,
+          damaged: project.status === 'damaged',
+        };
+      } catch (error) {
+        logger.warn(error);
+        return undefined;
+      }
+    });
     return items
       .filter((item): item is StudioProjectSummary => item !== undefined)
       .sort((a, b) => b.updatedAt.localeCompare(a.updatedAt));
@@ -1206,8 +1119,8 @@ export async function studioCreateProjectHandler(
       name,
       updatedAt: now,
     };
-    await writeFile(path.join(dir, 'editor-project.json'), JSON.stringify(doc, null, 2), 'utf8');
-    await writeFile(path.join(dir, 'state.json'), JSON.stringify({ phase: 'ready' }), 'utf8');
+    await storeStudioJson(path.join(dir, 'state.json'), { phase: 'ready' });
+    await storeProjectFile(path.join(dir, 'editor-project.json'), doc);
     const { clipCount, durationSec } = computeDocMetrics(doc);
     return {
       id,
@@ -1227,12 +1140,7 @@ export async function studioCreateProjectHandler(
 
 export async function studioDeleteProjectHandler(projectId: string): Promise<{ ok: boolean }> {
   try {
-    const dir = projectPath(projectId);
-    if (isProjectActive(projectId)) {
-      return { ok: false };
-    }
-    await rm(dir, { recursive: true, force: true });
-    return { ok: true };
+    return { ok: await deleteStudioProject(projectId) };
   } catch (error) {
     handleError(error, 'Failed to delete studio project');
   }
@@ -1240,33 +1148,25 @@ export async function studioDeleteProjectHandler(projectId: string): Promise<{ o
 
 export async function studioSaveTimelineHandler(payload: StudioTimelineSavePayload): Promise<{ ok: boolean }> {
   try {
-    const projDir = projectPath(payload.jobId);
-    const libDir = jobPath(payload.jobId);
-    const targetDir = existsSync(projDir) || !existsSync(libDir) ? projDir : libDir;
-    await mkdir(targetDir, { recursive: true });
-    const nextDoc = {
-      ...payload.document,
-      updatedAt: new Date().toISOString(),
-    };
-    await writeFile(path.join(targetDir, 'editor-project.json'), JSON.stringify(nextDoc, null, 2), 'utf8');
+    await saveStudioProject(payload.jobId, payload.document);
     return { ok: true };
   } catch (error) {
     handleError(error, 'Failed to save editor timeline');
   }
 }
 
-export async function studioLoadTimelineHandler(jobId: string): Promise<Record<string, unknown> | null> {
+export async function studioLoadTimelineHandler(jobId: string): Promise<StudioLoadTimelineResult> {
   try {
-    const projFile = path.join(projectPath(jobId), 'editor-project.json');
-    if (existsSync(projFile)) {
-      return JSON.parse(await readFile(projFile, 'utf8')) as Record<string, unknown>;
-    }
-    const raw = await readFile(path.join(jobPath(jobId), 'editor-project.json'), 'utf8');
-    return JSON.parse(raw) as Record<string, unknown>;
+    return await loadStudioProject(jobId);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === 'ENOENT') {
-      return null;
-    }
     handleError(error, 'Failed to load editor timeline');
+  }
+}
+
+export async function studioRestoreTimelineHandler(payload: StudioRestoreTimelinePayload): Promise<{ ok: boolean }> {
+  try {
+    return { ok: await restoreStudioProject(payload) };
+  } catch (error) {
+    handleError(error, 'Failed to restore editor timeline');
   }
 }

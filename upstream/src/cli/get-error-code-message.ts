@@ -28,7 +28,7 @@ export function getErrorCodeMessage(errorCode: ErrorCode): string {
     case ErrorCode.DatabaseSchemaVersionMismatch:
       return 'The database schema is outdated, start the GUI to run the migrations.';
     case ErrorCode.EmbeddedDatabaseBinariesNotFound:
-      return 'The PostgreSQL binaries bundled with the app are missing, reinstall CS Demo Manager or use an external PostgreSQL server.';
+      return 'The PostgreSQL binaries bundled with the app are missing, reinstall DemoCraft or use an external PostgreSQL server.';
     case ErrorCode.EmbeddedDatabaseInitializationFailed:
       return 'Failed to initialize the embedded database, see the log file for details.';
     case ErrorCode.EmbeddedDatabaseStartFailed:

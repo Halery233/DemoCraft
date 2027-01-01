@@ -7,7 +7,12 @@ type ThumbEntry = {
 };
 
 const thumbCache = new Map<string, ThumbEntry>();
-const pendingMap = new Map<string, Promise<ThumbEntry | null>>();
+const maxConcurrentDecoders = 3;
+const maxCachedVideos = 96;
+type ThumbnailListener = (entry: ThumbEntry) => void;
+const pending = new Map<string, Set<ThumbnailListener>>();
+const queued = new Set<string>();
+let running = 0;
 
 function captureFrame(
   video: HTMLVideoElement,
@@ -55,16 +60,8 @@ function captureFrame(
 }
 
 async function extractVideoThumbnails(filePath: string): Promise<ThumbEntry | null> {
-  if (thumbCache.has(filePath)) {
-    return thumbCache.get(filePath)!;
-  }
-  const existing = pendingMap.get(filePath);
-  if (existing) {
-    return await existing;
-  }
-
-  const job = (async (): Promise<ThumbEntry | null> => {
-    const video = document.createElement('video');
+  const video = document.createElement('video');
+  try {
     video.muted = true;
     video.playsInline = true;
     video.preload = 'metadata';
@@ -85,7 +82,6 @@ async function extractVideoThumbnails(filePath: string): Promise<ThumbEntry | nu
     });
 
     if (!loaded || !Number.isFinite(video.duration) || video.duration <= 0) {
-      video.src = '';
       return null;
     }
 
@@ -120,42 +116,70 @@ async function extractVideoThumbnails(filePath: string): Promise<ThumbEntry | nu
       }
     }
 
-    video.src = '';
     if (frames.length === 0) return null;
     const entry: ThumbEntry = {
       cover: hdCover ?? frames[1] ?? frames[0],
       strip: frames,
     };
-    thumbCache.set(filePath, entry);
     return entry;
-  })();
-
-  pendingMap.set(filePath, job);
-  try {
-    return await job;
   } finally {
-    pendingMap.delete(filePath);
+    video.removeAttribute('src');
+    video.load();
+  }
+}
+
+function startPendingThumbnails() {
+  while (running < maxConcurrentDecoders && queued.size > 0) {
+    const filePath = queued.values().next().value;
+    if (filePath === undefined) break;
+    queued.delete(filePath);
+    running++;
+    void extractVideoThumbnails(filePath)
+      .then((entry) => {
+        if (!entry) return;
+        if (thumbCache.size >= maxCachedVideos) {
+          const oldest = thumbCache.keys().next().value;
+          if (oldest !== undefined) thumbCache.delete(oldest);
+        }
+        thumbCache.set(filePath, entry);
+        pending.get(filePath)?.forEach((notify) => notify(entry));
+      })
+      .catch(() => {
+        // The media card keeps its placeholder if the decoder cannot open the file.
+      })
+      .finally(() => {
+        pending.delete(filePath);
+        running--;
+        startPendingThumbnails();
+      });
   }
 }
 
 export function useVideoThumbnails(filePath: string | undefined): ThumbEntry | null {
-  const [entry, setEntry] = useState<ThumbEntry | null>(() => (filePath ? (thumbCache.get(filePath) ?? null) : null));
-
+  const [loaded, setLoaded] = useState(() => {
+    const entry = filePath && thumbCache.get(filePath);
+    return entry && filePath ? { path: filePath, entry } : null;
+  });
   useEffect(() => {
     if (!filePath) return;
     if (thumbCache.has(filePath)) return;
-    let cancelled = false;
-    void extractVideoThumbnails(filePath).then((res) => {
-      if (!cancelled && res) {
-        setEntry(res);
-      }
-    });
+    const notify = (entry: ThumbEntry) => setLoaded({ path: filePath, entry });
+    let listeners = pending.get(filePath);
+    if (!listeners) {
+      listeners = new Set();
+      pending.set(filePath, listeners);
+      queued.add(filePath);
+    }
+    listeners.add(notify);
+    startPendingThumbnails();
     return () => {
-      cancelled = true;
+      listeners.delete(notify);
+      if (listeners.size === 0 && queued.delete(filePath)) pending.delete(filePath);
     };
   }, [filePath]);
 
-  return filePath ? (thumbCache.get(filePath) ?? entry) : null;
+  if (!filePath) return null;
+  return loaded?.path === filePath ? loaded.entry : (thumbCache.get(filePath) ?? null);
 }
 
 /* oxlint-disable lingui/no-unlocalized-strings */

@@ -1,15 +1,12 @@
 import { defaultSettings } from './default-settings';
-import { getSettings } from './get-settings';
-import type { Settings } from './settings';
-import { writeSettings } from './write-settings';
+import { changeSettings } from './write-settings';
 
 export async function resetSettings() {
-  const currentSettings = await getSettings();
-
-  const newSettings: Settings = {
-    ...defaultSettings,
-    database: currentSettings.database,
-  };
-
-  await writeSettings(newSettings);
+  await changeSettings(
+    (current) => ({
+      ...defaultSettings,
+      database: current.database ?? defaultSettings.database,
+    }),
+    true,
+  );
 }

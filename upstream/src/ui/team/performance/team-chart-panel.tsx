@@ -20,7 +20,7 @@ type TeamChartProps = {
 };
 
 export function TeamChart({ ref }: TeamChartProps) {
-  return <div className="min-h-[280px] min-w-[400px]" ref={ref} />;
+  return <div className="min-h-[280px] w-[400px] max-w-full" ref={ref} />;
 }
 
 type Props = {
@@ -28,5 +28,5 @@ type Props = {
 };
 
 export function TeamChartPanel({ children }: Props) {
-  return <div className="flex flex-col rounded-4 border border-gray-300 bg-gray-100 p-8">{children}</div>;
+  return <div className="flex min-w-0 flex-col rounded-4 border border-gray-300 bg-gray-100 p-8">{children}</div>;
 }

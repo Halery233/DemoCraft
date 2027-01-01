@@ -42,5 +42,6 @@ export type MatchTable = Pick<
   fourKillCount: number;
   threeKillCount: number;
   hltvRating2: number;
+  playerRank?: number;
   players: MatchTablePlayer[];
 };

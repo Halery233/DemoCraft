@@ -3,8 +3,10 @@ import type { InsertableSteamAccount } from './steam-account-table';
 
 export async function insertSteamAccounts(accounts: InsertableSteamAccount[]) {
   const batchSize = 1000;
-  for (let i = 0; i < accounts.length; i += batchSize) {
-    const accountsToInsert = accounts.slice(i, i + batchSize);
+  // Always in the same order: matches inserted at the same time share players and would otherwise deadlock.
+  const sortedAccounts = accounts.toSorted((a, b) => (a.steam_id < b.steam_id ? -1 : 1));
+  for (let i = 0; i < sortedAccounts.length; i += batchSize) {
+    const accountsToInsert = sortedAccounts.slice(i, i + batchSize);
     await db
       .insertInto('steam_accounts')
       .values(accountsToInsert)

@@ -159,7 +159,7 @@ void DrawSequenceButton(const PlaybackPanelState& state, ImVec2 size, PlaybackPa
 
     if (ImGui::IsItemHovered()) {
         if (!isEnabled) {
-            SetPanelTooltip(state, "Video sequences need CS Demo Manager to be running");
+            SetPanelTooltip(state, "Video sequences need DemoCraft to be running");
         } else if (hasStart) {
             int startSeconds = state.sequenceStartTick / playbackTickrate;
             SetPanelTooltip(state,

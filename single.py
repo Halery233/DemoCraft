@@ -93,6 +93,10 @@ def record(queue,result_path):
     origin=Path(os.environ['APPDATA'])/'CS2 Insight Agent/data'
     file='cs2-insight.config.json'
     cfg=json.loads((origin/file).read_text(encoding='utf8'))
+    if 'DEMOCRAFT_CS2_PATH' in os.environ:
+        cfg['cs2_path'] = os.environ['DEMOCRAFT_CS2_PATH']
+        if not Path(cfg['cs2_path']).is_file():
+            raise FileNotFoundError('CS2 executable not found')
     if cfg['obs']['host'] not in ('localhost','127.0.0.1') or is_restore_required():
         raise RuntimeError('Check local OBS host and pending restore state')
     for base in (origin,out/'runtime'):

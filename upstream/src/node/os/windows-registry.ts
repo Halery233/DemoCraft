@@ -20,8 +20,3 @@ export async function getRegistryStringKey({ path, name }: Options) {
     return undefined;
   }
 }
-
-export async function writeRegistryStringKey({ path, name, data }: Options & { data: string }) {
-  const { HKEY, RegistryValueType, setValue } = await import('registry-js');
-  setValue(HKEY.HKEY_CURRENT_USER, path, name, RegistryValueType.REG_SZ, data);
-}

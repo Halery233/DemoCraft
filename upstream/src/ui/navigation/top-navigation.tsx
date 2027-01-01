@@ -29,31 +29,44 @@ import { TITLE_BAR_NAV_SLOT_ID } from 'csdm/ui/title-bar/title-bar';
 type PrimaryPillProps = {
   to: string;
   isActive: boolean;
-  label: ReactNode;
+  label: string;
+  icon: ReactNode;
   badge?: number;
   badgeTone?: 'accent' | 'danger';
   onClick?: () => void;
 };
 
-function PrimaryPill({ to, isActive, label, badge = 0, badgeTone = 'accent', onClick }: PrimaryPillProps) {
+function PrimaryPill({ to, isActive, label, icon, badge = 0, badgeTone = 'accent', onClick }: PrimaryPillProps) {
   return (
     <NavLink
       to={to}
+      title={label}
       onClick={onClick}
       className={clsx(
-        'inline-flex h-[38px] items-center gap-8 rounded-full px-[18px] text-[13.5px] font-medium no-underline transition-all duration-85 no-drag active:scale-[0.98]',
+        'relative inline-flex h-40 shrink-0 items-center justify-center gap-8 rounded-12 px-16 text-body font-medium no-underline transition-colors duration-85 no-drag max-xl:px-10 max-lg:size-32 max-lg:px-0',
         isActive
-          ? 'bg-gray-900 font-semibold text-gray-50 shadow-sm'
-          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
+          ? 'bg-blue-500/15 font-semibold text-blue-700 dark:text-blue-400'
+          : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
       )}
     >
-      <span className="whitespace-nowrap">{label}</span>
+      <svg
+        className="size-20 shrink-0 fill-none"
+        viewBox="0 0 24 24"
+        stroke="currentColor"
+        strokeWidth="1.7"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+      >
+        {icon}
+      </svg>
+      <span className="whitespace-nowrap max-lg:sr-only">{label}</span>
       {badge > 0 && (
         <span
           className={clsx(
-            'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-4 text-[11px] font-semibold tabular-nums',
+            'inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-4 text-[11px] font-semibold tabular-nums max-lg:absolute max-lg:-top-4 max-lg:-right-4',
             isActive
-              ? 'bg-gray-50/15 text-gray-50'
+              ? 'bg-blue-700 text-white dark:bg-blue-400 dark:text-black'
               : badgeTone === 'danger'
                 ? 'bg-red-500/20 text-red-400'
                 : 'bg-blue-500/20 text-blue-400',
@@ -105,7 +118,7 @@ function SecondaryPill({ to, label, end = true, badge = 0, badgeTone = 'accent' 
 
 function SearchIcon() {
   return (
-    <svg viewBox="0 0 20 20" className="size-16 shrink-0" fill="none" aria-hidden="true">
+    <svg viewBox="0 0 20 20" className="size-16 shrink-0 fill-none" aria-hidden="true">
       <circle cx="9" cy="9" r="5.5" stroke="currentColor" strokeWidth="1.6" />
       <path d="M13.2 13.2L16.8 16.8" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
     </svg>
@@ -254,23 +267,31 @@ export function TopNavigation() {
 
   const mainNavContent = (
     <>
-      <nav className="flex items-center gap-8 no-drag" aria-label={t`Main navigation`}>
+      <nav className="flex min-w-0 items-center gap-4 no-drag max-md:gap-2" aria-label={t`Main navigation`}>
         <PrimaryPill
           to={RoutePath.Demos}
           isActive={isMatchesActive}
-          label={<Trans context="Tooltip">Matches</Trans>}
+          icon={
+            <>
+              <rect x="3" y="4" width="18" height="16" rx="3" />
+              <path d="M7 9h10M7 14h6" />
+            </>
+          }
+          label={t({ message: 'Matches', context: 'Tooltip' })}
           onClick={closeSettings}
         />
         <PrimaryPill
           to={RoutePath.Downloads}
           isActive={isDownloadsActive}
-          label={<Trans>Downloads</Trans>}
+          icon={<path d="M12 3v12m-5-5 5 5 5-5M4 16v3a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-3" />}
+          label={t`Downloads`}
           onClick={closeSettings}
         />
         <PrimaryPill
           to={analyticsDefaultTarget}
           isActive={isAnalyticsActive}
-          label={<Trans>Analytics</Trans>}
+          icon={<path d="M4 20h16M6 16v-5m6 5V4m6 12V8" />}
+          label={t`Analytics`}
           badge={analyticsBadgeCount}
           badgeTone={analyticsBadgeTone}
           onClick={closeSettings}
@@ -279,19 +300,26 @@ export function TopNavigation() {
           <PrimaryPill
             to={RoutePath.StudioSelect}
             isActive={isStudioActive}
-            label={<Trans>Studio</Trans>}
+            icon={
+              <>
+                <rect x="3" y="4" width="18" height="16" rx="3" />
+                <path d="m10 9 5 3-5 3z" />
+              </>
+            }
+            label={t`Studio`}
             onClick={closeSettings}
           />
         )}
       </nav>
 
-      <div className="flex items-center gap-8 no-drag">
+      <div className="flex shrink-0 items-center gap-8 no-drag max-lg:gap-4 max-md:gap-2">
         <NavLink
           to={RoutePath.Search}
+          title={t({ message: 'Search', context: 'Tooltip' })}
           onClick={closeSettings}
           className={({ isActive }) =>
             clsx(
-              'inline-flex h-[38px] items-center gap-8 rounded-full px-16 text-caption font-medium no-underline transition-all duration-85 active:scale-[0.98]',
+              'inline-flex h-[38px] items-center justify-center gap-8 rounded-full px-16 text-caption font-medium no-underline transition-all duration-85 active:scale-[0.98] max-xl:size-32 max-xl:px-0',
               isActive
                 ? 'bg-gray-200 font-semibold text-gray-900'
                 : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
@@ -299,7 +327,7 @@ export function TopNavigation() {
           }
         >
           <SearchIcon />
-          <span className="whitespace-nowrap">
+          <span className="whitespace-nowrap max-xl:sr-only">
             <Trans context="Tooltip">Search</Trans>
           </span>
         </NavLink>
@@ -316,7 +344,7 @@ export function TopNavigation() {
             type="button"
             onClick={() => void toggleTheme()}
             aria-label={isDark ? t`Light mode` : t`Dark mode`}
-            className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98]"
+            className="inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98] max-xl:size-32"
           >
             <ThemeToggleIcon isDark={isDark} />
           </button>
@@ -327,7 +355,7 @@ export function TopNavigation() {
             type="button"
             onClick={() => openSettings(hasRedDot || isDownloading ? SettingsCategory.About : undefined)}
             aria-label={t`Settings`}
-            className="relative inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98]"
+            className="relative inline-flex size-[38px] cursor-pointer items-center justify-center rounded-full bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98] max-xl:size-32"
           >
             <CogsIcon className="size-16" />
             {(hasRedDot || isDownloading) && (
@@ -354,7 +382,7 @@ export function TopNavigation() {
             onContextMenu={onPinnedPlayerContextMenu}
             className={({ isActive }) =>
               clsx(
-                'inline-flex h-[38px] items-center gap-8 rounded-full pr-16 pl-8 text-caption font-medium no-underline transition-all duration-85 active:scale-[0.98]',
+                'inline-flex h-[38px] items-center justify-center gap-8 rounded-full pr-16 pl-8 text-caption font-medium no-underline transition-all duration-85 active:scale-[0.98] max-xl:size-32 max-xl:px-0',
                 isActive
                   ? 'bg-gray-200 font-semibold text-gray-900'
                   : 'bg-gray-100 text-gray-800 hover:bg-gray-200 hover:text-gray-900',
@@ -376,7 +404,7 @@ export function TopNavigation() {
                 <UserCircleIcon />
               </span>
             )}
-            <span className="max-w-[132px] truncate whitespace-nowrap">
+            <span className="max-w-[132px] truncate whitespace-nowrap max-xl:sr-only">
               {activeIdentity.name ?? <Trans context="Nav">Me</Trans>}
             </span>
           </NavLink>

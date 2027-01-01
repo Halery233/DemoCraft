@@ -510,7 +510,7 @@ void InstallOverlay() {
         layerLib = dlopen(path.c_str(), RTLD_NOW | RTLD_NOLOAD);
         if (layerLib == NULL) {
             Log("Overlay: the Vulkan layer isn't loaded in the game, nothing will be drawn. It is enabled when CS is "
-                "started from CS Demo Manager, and requires the game to render with Vulkan");
+                "started from DemoCraft, and requires the game to render with Vulkan");
             return;
         }
 

@@ -5,7 +5,28 @@ import { sql } from 'kysely';
 import { createDatabaseConnection, db, destroyDatabaseConnection } from 'csdm/node/database/database';
 import { Game } from 'csdm/common/types/counter-strike';
 import type { Match } from 'csdm/common/types/match';
-import { planStudioHandler, studioStatusHandler } from './studio-handler';
+import { extractClips, planStudioHandler, studioStatusHandler } from './studio-handler';
+
+test('keeps death compilations distinct from extra victim replays when loading a recording queue', () => {
+  const shot = { tick: 140, round: 1, killer: { name: 'A' }, victim: { name: 'B' } };
+  const segment = { round: 1, start_tick: 50, end_tick: 220, perspective: 'victim', anchor_ticks: [140] };
+  const clips = extractClips(
+    ['death', 'replay'].map((request_id) => ({ request_id, segments: [segment] })),
+    {
+      requests: [
+        {
+          request_id: 'death',
+          request_type: 'death_compilation',
+          events: [shot, { ...shot, tick: 180, killer: { name: 'C' } }],
+        },
+        { request_id: 'replay', request_type: 'highlight', events: [shot] },
+      ],
+    },
+  );
+  expect(clips[0]).toMatchObject({ deathCompilation: true, killers: ['A'] });
+  expect(clips[1].deathCompilation).toBeFalsy();
+  expect(clips[1].victims).toEqual(['B']);
+});
 
 test('rejects empty match selections before contacting the database', async () => {
   expect(await planStudioHandler({ checksums: [], steamId: '0', victim: false, preset: 'clean', minimum: 2 })).toEqual({

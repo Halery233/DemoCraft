@@ -83,6 +83,36 @@ describe('buildMatchStudioPreview', () => {
     expect(result[0].estimatedSeconds).toBeGreaterThan(10);
   });
 
+  it('shows deaths against opponents only, with the killer name and no extra victim replay', () => {
+    const player = baseMatch.kills[0].victimSteamId;
+    const event = { ...baseMatch.kills[0], killerName: 'Opponent' };
+    const match = {
+      ...baseMatch,
+      kills: [
+        event,
+        { ...event, killerSide: event.victimSide },
+        { ...event, killerSteamId: player },
+        baseMatch.kills[4],
+      ],
+    };
+    const previews = buildMatchStudioPreview(match, player, 3, true, 'death_compilation');
+    expect(previews).toHaveLength(1);
+    expect(previews[0]).toMatchObject({
+      roundNumber: 1,
+      victimSegments: 0,
+      estimatedSeconds: 3.5,
+      killDetails: [{ opponentName: 'Opponent' }],
+    });
+    expect(buildMatchStudioPreview(match, event.killerSteamId, 1, false, 'death_compilation')).toEqual([]);
+  });
+
+  it('merges kills within ten seconds and clamps compilation windows at the demo bounds', () => {
+    const kill = baseMatch.kills[0];
+    const match = { ...baseMatch, tickCount: 2000, kills: [0, 640, 1281, 1960].map((tick) => ({ ...kill, tick })) };
+    const previews = buildMatchStudioPreview(match, kill.killerSteamId, 5, false, 'kill_compilation');
+    expect(previews[0]).toMatchObject({ killerSegments: 3, estimatedSeconds: 17.6 });
+  });
+
   it('adds victim segments and duration when victim viewpoints are enabled', () => {
     const withoutVictim = buildMatchStudioPreview(baseMatch, '76561198863589023', 1, false);
     const withVictim = buildMatchStudioPreview(baseMatch, '76561198863589023', 1, true);

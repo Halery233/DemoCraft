@@ -28,10 +28,10 @@ export async function fetchMatchesForJsonExport(checksums: string[]): Promise<Ma
     .selectAll('demos')
     .leftJoin('comments', 'comments.checksum', 'matches.checksum')
     .select('comments.comment')
-    .where('matches.checksum', 'in', checksums)
+    .where((eb) => eb('matches.checksum', '=', eb.fn.any(eb.val(checksums))))
     .execute();
 
-  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch();
+  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch(rows.map((row) => row.checksum));
 
   const matches: MatchJson[] = [];
   for (const row of rows) {

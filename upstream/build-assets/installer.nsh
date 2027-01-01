@@ -33,6 +33,9 @@
         MessageBox MB_OK "Unable to delete $INSTDIR to PATH"
     ${EndIf}
 
+    ; Delete the login item the app registers for itself (system-startup-behavior.ts)
+    DeleteRegValue HKCU "Software\Microsoft\Windows\CurrentVersion\Run" "com.democraft.app"
+
     ; Delete the CSDM folder
     RMDir /r "$PROFILE\.csdm"
     ; Delete the updater folder

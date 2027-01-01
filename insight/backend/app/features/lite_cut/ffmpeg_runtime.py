@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import logging
+import os
 import re
 import subprocess
 import threading
@@ -70,6 +71,8 @@ def run_ffmpeg_process(
     progress_start: float = 0.0,
     progress_end: float = 1.0,
     progress_stage: str = "encoding",
+    watch_output: str | None = None,
+    parse_stdout: bool = False,
 ) -> subprocess.CompletedProcess:
     """Run a cancelable process while continuously draining both output pipes.
 
@@ -79,6 +82,7 @@ def run_ffmpeg_process(
     translate ``Frame: current/total`` updates into the export progress range.
     """
 
+    raise_if_cancelled(cancel_event)
     ensure_windows_command_length(cmd)
     started = time.monotonic()
     export_event(
@@ -90,9 +94,11 @@ def run_ffmpeg_process(
     process = subprocess.Popen(cmd, stdout=subprocess.PIPE, stderr=subprocess.PIPE, text=False)
     stdout_buffer = bytearray()
     stderr_buffer = bytearray()
-    progress_state = {"last_frame": -1, "last_progress_at": started, "rolling": b""}
+    progress_state = {"last_frame": -1, "last_progress_at": started}
+    output_size = 0
 
     def drain(stream: Any, target: bytearray, *, parse_progress: bool = False) -> None:
+        rolling = b""
         try:
             read_chunk = getattr(stream, "read1", stream.read)
             while True:
@@ -105,9 +111,9 @@ def run_ffmpeg_process(
                 _append_bounded(target, chunk)
                 if not parse_progress:
                     continue
-                rolling = (progress_state["rolling"] + chunk)[-8192:]
-                progress_state["rolling"] = rolling[-256:]
+                rolling = (rolling + chunk)[-8192:]
                 matches = list(_VSPIPE_PROGRESS_RE.finditer(rolling))
+                rolling = rolling[-256:]
                 if not matches:
                     continue
                 current = int(matches[-1].group(1))
@@ -130,6 +136,8 @@ def run_ffmpeg_process(
                 )
         except (OSError, ValueError):
             logger.debug("LiteCut process output reader stopped", exc_info=True)
+        finally:
+            stream.close()
 
     assert process.stdout is not None and process.stderr is not None
     stdout_context = copy_context()
@@ -138,6 +146,7 @@ def run_ffmpeg_process(
         threading.Thread(
             target=stdout_context.run,
             args=(drain, process.stdout, stdout_buffer),
+            kwargs={"parse_progress": parse_stdout},
             daemon=True,
         ),
         threading.Thread(
@@ -192,6 +201,14 @@ def run_ffmpeg_process(
                 )
             return result
         now = time.monotonic()
+        if watch_output:
+            try:
+                size = os.path.getsize(watch_output)
+            except OSError:
+                size = 0
+            if size > output_size:
+                output_size = size
+                progress_state["last_progress_at"] = now
         hard_expired = now - started > timeout
         stalled = (
             stall_timeout is not None
@@ -200,15 +217,17 @@ def run_ffmpeg_process(
         if hard_expired or stalled:
             process.kill()
             process.wait(timeout=10)
-            reason = (
-                f"hard timeout after {timeout:g} seconds"
-                if hard_expired
-                else (
+            if hard_expired:
+                reason = f"hard timeout after {timeout:g} seconds"
+            elif watch_output:
+                reason = f"no output progress for {stall_timeout:g} seconds"
+            else:
+                reason = (
                     f"no frame progress for {float(stall_timeout or 0):g} seconds "
                     f"after frame {int(progress_state['last_frame'])}"
                 )
-            )
-            _append_bounded(stderr_buffer, ("\nFrameMeld " + reason).encode("utf-8"))
+            result = completed(124)
+            result.stderr = (result.stderr or result.stdout or "") + "\n" + progress_stage + " " + reason
             export_event(
                 "stage_failed",
                 level=logging.ERROR,
@@ -218,5 +237,5 @@ def run_ffmpeg_process(
                 detail=reason,
             )
             logger.error("LiteCut FFmpeg timed out reason=%s command=%s", reason, command_for_log(cmd))
-            return completed(124)
+            return result
         time.sleep(0.25)

@@ -2,6 +2,8 @@ import React, { useRef } from 'react';
 import clsx from 'clsx';
 
 type Props = {
+  ariaLabel?: string;
+  ariaLabelledBy?: string;
   min: number;
   max: number;
   step?: number;
@@ -13,6 +15,8 @@ type Props = {
 };
 
 export function ProSlider({
+  ariaLabel,
+  ariaLabelledBy,
   min,
   max,
   step = 0.01,
@@ -61,6 +65,8 @@ export function ProSlider({
     <div
       ref={trackRef}
       role="slider"
+      aria-label={ariaLabel}
+      aria-labelledby={ariaLabelledBy}
       tabIndex={0}
       aria-valuemin={min}
       aria-valuemax={max}
@@ -95,13 +101,13 @@ export function ProSlider({
         )}
         <div
           style={{ left: `${fillLeft}%`, width: `${fillWidth}%` }}
-          className="absolute inset-y-0 rounded-full bg-gray-800 transition-colors group-hover:bg-gray-900"
+          className="dark:group-hover:bg-blue-300 absolute inset-y-0 rounded-full bg-blue-600 transition-colors group-hover:bg-blue-700 dark:bg-blue-400"
         />
       </div>
       {/* Thumb */}
       <div
         style={{ left: `${ratio * 100}%` }}
-        className="pointer-events-none absolute top-1/2 size-[11px] -translate-1/2 rounded-full border border-gray-400 bg-gray-900 shadow-xs transition-transform group-hover:scale-115 group-focus-visible:ring-2 group-focus-visible:ring-blue-500"
+        className="pointer-events-none absolute top-1/2 size-[11px] -translate-1/2 rounded-full border border-blue-700 bg-blue-700 shadow-xs transition-transform group-hover:scale-115 group-focus-visible:ring-2 group-focus-visible:ring-blue-500 dark:border-blue-400 dark:bg-blue-400"
       />
     </div>
   );

@@ -35,13 +35,13 @@ export function KillsFeed() {
   const visibleKills = showKillsFeed ? getVisibleKills(kills, currentTick, tickrate) : [];
 
   return (
-    <div className="absolute top-32 right-16 flex flex-col">
+    <div className="absolute top-32 right-16 flex flex-col max-lg:top-48">
       <AnimatePresence>
         {visibleKills.map((kill) => {
           return (
             <motion.div
               key={kill.id}
-              className="mb-4 flex items-center rounded-4 bg-black/30 p-8"
+              className="mb-4 flex items-center rounded-4 bg-black/75 p-8 text-white"
               initial={{ opacity: 0 }}
               animate={{ opacity: 1, transition: { duration: 0.3 } }}
               exit={{ opacity: 0 }}

@@ -30,7 +30,7 @@ function getPlayerMatchOutcome(match: MatchTable, steamId: string): MatchOutcome
 }
 
 export function PlayerMatchesTable() {
-  const { matches, steamId, premierRankHistory, competitiveRankHistory } = usePlayer();
+  const { matches, steamId } = usePlayer();
   const navigateToMatch = useNavigateToMatch();
   const getMapThumbnailSrc = useGetMapThumbnailSrc();
   const getDemoSourceName = useGetDemoSourceName();
@@ -40,21 +40,6 @@ export function PlayerMatchesTable() {
   const sortedMatches = useMemo(() => {
     return matches.toSorted((a, b) => Date.parse(b.date) - Date.parse(a.date));
   }, [matches]);
-
-  const rankByDate = useMemo(() => {
-    const map = new Map<string, number>();
-    for (const entry of competitiveRankHistory) {
-      if (entry.rank > 0) {
-        map.set(entry.matchDate, entry.rank);
-      }
-    }
-    for (const entry of premierRankHistory) {
-      if (entry.rank > 0) {
-        map.set(entry.matchDate, entry.rank);
-      }
-    }
-    return map;
-  }, [premierRankHistory, competitiveRankHistory]);
 
   const [selectedMode, setSelectedMode] = useState<string>('all');
 
@@ -151,7 +136,7 @@ export function PlayerMatchesTable() {
             const isTeamA = player ? player.teamName === match.teamAName : true;
             const leftScore = isTeamA ? match.teamAScore : match.teamBScore;
             const rightScore = isTeamA ? match.teamBScore : match.teamAScore;
-            const matchRank = rankByDate.get(match.date);
+            const matchRank = match.playerRank;
 
             return (
               <button
@@ -160,9 +145,7 @@ export function PlayerMatchesTable() {
                 onClick={() => void navigateToMatch(match.checksum, { state: { siblingChecksums } })}
                 className="grid w-full cursor-pointer grid-cols-[140px_minmax(130px,1.1fr)_minmax(150px,1.2fr)_88px_64px_92px_80px_minmax(96px,0.9fr)] items-center gap-8 border-b border-b-gray-200 px-12 py-10 text-left text-body transition-colors duration-85 last:border-b-0 hover:bg-gray-100/80"
               >
-                <span className="truncate text-caption text-gray-700 tabular-nums">
-                  {formatDate(match.date, { timeZone: 'UTC' })}
-                </span>
+                <span className="truncate text-caption text-gray-700 tabular-nums">{formatDate(match.date)}</span>
                 <div className="flex min-w-0 items-center gap-8">
                   <span className="shrink-0 rounded-6 bg-gray-100 px-8 py-2 text-caption text-gray-700">
                     {getDemoSourceName(match.source)}

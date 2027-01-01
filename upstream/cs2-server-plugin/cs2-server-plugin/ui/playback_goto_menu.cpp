@@ -77,7 +77,7 @@ void DrawGoToMenu(const PlaybackPanelState& state, const PlaybackTimeline& timel
 
         int roundCount = (int)timeline.rounds.size();
         if (roundCount == 0) {
-            ImGui::TextDisabled("Analyze the demo in CS:DM to list its rounds");
+            ImGui::TextDisabled("Analyze the demo in DemoCraft to list its rounds");
         }
 
         // Every cell is as wide as the widest number, for the grid to line up.

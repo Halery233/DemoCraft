@@ -124,7 +124,7 @@ export function useScoreboardColumns(
         message: 'Name',
       }),
       allowHiding: false,
-      width: 300,
+      width: 160,
     },
     {
       id: 'kill-count',
@@ -407,7 +407,7 @@ export function useScoreboardColumns(
         context: 'Table header tooltip',
         message: 'Estimated HLTV 2.0 rating',
       }),
-      width: 60,
+      width: 92,
       maxWidth: 100,
       textAlign: 'right',
       formatter: (value: number) => {

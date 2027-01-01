@@ -148,7 +148,10 @@ class Visual(BaseModel):
             from app.mapfx_assets import resource_root,MapFxError
             try:
                 path=Path(os.environ['APPDATA'])/'CS2 Insight Agent/data/cs2-insight.config.json'
-                assets=resource_root(json.loads(path.read_text(encoding='utf8'))['cs2_path'])
+                cs2_path = os.environ.get('DEMOCRAFT_CS2_PATH')
+                if cs2_path is None:
+                    cs2_path = json.loads(path.read_text(encoding='utf8'))['cs2_path']
+                assets=resource_root(cs2_path)
             except (OSError,MapFxError,KeyError,ValueError) as exc:
                 errors.append('MapFX: '+str(exc))
         base=None

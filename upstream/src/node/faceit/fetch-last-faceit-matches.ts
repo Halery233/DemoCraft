@@ -1,3 +1,4 @@
+import { sharePendingRequest } from 'csdm/node/download/share-pending-request';
 import { getSettings } from 'csdm/node/settings/get-settings';
 import { fetchPlayerLastMatches } from 'csdm/node/faceit-web-api/fetch-player-last-matches';
 import { getFaceitApiKey } from 'csdm/node/faceit-web-api/get-faceit-api-key';
@@ -6,7 +7,9 @@ import { insertFaceitMatch } from 'csdm/node/database/faceit-matches/insert-face
 import { fetchFaceitMatch } from './fetch-faceit-match';
 import { FaceitResourceNotFound } from 'csdm/node/faceit-web-api/errors/faceit-resource-not-found';
 
-export async function fetchLastFaceitMatches(accountId: string) {
+export const fetchLastFaceitMatches = sharePendingRequest(loadLastMatches);
+
+async function loadLastMatches(accountId: string) {
   const apiKey = await getFaceitApiKey();
   const lastMatchesDTO = await fetchPlayerLastMatches(accountId, apiKey);
   const matchIds = lastMatchesDTO.map((matchDTO) => matchDTO.match_id);

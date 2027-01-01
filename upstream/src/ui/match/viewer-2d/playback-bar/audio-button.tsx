@@ -128,7 +128,7 @@ function AudioPopover() {
   const offsetSeconds = Math.round(audioOffsetSeconds);
 
   return (
-    <div className="flex w-[37.5rem] cursor-default items-center justify-between rounded-8 bg-gray-100 p-16">
+    <div className="flex w-[37.5rem] max-w-[calc(100vw-16px)] cursor-default items-center justify-between rounded-8 border border-gray-300 bg-gray-100 p-16">
       <div className="flex w-full flex-col">
         <div ref={containerRef} className="waveform" />
         {ws ? (
@@ -183,8 +183,8 @@ function AudioPopover() {
                 <Trans>Offset: {offsetSeconds}s</Trans>
               </p>
             </div>
-            <div className="flex items-center justify-between gap-x-8">
-              <div className="flex items-center gap-x-8">
+            <div className="flex flex-wrap items-center justify-between gap-8">
+              <div className="flex flex-wrap items-center gap-8">
                 <Button
                   variant={ButtonVariant.Primary}
                   onClick={() => {

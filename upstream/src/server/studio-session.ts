@@ -1,10 +1,11 @@
 import { spawn } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
 import { existsSync } from 'node:fs';
-import { readFile, rename, unlink, writeFile } from 'node:fs/promises';
+import { readFile } from 'node:fs/promises';
 import os from 'node:os';
 import path from 'node:path';
-import { setTimeout } from 'node:timers/promises';
+import { storeStudioJson as store } from './studio-files';
+import { readInsightConfigJson, resolveStudioCs2Path } from './studio-cs2-path';
 
 const packagedStudioRoot =
   typeof process.resourcesPath === 'string' ? path.join(process.resourcesPath, 'studio') : undefined;
@@ -53,13 +54,21 @@ export type StudioControl = {
     transition?: StudioTransition;
     transitionSeconds?: number;
     clipRequestId?: string;
+    // Records this request alone and leaves the other pending ones for later.
+    onlyRequestId?: string;
     clipOrder?: string[];
     transitions?: StudioTransition[];
     projectBody?: Record<string, unknown>;
   };
 };
 export type ControlReply = { accepted: boolean; reason?: string };
-type Session = { id: string; token: string; exporting: boolean; stop?: 'pause' | 'cancel' };
+type Session = {
+  id: string;
+  token: string;
+  folder: string;
+  action: StudioControl['action'];
+  stop?: 'pause' | 'cancel';
+};
 let active: Session | undefined;
 
 export function isStudioBusy() {
@@ -84,26 +93,6 @@ export function isProjectActive(id: string) {
   return active?.id === id;
 }
 
-async function store(file: string, value: object) {
-  const tmp = file + '.' + randomUUID();
-  await writeFile(tmp, JSON.stringify(value));
-  try {
-    for (let attempt = 0; ; attempt++) {
-      try {
-        await rename(tmp, file);
-        return;
-      } catch (error) {
-        const { code } = error as NodeJS.ErrnoException;
-        if (attempt === 7 || !['EPERM', 'EACCES', 'EBUSY'].includes(code ?? '')) throw error;
-        // A concurrent reader or Windows file scanner may briefly hold the destination.
-        await setTimeout(40 * (attempt + 1));
-      }
-    }
-  } finally {
-    await unlink(tmp).catch(() => {});
-  }
-}
-
 async function readStateInFolder(id: string, folder: string) {
   const file = path.join(folder, 'state.json');
   let state: {
@@ -113,15 +102,18 @@ async function readStateInFolder(id: string, folder: string) {
     stageMessage?: string;
     lastExportPath?: string;
     elapsedSeconds?: number;
+    finishAt?: number;
   } = {
     phase: 'ready',
   };
   try {
     state = JSON.parse(await readFile(file, 'utf8'));
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
+    // A damaged state says nothing about the last task, so treat it as cut short.
+    if (error instanceof SyntaxError) state = { phase: 'interrupted' };
+    else if ((error as NodeJS.ErrnoException).code !== 'ENOENT') throw error;
   }
-  if (active?.id === id && active.stop) return { phase: active.stop === 'pause' ? 'pausing' : 'cancelling' };
+  if (active?.id === id && active.stop) return { ...state, phase: active.stop === 'pause' ? 'pausing' : 'cancelling' };
   if (active?.id !== id && ['checking', 'recording', 'exporting', 'starting'].includes(state.phase))
     return { phase: 'interrupted' };
   return state;
@@ -144,12 +136,16 @@ export async function controlJob(
   const file = path.join(folder, 'state.json');
   if (active) {
     const current = active;
-    if (current.id !== id || current.exporting || current.stop || (action !== 'pause' && action !== 'cancel')) {
+    const recording = current.action === 'start' || current.action === 'resume';
+    const canStop =
+      (recording && (action === 'pause' || action === 'cancel')) ||
+      (current.action === 'litecut-render' && action === 'cancel');
+    if (current.id !== id || current.stop || !canStop) {
       return { accepted: false, reason: 'busy' };
     }
     current.stop = action;
     try {
-      await store(path.join(folder, 'control-' + current.token + '.json'), { action });
+      await store(path.join(current.folder, 'control-' + current.token + '.json'), { action });
     } catch (error) {
       current.stop = undefined;
       throw error;
@@ -171,16 +167,25 @@ export async function controlJob(
     (action === 'start' && phase === 'ready') ||
     (action === 'resume' && ['paused', 'failed', 'interrupted'].includes(phase)) ||
     (action === 'cancel' && ['ready', 'paused', 'failed', 'interrupted'].includes(phase)) ||
-    (isStandaloneProject && ['ready', 'completed', 'failed', 'interrupted'].includes(phase)) ||
+    (isStandaloneProject && ['ready', 'completed', 'failed', 'interrupted', 'cancelled'].includes(phase)) ||
     (exporting && !isStandaloneProject && ['completed', 'failed'].includes(phase));
   if (!allowed) return { accepted: false, reason: 'invalid-state' };
   const token = randomUUID();
-  active = { id, token, exporting: exporting || action === 'cancel' };
+  active = { id, token, folder, action };
   try {
     if (action === 'cancel') {
       await store(file, { phase: 'cancelled' });
       active = undefined;
       return { accepted: true };
+    }
+    const env = getStudioEnv();
+    if (!exporting) {
+      const cs2 = await resolveStudioCs2Path(await readInsightConfigJson());
+      if (!cs2.cs2Ready) {
+        active = undefined;
+        return { accepted: false, reason: 'cs2-not-found' };
+      }
+      env.DEMOCRAFT_CS2_PATH = cs2.cs2Path;
     }
     await store(file, { phase: 'starting', progress: 0 });
     const args = ['-X', 'utf8', path.join(studioRoot, 'recording_worker.py'), id, token];
@@ -210,10 +215,12 @@ export async function controlJob(
       if (action === 'keys-overlay' && options?.clipRequestId) {
         args.push('--clip-request-id', options.clipRequestId);
       }
+    } else if (options?.onlyRequestId) {
+      args.push(`--only-request=${options.onlyRequestId}`);
     }
     const proc = spawn(resolveStudioPython(), args, {
       cwd: studioRoot,
-      env: getStudioEnv(),
+      env,
       windowsHide: true,
       stdio: 'ignore',
     });

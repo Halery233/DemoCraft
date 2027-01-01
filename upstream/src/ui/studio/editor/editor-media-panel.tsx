@@ -1,11 +1,10 @@
 import React, { useMemo, useState } from 'react';
 import clsx from 'clsx';
-import { Trans } from '@lingui/react/macro';
+import { Trans, useLingui } from '@lingui/react/macro';
 import type { LibraryJob, StudioMedia } from 'csdm/server/handlers/renderer-process/video/studio-handler';
 import { DurationLabel } from '../studio-shared';
 import {
   EDITOR_DRAG_MEDIA_MIME,
-  FILTER_SWATCH_MAP,
   getAudioClipDuration,
   normalizeDocAudioClips,
   TEXT_PRESETS,
@@ -18,6 +17,8 @@ import {
   type LiteCutTransitionType,
 } from './editor-types';
 import { formatCleanClipTitle, useVideoThumbnails } from './video-thumbnails';
+import { getMediaEntries, matchesSearch } from '../media-search';
+import { FilterGallery } from './filter-gallery';
 import { EditorTooltip } from './editor-tooltip';
 
 type TabKey = 'media' | 'text' | 'transitions' | 'filters' | 'audio';
@@ -29,7 +30,7 @@ type Props = {
   isImporting: boolean;
   onAddRecordedClip: (media: StudioMedia) => void;
   onAddExternalVideo: (media: EditorExternalMedia) => void;
-  onImportLocalVideo: () => void;
+  onImportLocalMedia: () => void;
   onImportLocalBgm: () => void;
   onDropLocalFiles: (filePaths: string[]) => void;
   onDeleteAudioClip: (id: string) => void;
@@ -50,17 +51,6 @@ const TRANSITION_ITEMS: { id: LiteCutTransitionType; glyph: string; label: React
   { id: 'wipe_r', glyph: '▶', label: <Trans>Wipe right</Trans> },
   { id: 'slide_up', glyph: '↑', label: <Trans>Slide up</Trans> },
   { id: 'slide_down', glyph: '↓', label: <Trans>Slide down</Trans> },
-];
-
-const FILTER_ITEMS: { id: LiteCutFilterId; label: React.ReactNode }[] = [
-  { id: 'none', label: <Trans>Original</Trans> },
-  { id: 'esports', label: <Trans>Esports</Trans> },
-  { id: 'cold', label: <Trans>Cool</Trans> },
-  { id: 'warm', label: <Trans>Warm</Trans> },
-  { id: 'vintage', label: <Trans>Vintage</Trans> },
-  { id: 'highcon', label: <Trans>High contrast</Trans> },
-  { id: 'fade', label: <Trans>Faded</Trans> },
-  { id: 'night', label: <Trans>Night ops</Trans> },
 ];
 
 function TextPresetLabel({ id }: { id: LiteCutTextPresetId }) {
@@ -88,20 +78,20 @@ function TabIcon({ tab }: { tab: TabKey }) {
   switch (tab) {
     case 'media':
       return (
-        <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
           <rect x="3" y="4.5" width="14" height="11" rx="2" stroke="currentColor" strokeWidth="1.4" />
           <path d="M8.5 8L12.5 10L8.5 12V8Z" fill="currentColor" />
         </svg>
       );
     case 'text':
       return (
-        <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
           <path d="M4.5 5.5H15.5M10 5.5V15M7.5 15H12.5" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
         </svg>
       );
     case 'transitions':
       return (
-        <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
           <path
             d="M4 5.5L9.5 10L4 14.5V5.5ZM16 5.5L10.5 10L16 14.5V5.5Z"
             stroke="currentColor"
@@ -112,14 +102,14 @@ function TabIcon({ tab }: { tab: TabKey }) {
       );
     case 'filters':
       return (
-        <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
           <circle cx="8" cy="10" r="4.5" stroke="currentColor" strokeWidth="1.4" />
           <circle cx="12" cy="10" r="4.5" stroke="currentColor" strokeWidth="1.4" />
         </svg>
       );
     case 'audio':
       return (
-        <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+        <svg viewBox="0 0 20 20" className="size-20 fill-none" aria-hidden="true">
           <path
             d="M8 14.5V6L15 4.5V13"
             stroke="currentColor"
@@ -139,6 +129,7 @@ function MediaThumbCard({
   title,
   seconds,
   badge,
+  used,
   dragPayload,
   onAdd,
 }: {
@@ -146,12 +137,16 @@ function MediaThumbCard({
   title: string;
   seconds: number;
   badge?: string;
+  used: boolean;
   dragPayload: EditorDragMediaPayload;
   onAdd: () => void;
 }) {
+  const { t } = useLingui();
   const thumbs = useVideoThumbnails(filePath);
+  const [frameIndex, setFrameIndex] = useState<number | null>(null);
   return (
     <div
+      title={title}
       draggable={true}
       onDragStart={(event) => {
         event.dataTransfer.effectAllowed = 'copy';
@@ -160,35 +155,68 @@ function MediaThumbCard({
         event.dataTransfer.setData('text/plain', title);
         /* oxlint-enable lingui/no-unlocalized-strings */
       }}
-      className="group flex cursor-grab flex-col gap-4 drag-element active:cursor-grabbing"
+      className="group flex min-w-0 cursor-grab flex-col gap-4 drag-element active:cursor-grabbing"
     >
-      <div className="relative aspect-video w-full overflow-hidden rounded-8 bg-gray-100 ring-1 ring-gray-300/60 transition-all group-hover:ring-gray-500">
+      <div
+        onPointerLeave={() => setFrameIndex(null)}
+        className="relative aspect-video w-full overflow-hidden rounded-8 bg-gray-100 ring-1 ring-gray-300/60 transition-shadow group-hover:ring-2 group-hover:ring-blue-500"
+      >
         {thumbs?.cover ? (
-          <img src={thumbs.cover} alt={title} className="size-full object-cover" />
+          <>
+            <img
+              draggable={false}
+              src={frameIndex === null ? thumbs.cover : (thumbs.strip[frameIndex] ?? thumbs.cover)}
+              alt={title}
+              className="size-full object-cover"
+            />
+            <div aria-hidden="true" className="absolute inset-0 flex">
+              {thumbs.strip.map((_, index) => (
+                <span
+                  key={index}
+                  onPointerEnter={() => setFrameIndex(index)}
+                  className="flex-1 border-b-2 border-transparent hover:border-blue-400"
+                />
+              ))}
+            </div>
+          </>
         ) : (
-          <div className="flex size-full items-center justify-center text-gray-500">
-            <svg viewBox="0 0 20 20" className="size-20 opacity-40" fill="none" aria-hidden="true">
+          <div className="flex size-full items-center justify-center text-gray-700">
+            <svg viewBox="0 0 20 20" className="size-20 fill-none opacity-40" aria-hidden="true">
               <rect x="3" y="4.5" width="14" height="11" rx="2" stroke="currentColor" strokeWidth="1.4" />
               <path d="M8.5 8L12.5 10L8.5 12V8Z" fill="currentColor" />
             </svg>
           </div>
         )}
-        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-24 bg-linear-to-t from-black/80 to-transparent" />
+        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-32 bg-linear-to-t from-black/90 to-transparent" />
+        {used && (
+          <span className="pointer-events-none absolute top-4 right-4 flex size-16 items-center justify-center rounded-full bg-blue-400 text-black">
+            <svg viewBox="0 0 16 16" className="size-12 fill-none" aria-hidden="true">
+              <path
+                d="m3 8 3 3 7-7"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </svg>
+          </span>
+        )}
         {badge && (
-          <span className="pointer-events-none absolute top-4 left-4 rounded-4 bg-black/70 px-4 py-2 text-[10px] font-medium text-orange-400 tabular-nums">
+          <span className="pointer-events-none absolute top-4 left-4 rounded-4 bg-black/70 px-4 py-2 text-caption font-medium text-orange-400 tabular-nums">
             {badge}
           </span>
         )}
-        <span className="pointer-events-none absolute bottom-4 left-4 text-[10px] text-white/90 tabular-nums">
+        <span className="pointer-events-none absolute bottom-4 left-8 text-caption text-white tabular-nums">
           <DurationLabel seconds={seconds} />
         </span>
         <EditorTooltip label={<Trans>Add to timeline</Trans>}>
           <button
             type="button"
+            aria-label={`${t`Add to timeline`} · ${title}`}
             onClick={onAdd}
-            className="absolute right-4 bottom-4 flex size-20 cursor-pointer items-center justify-center rounded-full bg-white text-black opacity-0 shadow-sm transition-opacity group-hover:opacity-100 hover:scale-105"
+            className="absolute right-4 bottom-4 flex size-24 cursor-pointer items-center justify-center rounded-full bg-black/70 text-white ring-1 ring-white/40 transition-colors hover:bg-blue-400 hover:text-black focus-visible:bg-blue-400 focus-visible:text-black"
           >
-            <svg viewBox="0 0 16 16" className="size-12" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 16 16" className="size-12 fill-none" aria-hidden="true">
               <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" />
             </svg>
           </button>
@@ -206,7 +234,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
   isImporting,
   onAddRecordedClip,
   onAddExternalVideo,
-  onImportLocalVideo,
+  onImportLocalMedia,
   onImportLocalBgm,
   onDropLocalFiles,
   onDeleteAudioClip,
@@ -216,22 +244,25 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
   onApplyTransition,
   onApplyFilter,
 }: Props) {
+  const { t } = useLingui();
+  const searchLabel = t({ message: 'Search', context: 'Tooltip' });
+  const [search, setSearch] = useState('');
   const [tab, setTab] = useState<TabKey>('media');
   const [queueChoice, setQueueChoice] = useState<{ projectId: string; queueId: string } | null>(null);
   const [isFileDragOver, setIsFileDragOver] = useState(false);
 
   const jobsWithClips = useMemo(() => jobs.filter((item) => item.media.some((m) => m.kind === 'clip')), [jobs]);
+  const docPaths = useMemo(() => new Set(doc.clips.map((clip) => clip.filePath.toLowerCase())), [doc.clips]);
   const defaultQueueId = useMemo(() => {
     if (jobsWithClips.length === 0) return '';
-    if (doc.clips.length > 0) {
-      const docPaths = new Set(doc.clips.map((c) => c.filePath.toLowerCase()));
+    if (docPaths.size > 0) {
       const matched = jobsWithClips.find((j) =>
         j.media.some((m) => m.kind === 'clip' && docPaths.has(m.path.toLowerCase())),
       );
       if (matched) return matched.id;
     }
     return jobsWithClips[0].id;
-  }, [doc.clips, jobsWithClips]);
+  }, [docPaths, jobsWithClips]);
 
   const manualQueueId = queueChoice && queueChoice.projectId === doc.jobId ? queueChoice.queueId : null;
   const effectiveQueueId =
@@ -241,12 +272,23 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
         ? manualQueueId
         : defaultQueueId;
 
-  const activeQueue =
-    effectiveQueueId === 'all' ? undefined : (jobsWithClips.find((j) => j.id === effectiveQueueId) ?? jobsWithClips[0]);
-  const allRecordedClips = jobsWithClips.flatMap((j) => j.media.filter((m) => m.kind === 'clip'));
-  const recordedClips =
-    effectiveQueueId === 'all' ? allRecordedClips : (activeQueue?.media.filter((m) => m.kind === 'clip') ?? []);
-  const externalVideos = doc.externalMedia.filter((item) => item.kind === 'video');
+  const recordedQueues = useMemo(
+    () => jobsWithClips.map((job) => ({ job, clips: getMediaEntries(job) })),
+    [jobsWithClips],
+  );
+  const query = search.trim();
+  const { recordedClips, externalVideos } = useMemo(() => {
+    return {
+      recordedClips: recordedQueues.flatMap(({ job, clips }) =>
+        effectiveQueueId === 'all' || job.id === effectiveQueueId
+          ? clips.filter(({ terms }) => matchesSearch(terms, query))
+          : [],
+      ),
+      externalVideos: doc.externalMedia.filter(
+        (item) => item.kind === 'video' && matchesSearch(item.name.toLowerCase(), query),
+      ),
+    };
+  }, [query, recordedQueues, effectiveQueueId, doc.externalMedia]);
 
   const selectedClip = selection.kind === 'clip' ? doc.clips.find((c) => c.id === selection.id) : undefined;
   const selectedTransition =
@@ -300,7 +342,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
       onDragLeave={handlePanelDragLeave}
       onDrop={handlePanelDrop}
       className={clsx(
-        'relative flex w-[276px] shrink-0 flex-col overflow-hidden border-r border-r-gray-300/70 bg-gray-75',
+        'relative flex h-full w-editor-panel shrink-0 flex-col overflow-hidden rounded-12 border border-gray-300/70 bg-gray-75',
         isFileDragOver && 'ring-2 ring-blue-500 ring-inset',
       )}
     >
@@ -316,23 +358,24 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
           </div>
         </div>
       )}
-      {/* CapCut-style icon + label navigation bar */}
-      <div className="grid shrink-0 grid-cols-5 border-b border-b-gray-300/70 bg-gray-75 px-4 pt-4">
+      <div className="grid shrink-0 grid-cols-5 gap-2 border-b border-gray-300/70 p-8">
         {tabs.map((item) => {
           const active = tab === item.key;
           return (
             <button
               key={item.key}
               type="button"
+              aria-pressed={active}
               onClick={() => setTab(item.key)}
               className={clsx(
-                'relative flex cursor-pointer flex-col items-center gap-2 pt-4 pb-8 text-[11px] transition-colors',
-                active ? 'font-medium text-gray-900' : 'text-gray-600 hover:text-gray-800',
+                'flex min-w-0 cursor-pointer flex-col items-center gap-4 rounded-8 py-8 text-caption transition-colors',
+                active
+                  ? 'bg-blue-500/15 font-medium text-blue-700 dark:text-blue-400'
+                  : 'text-gray-700 hover:bg-gray-100 hover:text-gray-900',
               )}
             >
               <TabIcon tab={item.key} />
-              <span className="truncate">{item.label}</span>
-              {active && <span className="absolute inset-x-8 bottom-0 h-2 rounded-full bg-gray-900" />}
+              <span className="max-w-full truncate">{item.label}</span>
             </button>
           );
         })}
@@ -348,15 +391,15 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                   value={effectiveQueueId}
                   onChange={(e) => setQueueChoice({ projectId: doc.jobId, queueId: e.target.value })}
                   disabled={jobsWithClips.length === 0}
-                  className="h-28 min-w-0 flex-1 appearance-none rounded-4 bg-gray-100 px-8 pr-24 text-[11px] text-gray-900 ring-1 ring-gray-300/70 disabled:opacity-50"
+                  className="h-32 min-w-0 flex-1 cursor-pointer rounded-6 bg-gray-100 px-8 text-caption text-gray-900 ring-1 ring-gray-300/70 disabled:opacity-50"
                 >
                   {jobsWithClips.length === 0 && (
                     <option value="">
                       <Trans>No recorded queues</Trans>
                     </option>
                   )}
-                  {jobsWithClips.map((q) => {
-                    const count = q.media.filter((m) => m.kind === 'clip').length;
+                  {recordedQueues.map(({ job: q, clips }) => {
+                    const count = clips.length;
                     return (
                       <option key={q.id} value={q.id}>
                         {q.maps?.[0] ?? q.id.slice(0, 8)} · {q.player || q.id.slice(0, 6)} ({count})
@@ -365,37 +408,66 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                   })}
                   {jobsWithClips.length > 1 && (
                     <option value="all">
-                      <Trans>All recorded queues</Trans> ({allRecordedClips.length})
+                      <Trans>All recorded queues</Trans> (
+                      {recordedQueues.reduce((count, queue) => count + queue.clips.length, 0)})
                     </option>
                   )}
                 </select>
                 <button
                   type="button"
                   disabled={isImporting}
-                  onClick={onImportLocalVideo}
-                  className="h-28 shrink-0 cursor-pointer rounded-4 bg-gray-200/70 px-8 text-[11px] text-gray-800 transition-colors hover:bg-gray-200 hover:text-gray-900 disabled:opacity-50"
+                  onClick={onImportLocalMedia}
+                  className="h-32 shrink-0 cursor-pointer rounded-6 bg-blue-500/15 px-12 text-caption font-medium text-blue-700 transition-colors hover:bg-blue-500/25 disabled:opacity-50 dark:text-blue-400"
                 >
                   {isImporting ? <Trans>Importing...</Trans> : <Trans>+ Import</Trans>}
                 </button>
               </div>
+              <label className="flex h-32 items-center gap-8 rounded-6 border border-gray-300 bg-gray-50/60 px-8 text-caption text-gray-700 focus-within:border-blue-500">
+                <svg
+                  viewBox="0 0 20 20"
+                  className="size-16 shrink-0 fill-none"
+                  stroke="currentColor"
+                  strokeWidth="1.6"
+                  aria-hidden="true"
+                >
+                  <circle cx="8.5" cy="8.5" r="5.5" />
+                  <path d="m13 13 4 4" strokeLinecap="round" />
+                </svg>
+                <input
+                  type="search"
+                  value={search}
+                  aria-label={searchLabel}
+                  placeholder={searchLabel}
+                  onChange={(event) => setSearch(event.target.value)}
+                  className="min-w-0 flex-1 bg-transparent text-gray-900 outline-hidden placeholder:text-gray-700"
+                />
+                {query && <span className="tabular-nums">{recordedClips.length + externalVideos.length}</span>}
+              </label>
             </div>
 
             {recordedClips.length > 0 ? (
-              <div className="grid grid-cols-2 gap-8">
-                {recordedClips.map((clip) => (
+              <div className="grid grid-cols-2 gap-12">
+                {recordedClips.map(({ media: clip, title }) => (
                   <MediaThumbCard
                     key={clip.path}
                     filePath={clip.path}
-                    title={formatCleanClipTitle(clip.name, clip.kills)}
+                    used={docPaths.has(clip.path.toLowerCase())}
+                    title={title}
                     seconds={clip.seconds}
-                    badge={clip.kills > 0 ? `${clip.kills}K` : undefined}
+                    badge={clip.kills > 0 && !title.includes(`${clip.kills}K`) ? `${clip.kills}K` : undefined}
                     dragPayload={{ kind: 'recorded', path: clip.path }}
                     onAdd={() => onAddRecordedClip(clip)}
                   />
                 ))}
               </div>
+            ) : query ? (
+              externalVideos.length === 0 && (
+                <p role="status" className="py-12 text-center text-caption text-gray-700">
+                  <Trans>No results found.</Trans>
+                </p>
+              )
             ) : (
-              <p className="rounded-8 bg-gray-100/70 p-12 text-center text-[11px] leading-relaxed text-gray-500">
+              <p className="rounded-8 bg-gray-100/70 p-12 text-center text-caption leading-relaxed text-gray-700">
                 <Trans>No recorded clips yet. Record clips in Studio or drag local videos here to import.</Trans>
               </p>
             )}
@@ -405,11 +477,12 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                 <span className="text-caption font-medium text-gray-700">
                   <Trans>Imported videos</Trans> ({externalVideos.length})
                 </span>
-                <div className="grid grid-cols-2 gap-8">
+                <div className="grid grid-cols-2 gap-12">
                   {externalVideos.map((item) => (
                     <MediaThumbCard
                       key={item.path}
                       filePath={item.path}
+                      used={docPaths.has(item.path.toLowerCase())}
                       title={formatCleanClipTitle(item.name)}
                       seconds={item.durationSec}
                       dragPayload={{ kind: 'external', path: item.path }}
@@ -432,7 +505,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
               <p className="text-caption font-medium text-gray-900">
                 <Trans>Auto-generate kill captions</Trans>
               </p>
-              <p className="mt-4 text-[11px] leading-relaxed text-gray-600">
+              <p className="mt-4 text-caption leading-relaxed text-gray-600">
                 <Trans>Places 01 KILL / ACE!! callouts at every recorded kill marker.</Trans>
               </p>
             </button>
@@ -456,7 +529,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                       {preset.sample}
                     </span>
                   </div>
-                  <span className="truncate px-8 py-4 text-[11px] text-gray-700 group-hover:text-gray-900">
+                  <span className="truncate px-8 py-4 text-caption text-gray-700 group-hover:text-gray-900">
                     <TextPresetLabel id={preset.id} />
                   </span>
                 </button>
@@ -467,7 +540,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
 
         {tab === 'transitions' && (
           <>
-            <p className="text-[11px] leading-relaxed text-gray-600">
+            <p className="text-caption leading-relaxed text-gray-600">
               {selectedTransition ? (
                 <Trans>Click a transition to apply to the selected cut point.</Trans>
               ) : (
@@ -489,7 +562,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                         : 'bg-gray-100 text-gray-700 ring-1 ring-gray-300/60 hover:bg-gray-200/60 hover:text-gray-900',
                     )}
                   >
-                    <span className="flex size-24 shrink-0 items-center justify-center rounded-4 bg-gray-75 text-[11px] text-gray-800">
+                    <span className="flex size-24 shrink-0 items-center justify-center rounded-4 bg-gray-75 text-caption text-gray-800">
                       {item.glyph}
                     </span>
                     <span className="truncate text-caption">{item.label}</span>
@@ -511,32 +584,18 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
 
         {tab === 'filters' && (
           <>
-            <p className="text-[11px] leading-relaxed text-gray-600">
+            <p className="text-caption leading-relaxed text-gray-600">
               {selectedClip ? (
                 <Trans>Click a filter to apply to the selected video clip.</Trans>
               ) : (
                 <Trans>Click a filter to apply to all video clips on the timeline.</Trans>
               )}
             </p>
-            <div className="grid grid-cols-2 gap-8">
-              {FILTER_ITEMS.map((item) => {
-                const isActive = selectedClip?.filterPreset === item.id;
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => onApplyFilter(item.id, !selectedClip)}
-                    className={clsx(
-                      'flex cursor-pointer flex-col overflow-hidden rounded-8 text-left transition-all',
-                      isActive ? 'ring-2 ring-gray-900' : 'ring-1 ring-gray-300/60 hover:ring-gray-500',
-                    )}
-                  >
-                    <div style={{ background: FILTER_SWATCH_MAP[item.id] }} className="h-[46px] w-full" />
-                    <span className="bg-gray-100 px-8 py-4 text-[11px] text-gray-800">{item.label}</span>
-                  </button>
-                );
-              })}
-            </div>
+            <FilterGallery
+              clips={doc.clips}
+              selectedClip={selectedClip}
+              onApply={(id) => onApplyFilter(id, !selectedClip)}
+            />
             {selectedClip && (
               <button
                 type="button"
@@ -564,7 +623,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
               const audioClips = normalizeDocAudioClips(doc);
               if (audioClips.length === 0) {
                 return (
-                  <p className="text-[11px] leading-relaxed text-gray-600">
+                  <p className="text-caption leading-relaxed text-gray-600">
                     <Trans>Supports MP3, WAV, M4A, AAC, FLAC and OGG. Drag directly or split/trim on A1.</Trans>
                   </p>
                 );
@@ -577,7 +636,7 @@ export const EditorMediaPanel = React.memo(function EditorMediaPanel({
                       className="flex flex-col gap-8 rounded-8 bg-gray-100 p-12 ring-1 ring-gray-300/70"
                     >
                       <p className="truncate text-caption font-medium text-gray-900">{audioClip.name}</p>
-                      <p className="text-[11px] text-gray-600 tabular-nums">
+                      <p className="text-caption text-gray-600 tabular-nums">
                         <DurationLabel seconds={getAudioClipDuration(audioClip)} /> ·{' '}
                         {Math.round(audioClip.volume * 100)}%
                       </p>

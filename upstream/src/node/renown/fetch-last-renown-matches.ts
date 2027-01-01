@@ -1,3 +1,4 @@
+import { sharePendingRequest } from 'csdm/node/download/share-pending-request';
 import { getSettings } from 'csdm/node/settings/get-settings';
 import type { RenownPlayer } from 'csdm/common/types/renown-match';
 import { type RenownMatch } from 'csdm/common/types/renown-match';
@@ -124,7 +125,9 @@ async function fetchMatchDetails(matchId: number, downloadFolderPath: string | u
   };
 }
 
-export async function fetchLastRenownMatches(steamId: string) {
+export const fetchLastRenownMatches = sharePendingRequest(loadLastMatches);
+
+async function loadLastMatches(steamId: string) {
   const matches: RenownMatch[] = [];
   const matchIds = await fetchLastMatchesIds(steamId);
 

@@ -42,6 +42,7 @@ import { getAppInformation } from 'csdm/node/get-app-information';
 import { resetSettings } from 'csdm/node/settings/reset-settings';
 import { getDemoAudioData } from 'csdm/preload/get-demo-audio-data';
 import { getDemoAudioFilePath } from 'csdm/node/demo/get-demo-audio-file-path';
+import { getCounterStrikeExecutablePath } from 'csdm/node/counter-strike/get-counter-strike-executable-path';
 import { getCounterStrikeLogFilePath } from 'csdm/node/counter-strike/get-counter-strike-log-file-path';
 import { getErrorCodeFromError } from 'csdm/server/get-error-code-from-error';
 import { getCameraPreviewBase64 } from 'csdm/node/filesystem/cameras/get-camera-preview-base64';
@@ -412,6 +413,13 @@ const api: PreloadApi = {
 
   getDemoAudioFilePath,
   getDemoAudioData,
+  getCounterStrikeExecutablePath: async (game): Promise<PreloadResult<string>> => {
+    try {
+      return { success: await getCounterStrikeExecutablePath(game) };
+    } catch (error) {
+      return handleError(error);
+    }
+  },
   getCounterStrikeLogFilePath: async (game): Promise<PreloadResult<string>> => {
     try {
       const logFilePath = await getCounterStrikeLogFilePath(game);

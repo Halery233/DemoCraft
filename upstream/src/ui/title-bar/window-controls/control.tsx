@@ -12,7 +12,7 @@ export function Control({ children, onClick, variant }: Props) {
   return (
     <div
       className={clsx(
-        'flex h-full w-48 items-center justify-center',
+        'flex h-full w-48 items-center justify-center max-xl:w-40 max-md:w-32',
         variant === 'danger' ? 'hover:bg-[#c42b1c]' : 'hover:bg-gray-300',
       )}
       onClick={onClick}

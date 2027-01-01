@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import clsx from 'clsx';
+import { CheckIcon } from 'csdm/ui/icons/check-icon';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type {
   StudioMapMaterialId,
@@ -137,21 +138,22 @@ function SegmentedRow<T extends string>({
   onChange: (next: T) => void;
 }) {
   return (
-    <div className="flex flex-col gap-4">
-      <span className="text-caption text-gray-600">{label}</span>
+    <div className="flex flex-wrap items-center justify-between gap-4" role="group" aria-label={label}>
+      <span className="text-caption text-gray-700">{label}</span>
       <div className="flex flex-wrap gap-4">
         {options.map((opt) => {
           const active = opt.value === value;
           return (
             <button
               key={opt.value}
+              aria-pressed={active}
               type="button"
               disabled={disabled}
               onClick={() => onChange(opt.value)}
               className={clsx(
-                'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+                'min-h-28 cursor-pointer rounded-8 px-10 py-4 text-caption font-medium transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
                 active
-                  ? 'bg-blue-500/15 font-semibold text-blue-400'
+                  ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400'
                   : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
               )}
             >
@@ -201,8 +203,14 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
   const hasFrost = scene.rain === '0' && (scene.light === 'snow' || scene.snow !== '0' || scene.ground === 'snow');
   const hasRainAndSnow = scene.rain !== '0' && scene.snow !== '0';
 
-  const currentPreviewSrc = getSkyboxPreviewSrc(skybox);
-  const currentChroma = CHROMA_SKYBOXES.find((item) => item.id === skybox);
+  const gallery: StudioSkyboxId[] = skyboxGalleryOpen
+    ? ['default', ...STANDARD_SKYBOXES.map((item) => item.id), ...CHROMA_SKYBOXES.map((item) => item.id)]
+    : [
+        'default',
+        skybox !== 'default' && !skybox.startsWith('chroma_') ? skybox : 'cartoon1',
+        'chroma_green',
+        'chroma_blue',
+      ];
 
   return (
     <section className="flex flex-col gap-12 rounded-16 bg-gray-100/70 p-12">
@@ -211,170 +219,92 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
           <h3 className="text-body-strong text-gray-900">
             <Trans>Visual effects</Trans>
           </h3>
-          <p className="text-caption text-gray-600">
+          <p className="text-caption text-gray-700">
             <Trans>Freely combine 13 skyboxes, lighting, terrain, reflections, rain, snow, and lightning.</Trans>
           </p>
         </div>
-        {hasAnyVisualEffect && (
+        {hasAnyVisualEffect && !disabled && (
           <button
             type="button"
             disabled={disabled}
             onClick={() => onPatch({ skybox: 'default', material: 'default', weather: 'default' })}
-            className="shrink-0 cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 transition-colors duration-85 hover:bg-gray-300 disabled:opacity-50"
+            className="min-h-28 shrink-0 cursor-pointer rounded-6 bg-gray-200 px-8 py-4 text-caption text-gray-800 transition-colors duration-85 hover:bg-gray-300 disabled:opacity-50"
           >
             <Trans>Reset</Trans>
           </button>
         )}
       </div>
 
-      {/* Skybox Selector with 13 real in-game previews */}
-      <div className="flex flex-col gap-8 rounded-8 bg-gray-75 p-10">
-        <div className="flex items-center justify-between gap-8">
-          <div className="flex items-center gap-8">
+      <div className="flex flex-col gap-8 rounded-12 bg-gray-75 p-10">
+        <div className="flex flex-wrap items-center justify-between gap-8">
+          <div className="flex flex-wrap items-center gap-8">
             <span className="text-caption font-semibold text-gray-900">
               <Trans>Skybox</Trans>
             </span>
-            <span className="rounded-4 bg-gray-100 px-8 py-2 text-caption text-gray-700">
-              {getSkyboxDisplayName(skybox)}
-            </span>
+            <span className="text-caption text-blue-700 dark:text-blue-400">{getSkyboxDisplayName(skybox)}</span>
           </div>
           <button
             type="button"
+            aria-expanded={skyboxGalleryOpen}
             onClick={() => setSkyboxGalleryOpen((prev) => !prev)}
-            className="cursor-pointer rounded-6 bg-gray-100 px-8 py-2 text-caption text-gray-700 transition-colors hover:bg-gray-200 hover:text-gray-900"
+            className="min-h-28 cursor-pointer rounded-8 bg-gray-100 px-8 text-caption text-gray-800 hover:bg-gray-200 focus-visible:outline-blue-500"
           >
             {skyboxGalleryOpen ? t`Collapse` : t`All 13 skyboxes`}
           </button>
         </div>
-
-        {!skyboxGalleryOpen && (
-          <div className="flex items-center gap-8">
-            <div className="flex h-[36px] w-[64px] shrink-0 items-center justify-center overflow-hidden rounded-6 border border-gray-300 bg-gray-200">
-              {currentChroma ? (
-                <div className="size-full" style={{ backgroundColor: currentChroma.swatch }} />
-              ) : currentPreviewSrc ? (
-                <img src={currentPreviewSrc} alt={skybox} className="size-full object-cover" />
-              ) : (
-                <span className="text-[11px] text-gray-600">
-                  <Trans>Default</Trans>
-                </span>
-              )}
-            </div>
-            <div className="flex flex-wrap gap-4">
-              {(
-                [
-                  { id: 'default', label: t`Default` },
-                  { id: 'cartoon1', label: t`Aurora sky 1` },
-                  { id: 'chroma_green', label: t`Green screen` },
-                  { id: 'chroma_blue', label: t`Blue screen` },
-                ] as const
-              ).map((item) => (
-                <button
-                  key={item.id}
-                  type="button"
-                  disabled={disabled}
-                  onClick={() => onPatch({ skybox: item.id })}
-                  className={clsx(
-                    'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 disabled:opacity-50',
-                    skybox === item.id
-                      ? 'bg-blue-500/15 font-semibold text-blue-400'
-                      : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
-                  )}
-                >
-                  {item.label}
-                </button>
-              ))}
-            </div>
-          </div>
-        )}
-
-        {skyboxGalleryOpen && (
-          <div className="flex flex-col gap-8">
-            <div className={clsx('grid gap-8', compact ? 'grid-cols-3 sm:grid-cols-4' : 'grid-cols-3')}>
+        <div className={clsx('grid gap-4', skyboxGalleryOpen && !compact ? 'grid-cols-3' : 'grid-cols-4')}>
+          {gallery.map((id) => {
+            const active = id === skybox;
+            const src = getSkyboxPreviewSrc(id);
+            const label = getSkyboxDisplayName(id);
+            const chroma = CHROMA_SKYBOXES.find((item) => item.id === id);
+            return (
               <button
+                key={id}
                 type="button"
+                aria-pressed={active}
+                aria-label={label}
+                title={label}
                 disabled={disabled}
-                onClick={() => onPatch({ skybox: 'default' })}
+                onClick={() => onPatch({ skybox: id })}
                 className={clsx(
-                  'group flex cursor-pointer flex-col overflow-hidden rounded-8 border text-left transition-colors duration-85 disabled:opacity-50',
-                  skybox === 'default'
-                    ? 'border-blue-600 bg-blue-600/10'
-                    : 'border-gray-300 bg-gray-100 hover:border-gray-400',
+                  'flex min-w-0 cursor-pointer flex-col overflow-hidden rounded-8 border text-left transition-colors duration-85 focus-visible:outline-blue-500 disabled:cursor-default',
+                  active
+                    ? 'border-blue-500 bg-blue-500/15 text-blue-700 dark:text-blue-400'
+                    : 'border-gray-300/60 bg-gray-100 text-gray-800 enabled:hover:border-blue-500/60',
                 )}
               >
-                <div className="flex h-48 w-full items-center justify-center bg-gray-200 text-caption text-gray-600">
-                  <Trans>Map default</Trans>
-                </div>
-                <div className="truncate px-8 py-4 text-[11px] font-medium text-gray-900">
-                  <Trans>Default</Trans>
-                </div>
+                <span className="relative flex aspect-video w-full items-center justify-center bg-gray-200 text-center text-caption">
+                  {chroma ? (
+                    <span className="size-full" style={{ backgroundColor: chroma.swatch }} />
+                  ) : src ? (
+                    <img src={src} alt="" loading="lazy" className="absolute inset-0 size-full object-cover" />
+                  ) : (
+                    <span className="px-4 text-gray-700">
+                      <Trans>Map default</Trans>
+                    </span>
+                  )}
+                  {active && (
+                    <span className="absolute top-2 right-2 flex size-16 items-center justify-center rounded-full bg-blue-700 text-white dark:bg-blue-400 dark:text-black">
+                      <CheckIcon className="size-10" aria-hidden="true" />
+                    </span>
+                  )}
+                </span>
+                <span className="w-full truncate px-2 py-4 text-center text-caption font-medium">
+                  {id === 'chroma_green' ? t`Green screen` : id === 'chroma_blue' ? t`Blue screen` : label}
+                </span>
               </button>
-
-              {STANDARD_SKYBOXES.map((item) => {
-                const src = getSkyboxPreviewSrc(item.id);
-                const active = skybox === item.id;
-                const label = getSkyboxDisplayName(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onPatch({ skybox: item.id })}
-                    className={clsx(
-                      'group flex cursor-pointer flex-col overflow-hidden rounded-8 border text-left transition-colors duration-85 disabled:opacity-50',
-                      active ? 'border-blue-600 bg-blue-600/10' : 'border-gray-300 bg-gray-100 hover:border-gray-400',
-                    )}
-                  >
-                    <div className="relative h-48 w-full overflow-hidden bg-gray-200">
-                      {src && (
-                        <img
-                          src={src}
-                          alt={label}
-                          loading="lazy"
-                          className="size-full object-cover transition-transform duration-150 group-hover:scale-105"
-                        />
-                      )}
-                    </div>
-                    <div className="truncate px-8 py-4 text-[11px] font-medium text-gray-900">{label}</div>
-                  </button>
-                );
-              })}
-
-              {CHROMA_SKYBOXES.map((item) => {
-                const active = skybox === item.id;
-                const label = getSkyboxDisplayName(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    disabled={disabled}
-                    onClick={() => onPatch({ skybox: item.id })}
-                    className={clsx(
-                      'group flex cursor-pointer flex-col overflow-hidden rounded-8 border text-left transition-colors duration-85 disabled:opacity-50',
-                      active ? 'border-blue-600 bg-blue-600/10' : 'border-gray-300 bg-gray-100 hover:border-gray-400',
-                    )}
-                  >
-                    <div
-                      className="flex h-48 w-full items-center justify-center text-[11px] font-semibold text-white"
-                      style={{ backgroundColor: item.swatch }}
-                    >
-                      {item.id === 'chroma_green' ? 'GREEN' : 'BLUE'}
-                    </div>
-                    <div className="truncate px-8 py-4 text-[11px] font-medium text-gray-900">{label}</div>
-                  </button>
-                );
-              })}
-            </div>
-          </div>
-        )}
+            );
+          })}
+        </div>
       </div>
 
       {/* Quick Scene Mood Presets */}
       <div className="flex flex-col gap-4">
-        <span className="text-caption text-gray-600">
+        <span className="text-caption text-gray-700">
           <Trans>Quick atmosphere</Trans>
         </span>
-        <div className="flex flex-wrap gap-4">
+        <div className="grid grid-cols-3 gap-4">
           {SCENE_PRESET_DEFS.map((preset) => {
             const active =
               preset.weather === 'default'
@@ -383,6 +313,7 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
             return (
               <button
                 key={preset.id}
+                aria-pressed={active}
                 type="button"
                 disabled={disabled}
                 onClick={() =>
@@ -392,9 +323,9 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
                   })
                 }
                 className={clsx(
-                  'cursor-pointer rounded-full px-10 py-4 text-caption font-medium transition-all duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
+                  'min-h-28 cursor-pointer rounded-8 px-10 py-4 text-caption font-medium transition-colors duration-85 focus-visible:outline-2 focus-visible:outline-blue-500 disabled:opacity-50',
                   active
-                    ? 'bg-blue-500/15 font-semibold text-blue-400'
+                    ? 'bg-blue-500/15 text-blue-700 dark:text-blue-400'
                     : 'bg-gray-75 text-gray-700 hover:bg-gray-200 hover:text-gray-900',
                 )}
               >
@@ -444,7 +375,7 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
           ]}
         />
 
-        <div className="grid grid-cols-3 gap-8">
+        <div className="grid gap-8">
           <SegmentedRow
             label={t`Rain`}
             value={scene.rain}
@@ -484,7 +415,7 @@ export function VisualEffectsSection({ skybox, material, weather, disabled, comp
       </div>
 
       {(hasFrost || hasRainAndSnow || skybox === 'chroma_green' || skybox === 'chroma_blue') && (
-        <div className="rounded-6 bg-gray-75 px-10 py-4 text-[11px] text-gray-600">
+        <div className="rounded-6 bg-gray-75 px-10 py-4 text-caption text-gray-700">
           {hasRainAndSnow ? (
             <Trans>Rain + snow active: weapon &amp; gloves prioritize rain droplets.</Trans>
           ) : hasFrost ? (

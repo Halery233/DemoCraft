@@ -26,13 +26,13 @@ export async function fetchMatchesByChecksums(checksums: string[]) {
     .selectFrom('matches')
     .innerJoin('demos', 'demos.checksum', 'matches.checksum')
     .leftJoin('comments', 'comments.checksum', 'matches.checksum')
-    .where('matches.checksum', 'in', checksums)
+    .where((eb) => eb('matches.checksum', '=', eb.fn.any(eb.val(checksums))))
     .selectAll('matches')
     .selectAll('demos')
     .select(['comments.comment'])
     .execute();
 
-  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch();
+  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch(rows.map((row) => row.checksum));
 
   const matches: Match[] = [];
   for (const row of rows) {

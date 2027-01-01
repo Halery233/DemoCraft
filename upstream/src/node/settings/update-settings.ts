@@ -1,8 +1,7 @@
 import type { Options } from 'deepmerge';
 import deepMerge from 'deepmerge';
-import { getSettings } from './get-settings';
 import type { Settings } from './settings';
-import { writeSettings } from './write-settings';
+import { changeSettings } from './write-settings';
 
 export type UpdateSettingsOptions = {
   // When set to true the input source array will be the new array.
@@ -16,15 +15,11 @@ function preserveSourceArray(destinationArray: unknown[], sourceArray: unknown[]
   return sourceArray;
 }
 
-export async function updateSettings(partialSettings: DeepPartial<Settings>, options?: UpdateSettingsOptions) {
+export function updateSettings(partialSettings: DeepPartial<Settings>, options?: UpdateSettingsOptions) {
   const mergeOptions: Options = {};
   if (options?.preserveSourceArray === true) {
     mergeOptions.arrayMerge = preserveSourceArray;
   }
 
-  const currentSettings = await getSettings();
-  const newSettings = deepMerge(currentSettings, partialSettings, mergeOptions) as Settings;
-  await writeSettings(newSettings);
-
-  return newSettings;
+  return changeSettings((current) => deepMerge(current, partialSettings, mergeOptions) as Settings);
 }

@@ -10,7 +10,7 @@ type Props = {
 
 export function VerticalSlider({ value, onChange, min, max, step }: Props) {
   return (
-    <div className="flex h-[120px] w-40 items-center justify-center bg-gray-100 py-8">
+    <div className="flex h-[120px] w-40 items-center justify-center border border-gray-300 bg-gray-100 py-8">
       <input
         type="range"
         value={value}

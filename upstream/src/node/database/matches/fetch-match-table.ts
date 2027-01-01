@@ -81,9 +81,11 @@ export async function fetchMatchTable(checksum: string): Promise<MatchTable> {
     throw new MatchNotFound();
   }
 
-  const tagIds = await fetchChecksumTagIds(row.checksum);
-  const playersPerMatch = await fetchPlayersPerMatch([row.checksum]);
-  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch([row.checksum]);
+  const [tagIds, playersPerMatch, collateralKillCountPerMatch] = await Promise.all([
+    fetchChecksumTagIds(row.checksum),
+    fetchPlayersPerMatch([row.checksum]),
+    fetchCollateralKillCountPerMatch([row.checksum]),
+  ]);
   const match: MatchTable = matchTableRowToMatchTable(row, tagIds, collateralKillCountPerMatch, playersPerMatch);
 
   return match;

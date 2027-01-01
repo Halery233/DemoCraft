@@ -12,9 +12,12 @@ import { isLinux } from 'csdm/node/os/is-linux';
 import { isWindows } from 'csdm/node/os/is-windows';
 import { isMac } from 'csdm/node/os/is-mac';
 import { StartupBehavior } from 'csdm/common/types/startup-behavior';
-import { getRegistryStringKey, writeRegistryStringKey } from 'csdm/node/os/windows-registry';
+import { getRegistryStringKey } from 'csdm/node/os/windows-registry';
 import { getSettings } from 'csdm/node/settings/get-settings';
 import { updateSettings } from 'csdm/node/settings/update-settings';
+
+// Electron names the registry value after the app user model ID set in main.ts.
+const WINDOWS_LOGIN_ITEM_NAME = 'com.democraft.app';
 
 // @platform linux
 function getDesktopFilePath() {
@@ -31,7 +34,7 @@ export async function getSystemStartupBehavior(): Promise<StartupBehavior> {
     // start minimized or not, we have to check the registry.
     const data = await getRegistryStringKey({
       path: 'Software\\Microsoft\\Windows\\CurrentVersion\\Run',
-      name: 'com.akiver.csdm',
+      name: WINDOWS_LOGIN_ITEM_NAME,
     });
     if (!data) {
       return StartupBehavior.Off;
@@ -91,17 +94,6 @@ export async function updateSystemStartupBehavior(behavior: StartupBehavior) {
       args,
     });
 
-    const exePath = app.getPath('exe');
-    // When the username contains spaces on Windows, openAtLogin doesn't work because the path is not surrounded by
-    // double quotes. See https://github.com/electron/electron/issues/32657
-    if (isWindows && exePath.includes(' ')) {
-      await writeRegistryStringKey({
-        path: 'Software\\Microsoft\\Windows\\CurrentVersion\\Run',
-        name: 'com.akiver.csdm',
-        data: `"${exePath}" ${args.join(' ')}`,
-      });
-    }
-
     return;
   }
 
@@ -118,8 +110,8 @@ export async function updateSystemStartupBehavior(behavior: StartupBehavior) {
 Version=1.0
 Type=Application
 ${execLine}
-Name=CS Demo Manager
-Comment=Counter-Strike Demo Manager
+Name=DemoCraft
+Comment=DemoCraft
 Terminal=false
 `;
     await fs.writeFile(desktopFilePath, desktopFileContent);

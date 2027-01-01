@@ -7,7 +7,7 @@ CON_COMMAND(csdm_cameras, "Prints the cameras saved for the map, the current one
     int currentIndex = -1;
     int cameraCount = GetPlaybackCameras(cameras, &currentIndex);
     if (cameraCount == 0) {
-        Log("No cameras for this map, add some from the CS:DM settings");
+        Log("No cameras for this map, add some from the DemoCraft settings");
         return;
     }
 

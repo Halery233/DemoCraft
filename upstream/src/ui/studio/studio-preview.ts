@@ -20,7 +20,13 @@ export type MatchStudioPreviewSource = {
     Partial<
       Pick<
         Kill,
-        'victimName' | 'isThroughSmoke' | 'penetratedObjects' | 'isNoScope' | 'isKillerBlinded' | 'isKillerAirborne'
+        | 'killerName'
+        | 'victimName'
+        | 'isThroughSmoke'
+        | 'penetratedObjects'
+        | 'isNoScope'
+        | 'isKillerBlinded'
+        | 'isKillerAirborne'
       >
     >)[];
   clutches?: Pick<Clutch, 'roundNumber' | 'clutcherSteamId' | 'opponentCount' | 'won'>[];
@@ -28,7 +34,7 @@ export type MatchStudioPreviewSource = {
 
 export type KillPreviewDetail = {
   tick: number;
-  victimName: string;
+  opponentName: string;
   weaponName: string;
   isHeadshot: boolean;
   isThroughSmoke: boolean;
@@ -81,11 +87,18 @@ export function buildMatchStudioPreview(
   steamId: string,
   minimum: number,
   includeVictim: boolean,
+  mode: 'highlight' | 'kill_compilation' | 'death_compilation' = 'highlight',
 ): RoundPreview[] {
   const tickrate = match.tickrate > 0 ? match.tickrate : 64;
-  const preTicks = Math.round(defaultPreSeconds * tickrate);
-  const postTicks = Math.round(defaultPostSeconds * tickrate);
-  const mergeGapTicks = Math.round(mergeGapSeconds * tickrate);
+  const deaths = mode === 'death_compilation';
+  const compilation = mode !== 'highlight';
+  // Compilation windows use demo bounds and the default planner timing.
+  const preTicks = Math.floor((compilation ? 2 : defaultPreSeconds) * tickrate);
+  const postTicks = Math.floor((compilation ? 1.5 : defaultPostSeconds) * tickrate);
+  const mergeGapTicks =
+    mode === 'kill_compilation'
+      ? Math.floor(10 * tickrate) - preTicks - postTicks
+      : Math.floor((deaths ? 2 : mergeGapSeconds) * tickrate);
   const roundMap = new Map(match.rounds.map((round) => [round.number, round]));
   const clutchByRound = new Map<number, number>();
   for (const clutch of match.clutches ?? []) {
@@ -96,7 +109,7 @@ export function buildMatchStudioPreview(
 
   const killsByRound = new Map<number, MatchStudioPreviewSource['kills']>();
   for (const kill of match.kills) {
-    if (kill.killerSteamId !== steamId) continue;
+    if ((deaths ? kill.victimSteamId : kill.killerSteamId) !== steamId) continue;
     if (kill.killerSteamId === kill.victimSteamId || kill.killerSide === kill.victimSide) continue;
     const list = killsByRound.get(kill.roundNumber);
     if (list) {
@@ -111,8 +124,8 @@ export function buildMatchStudioPreview(
 
   for (const roundNumber of sortedRoundNumbers) {
     const roundKills = (killsByRound.get(roundNumber) ?? []).toSorted((a, b) => a.tick - b.tick);
-    if (roundKills.length < minimum) continue;
-    const round = roundMap.get(roundNumber);
+    if (!compilation && roundKills.length < minimum) continue;
+    const round = compilation ? undefined : roundMap.get(roundNumber);
     const minTick = round ? Math.max(0, round.freezetimeEndTick || round.startTick) : 0;
     const maxTick = round ? Math.max(minTick, round.endTick) : match.tickCount;
 
@@ -123,14 +136,15 @@ export function buildMatchStudioPreview(
     const killerRanges = mergeRanges(rawRanges, mergeGapTicks);
     const killerTicks = killerRanges.reduce((sum, [start, end]) => sum + Math.max(0, end - start), 0);
 
-    const victimSegments = includeVictim ? roundKills.length : 0;
-    const victimTicks = includeVictim ? rawRanges.reduce((sum, [start, end]) => sum + Math.max(0, end - start), 0) : 0;
+    const victimSegments = includeVictim && !deaths ? roundKills.length : 0;
+    const victimTicks =
+      includeVictim && !deaths ? rawRanges.reduce((sum, [start, end]) => sum + Math.max(0, end - start), 0) : 0;
 
     const weapons = [...new Set(roundKills.map((kill) => kill.weaponName).filter(Boolean))];
     const headshots = roundKills.filter((kill) => kill.isHeadshot).length;
     const killDetails: KillPreviewDetail[] = roundKills.map((kill) => ({
       tick: kill.tick,
-      victimName: kill.victimName ?? '',
+      opponentName: (deaths ? kill.killerName : kill.victimName) ?? '',
       weaponName: kill.weaponName,
       isHeadshot: kill.isHeadshot,
       isThroughSmoke: Boolean(kill.isThroughSmoke),
@@ -149,7 +163,7 @@ export function buildMatchStudioPreview(
       victimSegments,
       totalSegments: killerRanges.length + victimSegments,
       estimatedSeconds: Math.round(((killerTicks + victimTicks) / tickrate) * 10) / 10,
-      clutchOpponents: clutchByRound.get(roundNumber),
+      clutchOpponents: deaths ? undefined : clutchByRound.get(roundNumber),
       hasNoScope: killDetails.some((item) => item.isNoScope),
       hasThroughSmoke: killDetails.some((item) => item.isThroughSmoke),
       hasWallbang: killDetails.some((item) => item.isWallbang),

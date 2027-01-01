@@ -11,7 +11,7 @@ export function Timer() {
   const elapsedTimer = formatMillisecondsToTimer((elapsedTickCount / tickrate) * 1000);
 
   return (
-    <div className="absolute top-16 left-1/2 flex -translate-x-1/2 gap-4 rounded-4 bg-gray-200 px-8 py-4">
+    <div className="absolute top-16 left-1/2 flex -translate-x-1/2 gap-4 rounded-4 bg-gray-200 px-8 py-4 max-lg:right-16 max-lg:left-auto max-lg:translate-x-0">
       <p
         className={clsx('text-body-strong', {
           'text-red-700': isBombPlanted,

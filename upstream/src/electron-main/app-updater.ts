@@ -1,11 +1,14 @@
 import path from 'node:path';
 import fs from 'fs-extra';
-import { app, ipcMain, net } from 'electron';
+import { app, dialog, ipcMain, net } from 'electron';
+import { i18n } from '@lingui/core';
 import { autoUpdater, type ProgressInfo, type UpdateInfo } from 'electron-updater';
 import { IPCChannel } from 'csdm/common/ipc-channel';
 import { AppUpdateStatus, type AppUpdaterPreferences, type AppUpdateState } from 'csdm/common/types/app-update';
 import { windowManager } from './window-manager';
 import { getAppFolderPath } from 'csdm/node/filesystem/get-app-folder-path';
+import { readDaemonInfoFile } from 'csdm/node/daemon/daemon-info-file';
+import { probeDaemon } from 'csdm/node/daemon/probe-daemon';
 
 const GITHUB_OWNER = 'Halery233';
 const GITHUB_REPO = 'DemoCraft';
@@ -47,6 +50,14 @@ async function savePreferences(prefs: AppUpdaterPreferences) {
     logger.error('Failed to save updater preferences');
     logger.error(error);
   }
+}
+
+// The installer stops every process of the app, the daemon and what it runs (recordings, exports, analyses) included.
+async function isDaemonBusy() {
+  const info = await readDaemonInfoFile();
+  const daemon = info === null ? null : await probeDaemon(info.port);
+
+  return daemon?.busy === true;
 }
 
 function compareSemver(a: string, b: string): number {
@@ -148,6 +159,7 @@ class AppUpdaterController {
   private isInitialized = false;
   private isChecking = false;
   private isDownloading = false;
+  private isInstalling = false;
 
   constructor() {
     this.state = {
@@ -246,6 +258,20 @@ class AppUpdaterController {
 
     this.registerIpcHandlers();
 
+    // A downloaded update is installed on quit, except while the daemon works: that work continues after the app quits.
+    let canQuit = false;
+    app.on('before-quit', (event) => {
+      if (canQuit || this.isInstalling || this.state.status !== AppUpdateStatus.Downloaded) {
+        return;
+      }
+      event.preventDefault();
+      void isDaemonBusy().then((isBusy) => {
+        autoUpdater.autoInstallOnAppQuit = !isBusy;
+        canQuit = true;
+        app.quit();
+      });
+    });
+
     if (this.preferences.checkOnStartup) {
       setTimeout(() => {
         void this.checkForUpdates({ silent: true });
@@ -270,8 +296,8 @@ class AppUpdaterController {
       return this.state.status === AppUpdateStatus.Downloaded;
     });
 
-    ipcMain.handle(IPCChannel.InstallUpdate, () => {
-      this.installUpdate();
+    ipcMain.handle(IPCChannel.InstallUpdate, async () => {
+      await this.installUpdate();
     });
 
     ipcMain.handle(IPCChannel.ToggleAutoUpdate, async (_event, isEnabled: boolean) => {
@@ -445,10 +471,29 @@ class AppUpdaterController {
     }
   }
 
-  public installUpdate() {
+  public async installUpdate() {
     if (this.state.status !== AppUpdateStatus.Downloaded) {
       return;
     }
+    if (await isDaemonBusy()) {
+      const { response } = await dialog.showMessageBox(await windowManager.getOrCreateMainWindow(), {
+        type: 'warning',
+        message: i18n.t({
+          id: 'update.workInProgress',
+          message: 'A recording, export, analysis or download is in progress. Installing the update now interrupts it.',
+        }),
+        buttons: [
+          i18n.t({ id: 'update.installLater', message: 'Install later' }),
+          i18n.t({ id: 'update.installAnyway', message: 'Install anyway' }),
+        ],
+        defaultId: 0,
+        cancelId: 0,
+      });
+      if (response === 0) {
+        return;
+      }
+    }
+    this.isInstalling = true;
     logger.log('Quitting and installing downloaded update...');
     autoUpdater.quitAndInstall(false, true);
   }

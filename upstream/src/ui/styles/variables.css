@@ -84,6 +84,23 @@
   --spacing-40: 40px;
   --spacing-48: 48px;
   --spacing-px: 1px;
+  --spacing-match-chart: clamp(88px, 10vh, 112px);
+  --spacing-match-search: clamp(196px, 18vw, 280px);
+  --spacing-scoreboard: 74rem;
+  --spacing-studio-clips: 15rem;
+  --spacing-studio-workspace: clamp(420px, 48vh, 560px);
+  --spacing-studio-queue: clamp(260px, 18vw, 292px);
+  --spacing-studio-settings: clamp(364px, 28vw, 428px);
+  --spacing-studio-library: clamp(252px, 24vw, 320px);
+  --spacing-studio-preview: clamp(320px, 44vh, 460px);
+  --spacing-match-table: min(100%, 1440px);
+  --spacing-editor-panel: clamp(288px, 18vw, 368px);
+  --spacing-editor-inspector: clamp(288px, 17vw, 352px);
+  --spacing-editor-stage: 15rem;
+  --spacing-editor-export: min(860px, 95vw);
+  --max-height-editor-export: calc(100dvh - 80px);
+  --max-height-editor-audio: clamp(48px, round(down, 15vh, 48px), 144px);
+  --spacing-editor-track: clamp(56px, 8vh, 96px);
 
   --container-*: initial;
 
@@ -100,6 +117,7 @@
   --radius-full: 9999px;
 
   --text-*: initial;
+  --text-match-rating: 48px;
   --text-caption: 13px;
   --text-caption--line-height: 18px;
   --text-caption--font-weight: 400;

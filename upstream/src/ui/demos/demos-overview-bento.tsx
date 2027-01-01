@@ -4,11 +4,7 @@ import clsx from 'clsx';
 import { Trans, useLingui } from '@lingui/react/macro';
 import type { MatchTable } from 'csdm/common/types/match-table';
 import { isBlankString } from 'csdm/common/string/is-empty-string';
-import { useNavigateToMatch } from 'csdm/ui/hooks/use-navigate-to-match';
-import { useDispatch } from 'csdm/ui/store/use-dispatch';
-import { matchSelected as valveMatchSelected } from 'csdm/ui/downloads/valve/valve-actions';
-import { matchSelected as faceitMatchSelected } from 'csdm/ui/downloads/faceit/faceit-actions';
-import { matchSelected as fiveEPlayMatchSelected } from 'csdm/ui/downloads/five-eplay/5eplay-actions';
+import { trendMetric } from './match-overview-utils';
 import { buildPlayerPath, RoutePath } from 'csdm/ui/routes-paths';
 import { useGetMapThumbnailSrc } from 'csdm/ui/maps/use-get-map-thumbnail-src';
 import type { CrossPlatformMapStat, CrossPlatformMatchItem } from './use-cross-platform-overview';
@@ -60,13 +56,6 @@ type OverviewData = {
   activeSteamId: string;
   totalMatches: number;
   analyzedCount: number;
-  cloudOnlyCount: number;
-  platformCounts: {
-    all: number;
-    Valve: number;
-    FACEIT: number;
-    '5EPlay': number;
-  };
   wins: number;
   losses: number;
   ties: number;
@@ -83,39 +72,29 @@ type OverviewData = {
   chartMode: 'adr' | 'kd';
 };
 
-export function DemosOverviewBento({ data }: { data: OverviewData }) {
+export function DemosOverviewBento({
+  data,
+  onOpen,
+}: {
+  data: OverviewData;
+  onOpen: (item: CrossPlatformMatchItem) => void;
+}) {
   const { t } = useLingui();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
-  const navigateToMatch = useNavigateToMatch();
+  const getMapThumbnailSrc = useGetMapThumbnailSrc();
+  const [metric, setMetric] = useState<'adr' | 'kd'>();
+  const mode = metric ?? data.chartMode;
   const [hoveredId, setHoveredId] = useState<string | null>(null);
 
   if (data.totalMatches === 0) {
     return null;
   }
 
-  const getBarValue = (item: CrossPlatformMatchItem) => {
-    if (data.chartMode === 'adr') {
-      if (item.adr !== undefined && item.adr > 0) return item.adr;
-      if (item.kd !== undefined && item.kd > 0) return item.kd * 72;
-      return 75;
-    }
-    if (item.kd !== undefined && item.kd > 0) return item.kd;
-    if (item.rating2 !== undefined && item.rating2 > 0) return item.rating2;
-    return 1;
-  };
-
-  const barValues = data.recent12.map(getBarValue);
-  const minVal = barValues.length > 0 ? Math.min(...barValues) : 0;
-  const maxVal = barValues.length > 0 ? Math.max(...barValues) : 1;
-  const peakItem = data.recent12.reduce<CrossPlatformMatchItem | undefined>(
-    (best, current) => (!best || getBarValue(current) > getBarValue(best) ? current : best),
-    undefined,
-  );
-  const activeItem = (hoveredId ? data.recent12.find((i) => i.id === hoveredId) : undefined) ?? peakItem;
-
+  const samples = data.recent12.map((item) => trendMetric(item, mode));
+  const maxVal = Math.max(1, ...samples.map((value) => value ?? 0));
+  const latest = data.recent12.at(-1);
+  const activeItem = data.recent12.find((item) => item.id === hoveredId) ?? latest;
   const progressPercent = data.winRate ?? Math.round((data.analyzedCount / Math.max(1, data.totalMatches)) * 100);
-  const remainingPercent = Math.max(0, 100 - progressPercent);
   const analyticsTargetPath = isBlankString(data.activeSteamId)
     ? RoutePath.Players
     : buildPlayerPath(data.activeSteamId);
@@ -141,39 +120,29 @@ export function DemosOverviewBento({ data }: { data: OverviewData }) {
 
   const activeMap = activeItem?.mapName ?? '';
   const activePlatform = activeItem ? (activeItem.platform === 'other' ? t`Other` : activeItem.platform) : '';
-  const activeScoreA = activeItem?.myScore ?? 0;
-  const activeScoreB = activeItem?.enemyScore ?? 0;
-  const activeAdrVal = activeItem?.adr !== undefined && activeItem.adr > 0 ? activeItem.adr.toFixed(1) : undefined;
-  const activeKdVal = activeItem?.kd !== undefined ? activeItem.kd.toFixed(2) : undefined;
-  const activeRatingVal = activeItem?.rating2 !== undefined ? activeItem.rating2.toFixed(2) : undefined;
-  const activeMetricLabel = activeAdrVal
-    ? t`ADR ${activeAdrVal}`
-    : activeKdVal
-      ? t`K/D ${activeKdVal}`
-      : activeRatingVal
-        ? t`Rating ${activeRatingVal}`
-        : '';
-
-  const onBarClick = (item: CrossPlatformMatchItem) => {
-    if (item.checksum) {
-      void navigateToMatch(item.checksum);
-    } else if (item.downloadRoute) {
-      if (item.cloudMatchId) {
-        if (item.platform === 'Valve') dispatch(valveMatchSelected({ matchId: item.cloudMatchId }));
-        else if (item.platform === 'FACEIT') dispatch(faceitMatchSelected({ matchId: item.cloudMatchId }));
-        else if (item.platform === '5EPlay') dispatch(fiveEPlayMatchSelected({ matchId: item.cloudMatchId }));
-      }
-      void navigate(item.downloadRoute);
-    }
-  };
+  const score =
+    activeItem?.myScore !== undefined && activeItem.enemyScore !== undefined
+      ? ` · ${activeItem.myScore}:${activeItem.enemyScore}`
+      : '';
+  const activeValue = activeItem && trendMetric(activeItem, mode);
+  const activeAdrVal = activeValue?.toFixed(1) ?? '—';
+  const activeKdVal = activeValue?.toFixed(2) ?? '—';
+  const activeMetricLabel = mode === 'adr' ? t`ADR ${activeAdrVal}` : t`K/D ${activeKdVal}`;
 
   return (
-    <section className="grid grid-cols-1 items-stretch gap-24 lg:grid-cols-12">
-      {/* Left: Frameless Hero Metric with compact platform coverage (zero empty hole) */}
-      <div className="flex flex-col justify-between gap-16 py-8 lg:col-span-3">
-        <div className="flex flex-col gap-12">
+    <section className="grid grid-cols-1 gap-16 md:grid-cols-12">
+      <div className="relative isolate flex flex-col justify-between gap-16 overflow-hidden rounded-16 border border-gray-300/60 bg-gray-75 p-20 md:col-span-5 xl:col-span-3">
+        {latest && (
+          <img
+            alt=""
+            src={getMapThumbnailSrc(latest.mapName, latest.game)}
+            className="pointer-events-none absolute inset-0 -z-10 size-full mask-b-from-0% mask-b-to-80% object-cover opacity-60"
+          />
+        )}
+        <div className="absolute inset-0 -z-10 bg-linear-to-r from-gray-75 via-gray-75/75 to-transparent" />
+        <div className="flex items-start justify-between gap-8">
           <div>
-            <p className="text-caption font-medium text-gray-600">
+            <p className="text-caption font-medium text-gray-800">
               {heroUsesRating ? (
                 <Trans>Overall performance · Rating 2.0</Trans>
               ) : (
@@ -181,14 +150,14 @@ export function DemosOverviewBento({ data }: { data: OverviewData }) {
               )}
             </p>
             <div className="mt-12 flex items-baseline gap-10">
-              <span className="text-[48px] leading-none font-semibold tracking-tight text-gray-900 tabular-nums">
+              <span className="text-match-rating leading-none font-semibold tracking-tight text-gray-900 tabular-nums">
                 {heroPrimaryText}
               </span>
               {!heroUsesRating && kdDeltaText && (
                 <span
                   className={clsx(
                     'text-body-strong tabular-nums',
-                    (data.kdDelta ?? 0) >= 0 ? 'text-green-400' : 'text-red-400',
+                    (data.kdDelta ?? 0) >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400',
                   )}
                 >
                   {kdDeltaText}
@@ -197,101 +166,12 @@ export function DemosOverviewBento({ data }: { data: OverviewData }) {
             </div>
           </div>
 
-          <div className="flex flex-col gap-8">
-            <div className="flex flex-wrap items-center gap-8 text-caption tabular-nums">
-              {data.winRate !== null && (
-                <>
-                  <span className="font-medium text-green-400">
-                    <Trans>{wins}W</Trans>
-                  </span>
-                  <span className="text-gray-500">·</span>
-                  <span className="font-medium text-red-400">
-                    <Trans>{losses}L</Trans>
-                  </span>
-                  {ties > 0 && (
-                    <>
-                      <span className="text-gray-500">·</span>
-                      <span className="font-medium text-blue-400">
-                        <Trans>{ties}T</Trans>
-                      </span>
-                    </>
-                  )}
-                  <span className="text-gray-500">·</span>
-                </>
-              )}
-              <span className="text-gray-600">
-                <Trans>{totalMatches} matches total</Trans>
-              </span>
-            </div>
-
-            <div className="flex flex-wrap items-center gap-4 text-caption text-gray-600 tabular-nums">
-              {data.platformCounts.Valve > 0 && (
-                <span className="rounded-full bg-gray-75 px-10 py-2 text-gray-700">
-                  Valve {data.platformCounts.Valve}
-                </span>
-              )}
-              {data.platformCounts.FACEIT > 0 && (
-                <span className="rounded-full bg-gray-75 px-10 py-2 text-gray-700">
-                  FACEIT {data.platformCounts.FACEIT}
-                </span>
-              )}
-              {data.platformCounts['5EPlay'] > 0 && (
-                <span className="rounded-full bg-gray-75 px-10 py-2 text-gray-700">
-                  5EPlay {data.platformCounts['5EPlay']}
-                </span>
-              )}
-            </div>
-          </div>
-        </div>
-
-        <div>
-          <div className="flex h-10 w-full overflow-hidden rounded-full bg-gray-100">
-            <div
-              className="h-full rounded-full bg-blue-500 transition-all duration-300"
-              style={{ width: `${Math.min(100, Math.max(4, progressPercent))}%` }}
-            />
-          </div>
-          <div className="mt-10 flex items-center justify-between text-caption tabular-nums">
-            <span className="font-medium text-gray-800">
-              {data.winRate !== null ? (
-                <Trans>{progressPercent}% win rate</Trans>
-              ) : (
-                <Trans>{progressPercent}% analyzed</Trans>
-              )}
-            </span>
-            <span className="text-gray-600">{remainingPercent}%</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Center: Single Bento Card — Recent 12 Cross-Platform Matches Layered Hatched Bar Chart */}
-      <div className="flex flex-col justify-between rounded-20 border border-gray-300/30 bg-gray-75 p-24 lg:col-span-6">
-        <div className="mb-16 flex items-start justify-between gap-12">
-          <div className="min-w-0">
-            <h2 className="text-[16px] font-medium text-gray-900">
-              {data.chartMode === 'adr' ? (
-                <Trans>Recent {recentCount} matches ADR</Trans>
-              ) : (
-                <Trans>Recent {recentCount} matches K/D</Trans>
-              )}
-            </h2>
-            <p className="mt-4 truncate text-caption text-gray-600 tabular-nums">
-              {activeItem ? (
-                <span>
-                  {activeMap} · {activePlatform} · {activeScoreA}:{activeScoreB}
-                  {activeMetricLabel ? ` · ${activeMetricLabel}` : ''}
-                </span>
-              ) : (
-                <Trans>Click any bar to inspect match details</Trans>
-              )}
-            </p>
-          </div>
           <button
             type="button"
             title={isBlankString(data.activeSteamId) ? t`Open analytics` : t`My stats`}
             aria-label={isBlankString(data.activeSteamId) ? t`Open analytics` : t`My stats`}
             onClick={() => void navigate(analyticsTargetPath)}
-            className="flex size-[36px] shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-300/40 bg-gray-100 text-gray-700 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98]"
+            className="flex size-32 shrink-0 cursor-pointer items-center justify-center rounded-full border border-gray-300/40 bg-gray-75/90 text-gray-900 transition-all duration-85 hover:bg-gray-200 hover:text-gray-900 active:scale-[0.98]"
           >
             <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
               <path
@@ -304,126 +184,202 @@ export function DemosOverviewBento({ data }: { data: OverviewData }) {
             </svg>
           </button>
         </div>
+        <div className="flex flex-col gap-12">
+          <div className="flex flex-wrap items-center gap-8 text-caption tabular-nums">
+            {data.winRate !== null && (
+              <>
+                <span className="font-medium text-green-700 dark:text-green-400">
+                  <Trans>{wins}W</Trans>
+                </span>
+                <span className="text-gray-500">·</span>
+                <span className="font-medium text-red-700 dark:text-red-400">
+                  <Trans>{losses}L</Trans>
+                </span>
+                {ties > 0 && (
+                  <>
+                    <span className="text-gray-500">·</span>
+                    <span className="font-medium text-blue-700 dark:text-blue-400">
+                      <Trans>{ties}T</Trans>
+                    </span>
+                  </>
+                )}
+                <span className="text-gray-500">·</span>
+              </>
+            )}
+            <span className="text-gray-700">
+              <Trans>{totalMatches} matches total</Trans>
+            </span>
+          </div>
 
-        <div
-          className="grid h-[136px] items-end gap-8 pt-4"
-          style={{ gridTemplateColumns: `repeat(${Math.max(1, recentCount)}, minmax(0, 1fr))` }}
-        >
-          {data.recent12.map((item) => {
-            const val = getBarValue(item);
-            const span = Math.max(0.15, maxVal - minVal);
-            const normalized = (val - minVal) / span;
-            const totalPct = Math.round(28 + normalized * 70);
-            const isPeak = peakItem?.id === item.id;
-            const isHovered = hoveredId === item.id;
-            const basePct = Math.max(14, Math.round(totalPct * 0.54));
-            const midPct = Math.max(8, Math.round(totalPct * 0.24));
-            const capPct = Math.max(8, Math.round(totalPct * 0.2));
+          <div className="h-8 overflow-hidden rounded-full bg-gray-200">
+            <div className="h-full rounded-full bg-blue-500" style={{ width: `${progressPercent}%` }} />
+          </div>
+          <div className="text-caption tabular-nums">
+            <span className="font-medium text-gray-800">
+              {data.winRate !== null ? (
+                <Trans>{progressPercent}% win rate</Trans>
+              ) : (
+                <Trans>{progressPercent}% analyzed</Trans>
+              )}
+            </span>
+          </div>
+        </div>
+      </div>
 
+      <div className="flex min-w-0 flex-col justify-between rounded-16 border border-gray-300/60 bg-gray-75 p-16 md:col-span-7 xl:col-span-6">
+        <div className="mb-12 flex items-start justify-between gap-12">
+          <div className="min-w-0">
+            <h2 className="text-body-strong text-gray-900">
+              {mode === 'adr' ? (
+                <Trans>Recent {recentCount} matches ADR</Trans>
+              ) : (
+                <Trans>Recent {recentCount} matches K/D</Trans>
+              )}
+            </h2>
+            <p className="mt-4 truncate text-caption text-gray-700 tabular-nums">
+              {activeItem ? (
+                <span>
+                  {activeMap} · {activePlatform}
+                  {score}
+                  {activeMetricLabel ? ` · ${activeMetricLabel}` : ''}
+                </span>
+              ) : (
+                <Trans>Click any bar to inspect match details</Trans>
+              )}
+            </p>
+          </div>
+          <div className="flex shrink-0 gap-2 rounded-8 bg-gray-100 p-4">
+            {(['kd', 'adr'] as const).map((key) => (
+              <button
+                key={key}
+                type="button"
+                aria-pressed={mode === key}
+                onClick={() => setMetric(key)}
+                className="cursor-pointer rounded-6 px-8 py-4 text-caption font-medium text-gray-700 hover:text-gray-900 aria-pressed:bg-gray-75 aria-pressed:text-blue-700 aria-pressed:shadow-xs dark:aria-pressed:bg-gray-300 dark:aria-pressed:text-blue-400"
+              >
+                {key === 'kd' ? <Trans>K/D</Trans> : <Trans>ADR</Trans>}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="flex h-match-chart items-end justify-center gap-4 border-b border-gray-300 bg-linear-to-t from-blue-500/5 to-transparent">
+          {data.recent12.map((item, index) => {
+            const value = samples[index];
+            const label = value === null ? '—' : value.toFixed(mode === 'kd' ? 2 : 0);
+            const active = item === activeItem;
             return (
               <button
                 key={item.id}
                 type="button"
-                aria-label={`${item.mapName} ${item.platform} ${item.myScore}:${item.enemyScore}`}
+                aria-label={[
+                  item.mapName,
+                  item.platform,
+                  item.myScore !== undefined && item.enemyScore !== undefined
+                    ? `${item.myScore}:${item.enemyScore}`
+                    : '',
+                  mode,
+                  label,
+                ].join(' ')}
                 onMouseEnter={() => setHoveredId(item.id)}
                 onMouseLeave={() => setHoveredId(null)}
                 onFocus={() => setHoveredId(item.id)}
                 onBlur={() => setHoveredId(null)}
-                onClick={() => onBarClick(item)}
-                className={clsx(
-                  'flex h-full cursor-pointer flex-col justify-end gap-4 rounded-6 transition-opacity duration-85',
-                  isHovered || isPeak ? 'opacity-100' : 'opacity-85 hover:opacity-100',
-                )}
+                onClick={() => onOpen(item)}
+                className="flex h-full min-w-0 flex-1 cursor-pointer flex-col items-center justify-end gap-4 rounded-t-6 hover:bg-blue-500/5"
               >
                 <span
-                  className="block w-full rounded-6"
-                  style={{
-                    height: `${capPct}%`,
-                    backgroundImage:
-                      'repeating-linear-gradient(-45deg, rgba(56, 189, 248, 0.24) 0px, rgba(56, 189, 248, 0.24) 2px, rgba(255, 255, 255, 0.03) 2px, rgba(255, 255, 255, 0.03) 5px)',
-                  }}
-                />
+                  className={clsx(
+                    'text-caption tabular-nums',
+                    active ? 'font-semibold text-blue-700 dark:text-blue-400' : 'text-gray-700 max-lg:invisible',
+                  )}
+                >
+                  {label}
+                </span>
                 <span
-                  className={clsx('block w-full rounded-6', isPeak || isHovered ? 'bg-blue-500/45' : 'bg-blue-500/25')}
-                  style={{ height: `${midPct}%` }}
-                />
-                <span
-                  className={clsx('block w-full rounded-6', isPeak || isHovered ? 'bg-blue-500' : 'bg-blue-500/75')}
-                  style={{ height: `${basePct}%` }}
+                  className={clsx(
+                    'w-3/4 max-w-48 rounded-t-4',
+                    value === null
+                      ? 'border-t border-dashed border-gray-500'
+                      : active
+                        ? 'min-h-2 bg-blue-500'
+                        : 'min-h-2 bg-blue-500/50',
+                  )}
+                  style={{ height: `${value === null ? 0 : (value / maxVal) * 74}%` }}
                 />
               </button>
             );
           })}
         </div>
-
-        <div className="mt-16 grid grid-cols-3 gap-16 border-t border-t-gray-300/30 pt-12">
+        <div className="mt-12 grid grid-cols-3 gap-8">
           <div>
-            <div className="flex items-center gap-8 text-caption text-gray-600">
-              <span className="size-8 rounded-full bg-blue-500" aria-hidden="true" />
+            <div className="flex items-center gap-8 text-caption text-gray-700">
               <Trans>Avg ADR</Trans>
             </div>
-            <p className="mt-4 text-[18px] font-semibold text-gray-900 tabular-nums">
+            <p className="mt-4 text-body-strong font-semibold text-gray-900 tabular-nums">
               {data.avgAdr !== null ? data.avgAdr.toFixed(1) : '-'}
             </p>
           </div>
           <div>
-            <div className="flex items-center gap-8 text-caption text-gray-600">
-              <span className="size-8 rounded-full bg-blue-400/55" aria-hidden="true" />
+            <div className="flex items-center gap-8 text-caption text-gray-700">
               <Trans>Analyzed demos</Trans>
             </div>
-            <p className="mt-4 text-[18px] font-semibold text-gray-900 tabular-nums">
+            <p className="mt-4 text-body-strong font-semibold text-gray-900 tabular-nums">
               {analyzedCount}
-              <span className="ml-4 text-caption font-normal text-gray-600">/ {totalMatches}</span>
+              <span className="ml-4 text-caption font-normal text-gray-700">/ {totalMatches}</span>
             </p>
           </div>
           <div>
-            <div className="flex items-center gap-8 text-caption text-gray-600">
-              <span className="size-8 rounded-full bg-gray-500" aria-hidden="true" />
+            <div className="flex items-center gap-8 text-caption text-gray-700">
               <Trans>Match time</Trans>
             </div>
-            <p className="mt-4 text-[18px] font-semibold text-gray-900 tabular-nums">
+            <p className="mt-4 text-body-strong font-semibold text-gray-900 tabular-nums">
               <Trans>{totalHoursText}h</Trans>
             </p>
           </div>
         </div>
       </div>
 
-      {/* Right: Exact 4 Prototype KPIs — Avg K/D, Headshot %, KAST, Multi-kill Highlights */}
-      <div className="grid grid-cols-2 gap-16 py-8 lg:col-span-3 lg:flex lg:flex-col lg:justify-between lg:gap-12 lg:pl-16">
+      <div className="grid grid-cols-2 gap-12 *:flex *:flex-col *:justify-center *:gap-4 *:rounded-16 *:border *:border-gray-300/60 *:bg-gray-75 *:p-16 md:col-span-12 md:grid-cols-4 xl:col-span-3 xl:grid-cols-2">
         <div>
-          <div className="flex items-center gap-8 text-caption text-gray-600">
+          <div className="flex flex-wrap items-center gap-4 text-caption text-gray-700">
             <span>
               <Trans>Avg K/D</Trans>
             </span>
             {kdDeltaText && (
-              <span className={clsx('tabular-nums', (data.kdDelta ?? 0) >= 0 ? 'text-green-400' : 'text-red-400')}>
+              <span
+                className={clsx(
+                  'tabular-nums',
+                  (data.kdDelta ?? 0) >= 0 ? 'text-green-700 dark:text-green-400' : 'text-red-700 dark:text-red-400',
+                )}
+              >
                 {kdDeltaText}
               </span>
             )}
           </div>
-          <p className="mt-4 text-[24px] leading-tight font-semibold text-gray-900 tabular-nums">
+          <p className="mt-4 text-subtitle leading-tight font-semibold text-gray-900 tabular-nums">
             {data.avgKd !== null ? data.avgKd.toFixed(2) : '-'}
           </p>
         </div>
 
         <div>
-          <div className="flex items-center gap-8 text-caption text-gray-600">
+          <div className="flex items-center gap-8 text-caption text-gray-700">
             <span>
               <Trans>Headshot rate</Trans>
             </span>
           </div>
-          <p className="mt-4 text-[24px] leading-tight font-semibold text-gray-900 tabular-nums">
+          <p className="mt-4 text-subtitle leading-tight font-semibold text-gray-900 tabular-nums">
             {data.avgHsPercent !== null ? `${data.avgHsPercent.toFixed(1)}%` : '-'}
           </p>
         </div>
 
         <div>
-          <div className="flex items-center gap-8 text-caption text-gray-600">
+          <div className="flex items-center gap-8 text-caption text-gray-700">
             <span>
               <Trans>KAST</Trans>
             </span>
           </div>
-          <p className="mt-4 text-[24px] leading-tight font-semibold text-gray-900 tabular-nums">
+          <p className="mt-4 text-subtitle leading-tight font-semibold text-gray-900 tabular-nums">
             {data.avgKast !== null ? `${data.avgKast.toFixed(1)}%` : '-'}
           </p>
         </div>
@@ -431,17 +387,23 @@ export function DemosOverviewBento({ data }: { data: OverviewData }) {
         <button
           type="button"
           onClick={() => void navigate(window.csdm.isWindows ? RoutePath.StudioSelect : analyticsTargetPath)}
-          className="group cursor-pointer text-left transition-opacity hover:opacity-90"
+          className="group cursor-pointer text-left transition-colors hover:border-blue-500/60 hover:bg-blue-500/10"
         >
-          <div className="flex items-center gap-8 text-caption text-gray-600 group-hover:text-gray-800">
+          <div className="flex items-center gap-8 text-caption text-gray-700 group-hover:text-gray-800">
             <span>
               <Trans>Multi-kill rounds (3K+)</Trans>
             </span>
-            <span className="text-blue-400">
-              <Trans>Highlights</Trans>
-            </span>
+            <svg
+              viewBox="0 0 16 16"
+              className="size-16 shrink-0 fill-none text-blue-700 dark:text-blue-400"
+              stroke="currentColor"
+              strokeWidth="1.6"
+              aria-hidden="true"
+            >
+              <path d="m4 12 8-8M4 4h8v8" />
+            </svg>
           </div>
-          <p className="mt-4 text-[24px] leading-tight font-semibold text-gray-900 tabular-nums">
+          <p className="mt-4 text-subtitle leading-tight font-semibold text-gray-900 tabular-nums">
             <Trans>{multiKillRounds} rounds</Trans>
           </p>
         </button>
@@ -464,21 +426,19 @@ export function DemosMapPerformanceCard({
   }
 
   return (
-    <section className="flex flex-col justify-between rounded-20 border border-gray-300/30 bg-gray-75 p-20">
+    <section className="flex flex-col justify-between rounded-16 border border-gray-300/60 bg-gray-75 p-16">
       <div>
         <div className="mb-16 flex items-center justify-between gap-8">
-          <h2 className="text-[16px] font-medium text-gray-900">
+          <h2 className="text-body-strong text-gray-900">
             <Trans>Map performance</Trans>
           </h2>
-          <span className="text-caption text-gray-600">
+          <span className="text-caption text-gray-700">
             <Trans>Top maps</Trans>
           </span>
         </div>
 
-        <div className="flex flex-col gap-10">
+        <div className="grid grid-cols-1 gap-8 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-1">
           {mapStats.map((item) => {
-            const barWidth =
-              item.winRate ?? (item.avgKd !== null ? Math.min(100, Math.round((item.avgKd / 2) * 100)) : 50);
             const matchCount = item.total;
             const mapAdrVal = item.avgAdr !== null ? item.avgAdr.toFixed(0) : undefined;
             const mapKdVal = item.avgKd !== null ? item.avgKd.toFixed(2) : undefined;
@@ -487,18 +447,18 @@ export function DemosMapPerformanceCard({
                 key={item.mapName}
                 type="button"
                 onClick={() => onSelectMap(item.mapName)}
-                className="group flex cursor-pointer flex-col gap-8 rounded-12 px-10 py-8 text-left transition-colors duration-85 hover:bg-gray-100"
+                className="group flex min-w-0 cursor-pointer flex-col gap-8 rounded-8 p-8 text-left transition-colors duration-85 hover:bg-gray-100"
               >
                 <div className="flex items-center justify-between gap-10">
                   <div className="flex min-w-0 items-center gap-10">
                     <img
                       src={getMapThumbnailSrc(item.mapName, item.game)}
                       alt={item.mapName}
-                      className="h-32 w-[54px] shrink-0 rounded-8 object-cover"
+                      className="aspect-video h-32 shrink-0 rounded-8 object-cover"
                     />
                     <div className="min-w-0">
                       <p className="truncate text-body-strong text-gray-900">{item.mapName}</p>
-                      <p className="text-caption text-gray-600 tabular-nums">
+                      <p className="text-caption text-gray-700 tabular-nums">
                         <Trans>{matchCount} matches</Trans>
                         {mapAdrVal ? (
                           <>
@@ -519,18 +479,18 @@ export function DemosMapPerformanceCard({
                       'shrink-0 text-body-strong tabular-nums',
                       item.winRate !== null
                         ? item.winRate >= 50
-                          ? 'text-blue-400'
+                          ? 'text-blue-700 dark:text-blue-400'
                           : 'text-gray-700'
                         : 'text-gray-800',
                     )}
                   >
-                    {item.winRate !== null ? `${item.winRate}%` : item.avgKd !== null ? item.avgKd.toFixed(2) : '-'}
+                    {item.winRate !== null ? `${item.winRate}%` : '—'}
                   </span>
                 </div>
                 <div className="h-4 w-full overflow-hidden rounded-full bg-gray-100">
                   <div
                     className="h-full rounded-full bg-blue-500/80 transition-all duration-300 group-hover:bg-blue-500"
-                    style={{ width: `${Math.min(100, Math.max(8, barWidth))}%` }}
+                    style={{ width: `${item.winRate ?? 0}%` }}
                   />
                 </div>
               </button>

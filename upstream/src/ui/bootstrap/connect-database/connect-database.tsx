@@ -35,13 +35,13 @@ function DatabaseSchemaVersionMismatch() {
     <div>
       <p>
         <Trans>
-          It looks like you installed an older version of CS Demo Manager and the current database schema is not
-          compatible with it.
+          It looks like you installed an older version of DemoCraft and the current database schema is not compatible
+          with it.
         </Trans>
       </p>
       <p>
         <Trans>
-          You can either update CS Demo Manager to the latest version or reset the database to start from scratch.
+          You can either update DemoCraft to the latest version or reset the database to start from scratch.
         </Trans>
       </p>
 
@@ -74,8 +74,8 @@ function EmbeddedDatabaseVersionMismatch({ onDataDeleted }: EmbeddedDatabaseVers
     <div className="flex flex-col gap-y-8">
       <p>
         <Trans>
-          The existing data was created by a different PostgreSQL version than the one bundled with this version of CS
-          Demo Manager, it cannot be read.
+          The existing data was created by a different PostgreSQL version than the one bundled with this version of
+          DemoCraft, it cannot be read.
         </Trans>
       </p>
       <p>
@@ -107,8 +107,8 @@ function ErrorHint({ error: { code, message }, onEmbeddedDataDeleted }: ErrorHin
       return (
         <p>
           <Trans>
-            The PostgreSQL binaries bundled with CS Demo Manager are missing, reinstall the application or use an
-            external server.
+            The PostgreSQL binaries bundled with DemoCraft are missing, reinstall the application or use an external
+            server.
           </Trans>
         </p>
       );
@@ -249,7 +249,7 @@ export function ConnectDatabase() {
               <Trans>Database</Trans>
             </h1>
             <p id={descriptionId} className="text-gray-800">
-              <Trans>Choose where CS Demo Manager stores its data.</Trans>
+              <Trans>Choose where DemoCraft stores its data.</Trans>
             </p>
           </div>
           {renderError()}

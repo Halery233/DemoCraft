@@ -1,7 +1,7 @@
 import React from 'react';
 import { useLingui } from '@lingui/react/macro';
 import { renderToString } from 'react-dom/server';
-import { useLocale } from 'csdm/ui/settings/ui/use-locale';
+import { useUiSettings } from 'csdm/ui/settings/ui/use-ui-settings';
 import type { ChartOption, ChartTextStyle } from 'csdm/ui/hooks/use-chart';
 import { useChart } from 'csdm/ui/hooks/use-chart';
 import { CompetitiveRank } from 'csdm/common/types/counter-strike';
@@ -13,15 +13,16 @@ export function PlayerCompetitiveRankHistory() {
   const { competitiveRankHistory } = usePlayer();
   const { t } = useLingui();
   const colors = useChartColors();
-  const locale = useLocale();
+  const { locale, dateTimezone } = useUiSettings();
   const getWinCountTranslation = useGetWinCountTranslation();
+  const dateFormat = new Intl.DateTimeFormat(locale, { dateStyle: 'short', timeZone: dateTimezone });
   const richConfig: { [rank: number]: ChartTextStyle } = {};
 
   const ranks = Object.values(CompetitiveRank).filter((rank) => rank !== CompetitiveRank.Unknown);
   for (const rankNumber of ranks) {
     richConfig[rankNumber] = {
-      height: 30,
-      width: 70,
+      height: 22,
+      width: 52,
       backgroundColor: {
         image: window.csdm.getRankImageSrc(rankNumber),
       },
@@ -30,6 +31,7 @@ export function PlayerCompetitiveRankHistory() {
 
   const option: ChartOption = {
     tooltip: {
+      confine: true,
       backgroundColor: colors.tooltipBackgroundColor,
       borderColor: colors.tooltipBorderColor,
       textStyle: {
@@ -41,11 +43,7 @@ export function PlayerCompetitiveRankHistory() {
         };
         const [matchDate, rank, previousRank, winCount] = data;
 
-        const date = new Intl.DateTimeFormat(locale, {
-          year: 'numeric',
-          month: 'numeric',
-          day: 'numeric',
-        }).format(new Date(matchDate));
+        const date = dateFormat.format(new Date(matchDate));
 
         return renderToString(
           <div className="flex flex-col gap-y-4">
@@ -93,24 +91,23 @@ export function PlayerCompetitiveRankHistory() {
         },
       },
       axisLabel: {
-        formatter: (timestamp: number) => {
-          return new Intl.DateTimeFormat(locale, {
-            year: 'numeric',
-            month: 'numeric',
-            day: 'numeric',
-          }).format(new Date(timestamp));
-        },
+        color: colors.axisColor,
+        hideOverlap: true,
+        formatter: (timestamp: number) => dateFormat.format(timestamp),
       },
     },
     yAxis: {
-      type: 'category',
+      type: 'value',
+      min: CompetitiveRank.SilverI,
+      max: CompetitiveRank.GlobalElite,
+      interval: 1,
       name: t({
         context: 'Chart axis label',
         message: 'Rank',
       }),
       axisLabel: {
         rich: richConfig,
-        formatter: (value: string) => {
+        formatter: (value: number) => {
           return '{' + value + '| }';
         },
       },
@@ -125,7 +122,6 @@ export function PlayerCompetitiveRankHistory() {
           color: colors.axisColor,
         },
       },
-      data: ranks,
     },
     series: [
       {
@@ -136,14 +132,6 @@ export function PlayerCompetitiveRankHistory() {
         data: competitiveRankHistory.map((history) => {
           return [history.matchDate, history.rank, history.oldRank, history.winCount];
         }),
-        label: {
-          show: true,
-          distance: 8,
-          color: colors.labelTextColor,
-        },
-        labelLayout: {
-          hideOverlap: true,
-        },
       },
     ],
   };

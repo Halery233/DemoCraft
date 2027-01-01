@@ -10,13 +10,21 @@ import type {
 } from 'csdm/server/handlers/renderer-process/video/studio-handler';
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import { Button, ButtonVariant } from 'csdm/ui/components/buttons/button';
+import { Popover, PopoverContent, PopoverTrigger } from 'csdm/ui/components/popover/popover';
 import { RevealButton } from 'csdm/ui/components/buttons/reveal-button';
-import { Switch } from 'csdm/ui/components/inputs/switch';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { RoutePath } from 'csdm/ui/routes-paths';
 import { useSettingsOverlay } from 'csdm/ui/settings/use-settings-overlay';
 import { SettingsCategory } from 'csdm/ui/settings/settings-category';
 import { SETTINGS_ELEMENT_ID } from 'csdm/ui/shared/element-ids';
+import { createTimelineSaver, type SaveState } from './editor/timeline-saver';
+import {
+  clearUnsavedEdits,
+  findUnsavedEdits,
+  keepUnsavedEdits,
+  releaseSavedEdits,
+  stampEdit,
+} from './editor/unsaved-edits';
 import { isStudioPhaseActive } from './studio-shared';
 import {
   buildLiteCutProjectBody,
@@ -27,17 +35,16 @@ import {
   createInitialDocument,
   freezeFrameAtTime,
   generateKillOverlaysForDoc,
-  getClipTimelineDuration,
-  getDocumentTotalDuration,
+  formatTimecode,
+  getVideoDuration,
   getTimelineDisplayDuration,
   nextEditorId,
   normalizeDocAudioClips,
+  renameEditorProject,
   repackClips,
   reorderClipsInDoc,
-  sanitizeOutputBaseName,
   splitAudioClipAtTime,
   splitClipAtPlayhead,
-  stripVideoExtension,
   syncTransitions,
   TEXT_PRESETS,
   type EditorAudioClip,
@@ -49,24 +56,57 @@ import {
   type EditorSelection,
   type EditorTextOverlay,
   type EditorTransition,
-  type FrameBlendMode,
-  type FrameBlendStrength,
   type LiteCutCanvasId,
-  type LiteCutEncoder,
   type LiteCutFilterId,
-  type LiteCutOutputFormat,
   type LiteCutTextPresetId,
   type LiteCutTransitionType,
 } from './editor/editor-types';
+import { playheadAfterEdit, stepTimelineFrame } from './editor/editor-time';
 import { EditorCanvas } from './editor/editor-canvas';
 import { EditorMediaPanel } from './editor/editor-media-panel';
 import { EditorInspector } from './editor/editor-inspector';
 import { EditorTimeline } from './editor/editor-timeline';
 import { EditorTooltip } from './editor/editor-tooltip';
-import { ProSlider } from './editor/pro-slider';
+import { EditorExportDialog } from './editor/editor-export-dialog';
+import { EditorRecovery, type EditorRecoveryState } from './editor/editor-recovery';
 import { createPlaybackClock } from './editor/playback-clock';
 
+function getPanelLayout() {
+  if (window.innerWidth < 768) return 'overlay';
+  return window.innerWidth < 1100 ? 'single' : 'both';
+}
+
+function subscribeToLayout(onChange: () => void) {
+  window.addEventListener('resize', onChange);
+  return () => window.removeEventListener('resize', onChange);
+}
+
+const videoExtensions = ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'];
+const audioExtensions = ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'];
+
 let cachedEditorJobs: LibraryJob[] | undefined;
+
+function prepareDocument(stored: EditorDocument, projectId: string, jobs: LibraryJob[]): EditorDocument {
+  // Kill markers come from the recording queues when the project does not have them.
+  const markersByPath = new Map<string, StudioMedia['killMarkers']>();
+  for (const job of jobs) {
+    for (const m of job.media) {
+      if (m.kind === 'clip' && m.killMarkers?.length) {
+        markersByPath.set(m.path, m.killMarkers);
+      }
+    }
+  }
+  return {
+    ...stored,
+    jobId: projectId,
+    clips: repackClips(
+      stored.clips.map((c) => ({
+        ...c,
+        killMarkers: c.killMarkers?.length ? c.killMarkers : (markersByPath.get(c.filePath) ?? []),
+      })),
+    ),
+  };
+}
 
 export function StudioEditor() {
   const client = useWebSocketClient();
@@ -82,6 +122,22 @@ export function StudioEditor() {
   const [past, setPast] = useState<EditorDocument[]>([]);
   const [future, setFuture] = useState<EditorDocument[]>([]);
   const [selection, setSelection] = useState<EditorSelection>({ kind: 'none' });
+  const layout = React.useSyncExternalStore(subscribeToLayout, getPanelLayout);
+  const [actionsOpen, setActionsOpen] = useState(false);
+  const [panels, setPanels] = useState({ media: true, inspector: true });
+  const [compactPanel, setCompactPanel] = useState<'media' | 'inspector' | null | undefined>();
+  const singlePanel = compactPanel === undefined ? (layout === 'single' ? 'media' : null) : compactPanel;
+  const mediaOpen = layout === 'both' ? panels.media : singlePanel === 'media';
+  const inspectorOpen = layout === 'both' ? panels.inspector : singlePanel === 'inspector';
+  const togglePanel = (panel: 'media' | 'inspector') => {
+    if (layout === 'both') {
+      setPanels((current) => ({ ...current, [panel]: !current[panel] }));
+    } else {
+      setCompactPanel(singlePanel === panel ? null : panel);
+    }
+  };
+  const playButtonRef = useRef<HTMLButtonElement>(null);
+  const deleteDialog = useRef<HTMLDialogElement>(null);
   const [showCanvasPanel, setShowCanvasPanel] = useState(false);
   const [clock] = useState(() => createPlaybackClock(0));
   const [playheadSec, setPlayheadSec] = useState(0);
@@ -93,16 +149,43 @@ export function StudioEditor() {
   const [isImporting, setIsImporting] = useState(false);
   const [showExportModal, setShowExportModal] = useState(false);
   const [isRenamingProject, setIsRenamingProject] = useState(false);
+  const renameInput = useRef<HTMLInputElement>(null);
   const [renameDraft, setRenameDraft] = useState('');
   const [error, setError] = useState<React.ReactNode>();
   const [exportSuccessPath, setExportSuccessPath] = useState<string>();
   const [exportSuccessElapsedSec, setExportSuccessElapsedSec] = useState<number>();
   const [liveExportElapsedSec, setLiveExportElapsedSec] = useState<number>(0);
-  const [saveState, setSaveState] = useState<'idle' | 'saving' | 'saved'>('idle');
-  const loadedProjectIdRef = useRef<string | null>(null);
+  const [saveState, setSaveState] = useState<SaveState>('idle');
+  const [recovery, setRecovery] = useState<EditorRecoveryState>();
+  const currentDoc = useRef<EditorDocument | null>(null);
+  const changingProject = useRef(false);
+  const [switching, setSwitching] = useState(false);
   const wasExportingRef = useRef(false);
   const exportStartedAtRef = useRef<number | null>(null);
-  const saveTimerRef = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
+  const saver = useMemo(
+    () =>
+      createTimelineSaver<EditorDocument>(async (snapshot) => {
+        const reply = await client.send({
+          name: RendererClientMessageName.StudioSaveTimeline,
+          payload: { jobId: snapshot.jobId, document: snapshot as unknown as Record<string, unknown> },
+        });
+        if (!reply.ok) throw new Error('Timeline save rejected');
+        releaseSavedEdits(snapshot);
+        setProjects((prev) =>
+          prev.map((p) =>
+            p.id === snapshot.jobId
+              ? {
+                  ...p,
+                  name: snapshot.name || p.name,
+                  clipCount: snapshot.clips.length,
+                  durationSec: getTimelineDisplayDuration(snapshot),
+                }
+              : p,
+          ),
+        );
+      }, setSaveState),
+    [client],
+  );
   const initializedRef = useRef(false);
 
   const activeProject = useMemo(
@@ -130,34 +213,36 @@ export function StudioEditor() {
   const successElapsedLabel =
     exportSuccessElapsedSec !== undefined ? formatElapsedLabel(exportSuccessElapsedSec) : undefined;
 
-  const refreshProjects = useCallback(async () => {
-    try {
-      const list = await client.send({ name: RendererClientMessageName.StudioListProjects });
-      setProjects(list);
-      const current = list.find((p) => p.id === activeProjectId) ?? list[0];
-      const nowExporting = Boolean(current && isStudioPhaseActive(current.phase));
-      const was = wasExportingRef.current;
-      wasExportingRef.current = nowExporting;
-      if (was && !nowExporting && current) {
-        if (current.phase === 'failed') {
-          setError(current.error || <Trans>Export failed. Check FFmpeg settings and try again.</Trans>);
-        } else if (current.phase === 'completed') {
-          setError(undefined);
-          if (current.lastExportPath) {
-            setExportSuccessPath(current.lastExportPath);
+  const refreshProjects = useCallback(
+    async (signal?: AbortSignal) => {
+      try {
+        const list = await client.send({ name: RendererClientMessageName.StudioListProjects });
+        if (signal?.aborted || currentDoc.current?.jobId !== activeProjectId) return;
+        setProjects(list);
+        const current = list.find((p) => p.id === activeProjectId) ?? list[0];
+        const nowExporting = Boolean(current && isStudioPhaseActive(current.phase));
+        const was = wasExportingRef.current;
+        wasExportingRef.current = nowExporting;
+        if (was && !nowExporting && current) {
+          if (current.phase === 'failed') {
+            setError(current.error || <Trans>Export failed. Check FFmpeg settings and try again.</Trans>);
+          } else if (current.phase === 'completed') {
+            setError(undefined);
+            if (current.lastExportPath) {
+              setExportSuccessPath(current.lastExportPath);
+            }
+            const fallbackElapsed =
+              exportStartedAtRef.current !== null ? (Date.now() - exportStartedAtRef.current) / 1000 : undefined;
+            setExportSuccessElapsedSec(current.elapsedSeconds ?? fallbackElapsed);
           }
-          const fallbackElapsed =
-            exportStartedAtRef.current !== null ? (Date.now() - exportStartedAtRef.current) / 1000 : undefined;
-          setExportSuccessElapsedSec(current.elapsedSeconds ?? fallbackElapsed);
+          exportStartedAtRef.current = null;
         }
-        exportStartedAtRef.current = null;
+      } catch (err) {
+        if (!signal?.aborted && currentDoc.current?.jobId === activeProjectId) setError(String(err));
       }
-      return list;
-    } catch (err) {
-      setError(String(err));
-      return [];
-    }
-  }, [client, activeProjectId]);
+    },
+    [client, activeProjectId],
+  );
 
   const refreshConfig = useCallback(async () => {
     try {
@@ -254,135 +339,165 @@ export function StudioEditor() {
       const initialElapsed = activeProject?.elapsedSeconds ?? 0;
       exportStartedAtRef.current = Date.now() - initialElapsed * 1000;
     }
-    const pollTimer = window.setInterval(() => {
-      void refreshProjects();
-    }, 600);
+    const controller = new AbortController();
+    const poll = async () => {
+      await refreshProjects(controller.signal);
+      if (!controller.signal.aborted) pollTimer = window.setTimeout(() => void poll(), 600);
+    };
+    let pollTimer = window.setTimeout(() => void poll(), 600);
     const clockTimer = window.setInterval(() => {
       if (exportStartedAtRef.current !== null) {
         setLiveExportElapsedSec((Date.now() - exportStartedAtRef.current) / 1000);
       }
     }, 500);
     return () => {
-      window.clearInterval(pollTimer);
+      controller.abort();
+      window.clearTimeout(pollTimer);
       window.clearInterval(clockTimer);
     };
   }, [isExporting, refreshProjects, activeProject?.elapsedSeconds]);
 
+  const openDocument = useCallback(
+    (next: EditorDocument) => {
+      currentDoc.current = next;
+      setDoc(next);
+      setPast([]);
+      setFuture([]);
+      setSelection({ kind: 'none' });
+      setShowCanvasPanel(false);
+      clock.set(0);
+      setPlayheadSec(0);
+      setSeekVersion((v) => v + 1);
+      setIsPlaying(false);
+      setStandalonePreview(null);
+    },
+    [clock],
+  );
+
   // Load active project document whenever activeProjectId changes
   useEffect(() => {
-    if (!activeProjectId) return;
-    if (loadedProjectIdRef.current === activeProjectId && doc?.jobId === activeProjectId) {
-      return;
-    }
-    loadedProjectIdRef.current = activeProjectId;
+    if (!activeProjectId || recovery) return;
+    if (doc?.jobId === activeProjectId) return;
     let cancelled = false;
     void (async () => {
       try {
-        const saved = await client.send({
+        const result = await client.send({
           name: RendererClientMessageName.StudioLoadTimeline,
           payload: activeProjectId,
         });
         if (cancelled) return;
-        // Build lookup map of kill markers across ALL recording queues
-        const markersByPath = new Map<string, StudioMedia['killMarkers']>();
-        for (const job of jobs) {
-          for (const m of job.media) {
-            if (m.kind === 'clip' && m.killMarkers?.length) {
-              markersByPath.set(m.path, m.killMarkers);
-            }
-          }
+        const kept = result.status === 'missing' ? undefined : result;
+        const stored = (kept?.status === 'ready' ? kept.document : kept?.backup) as EditorDocument | undefined;
+        if (!kept || (stored && stored.version !== 1)) {
+          setError(<Trans>An error occurred</Trans>);
+          return;
         }
-        if (saved && saved.version === 1 && Array.isArray(saved.clips)) {
-          const parsed = saved as unknown as EditorDocument;
-          const hydrated: EditorDocument = {
-            ...parsed,
-            jobId: activeProjectId,
-            clips: repackClips(
-              parsed.clips.map((c) => ({
-                ...c,
-                killMarkers: c.killMarkers?.length ? c.killMarkers : (markersByPath.get(c.filePath) ?? []),
-              })),
-            ),
-          };
-          setDoc(hydrated);
-        } else {
-          const summary = projects.find((p) => p.id === activeProjectId);
-          setDoc(createBlankDocument(activeProjectId, summary?.name || t`Untitled project`));
+        const edits = findUnsavedEdits(activeProjectId, stored);
+        if (kept.status === 'damaged') {
+          setRecovery({ kind: 'damaged', version: edits ?? stored, edits });
+        } else if (stored && edits) {
+          setRecovery({ kind: 'unsaved', saved: stored, edits });
+        } else if (stored) {
+          openDocument(prepareDocument(stored, activeProjectId, jobs));
         }
-        setPast([]);
-        setFuture([]);
-        setSelection({ kind: 'none' });
-        setShowCanvasPanel(false);
-        clock.set(0);
-        setPlayheadSec(0);
-        setSeekVersion((v) => v + 1);
-        setIsPlaying(false);
-        setStandalonePreview(null);
-      } catch {
-        if (!cancelled) {
-          setDoc(createBlankDocument(activeProjectId, t`Untitled project`));
-        }
+      } catch (err) {
+        if (!cancelled) setError(String(err));
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [activeProjectId, client, clock, doc?.jobId, jobs, projects, t]);
+  }, [activeProjectId, client, doc?.jobId, jobs, openDocument, recovery]);
 
-  const scheduleAutosave = useCallback(
-    (nextDoc: EditorDocument) => {
-      if (saveTimerRef.current) {
-        clearTimeout(saveTimerRef.current);
-      }
-      setSaveState('saving');
-      saveTimerRef.current = setTimeout(() => {
-        void client
-          .send({
-            name: RendererClientMessageName.StudioSaveTimeline,
-            payload: { jobId: nextDoc.jobId, document: nextDoc as unknown as Record<string, unknown> },
-          })
-          .then(() => {
-            setSaveState('saved');
-            setProjects((prev) =>
-              prev.map((p) =>
-                p.id === nextDoc.jobId
-                  ? {
-                      ...p,
-                      name: nextDoc.name || p.name,
-                      clipCount: nextDoc.clips.length,
-                      durationSec: getDocumentTotalDuration(nextDoc),
-                    }
-                  : p,
-              ),
-            );
-          })
-          .catch(() => setSaveState('idle'));
-      }, 500);
+  useEffect(
+    () => () => {
+      void saver.flush();
     },
-    [client],
+    [saver],
   );
 
-  useEffect(() => {
-    return () => {
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
-    };
-  }, []);
+  const applyEdit = useCallback(
+    (next: EditorDocument) => {
+      const end = getTimelineDisplayDuration(next);
+      const now = clock.get();
+      const previousEnd = now === end && currentDoc.current ? getTimelineDisplayDuration(currentDoc.current) : end;
+      const position = playheadAfterEdit(now, previousEnd, end, next.output.fps);
+      if (position !== now) {
+        clock.set(position);
+        setPlayheadSec(position);
+        setSeekVersion((v) => v + 1);
+        setIsPlaying(false);
+      }
+      const edited = stampEdit(next, currentDoc.current);
+      currentDoc.current = edited;
+      setDoc(edited);
+      keepUnsavedEdits(edited);
+      saver.schedule(edited);
+    },
+    [saver, clock],
+  );
 
   const commitDoc = useCallback(
     (updater: (current: EditorDocument) => EditorDocument, recordHistory = true) => {
-      setDoc((current) => {
-        if (!current) return current;
-        const next = updater(current);
-        if (next === current) return current;
-        if (recordHistory) {
-          setPast((prev) => [...prev.slice(-39), current]);
-          setFuture([]);
-        }
-        scheduleAutosave(next);
-        return next;
-      });
+      const current = currentDoc.current;
+      if (!current || current.jobId !== activeProjectId || changingProject.current) return;
+      const next = updater(current);
+      if (next === current || next.jobId !== current.jobId) return;
+      if (recordHistory) {
+        setPast((prev) => [...prev.slice(-39), current]);
+        setFuture([]);
+      }
+      applyEdit(next);
     },
-    [scheduleAutosave],
+    [activeProjectId, applyEdit],
+  );
+
+  useEffect(() => {
+    if (!isRenamingProject) return;
+    // Wait for the popover to return focus to its trigger before starting inline editing.
+    const frame = requestAnimationFrame(() => {
+      renameInput.current?.focus();
+      renameInput.current?.select();
+    });
+    return () => cancelAnimationFrame(frame);
+  }, [isRenamingProject]);
+
+  const commitRenameProject = useCallback(() => {
+    setIsRenamingProject(false);
+    commitDoc((current) => renameEditorProject(current, renameDraft.trim()));
+  }, [renameDraft, commitDoc]);
+
+  const afterSave = useCallback(
+    async (action: () => void | Promise<void>) => {
+      if (changingProject.current || busy || isImporting) return;
+      if (isRenamingProject) commitRenameProject();
+      changingProject.current = true;
+      setSwitching(true);
+      try {
+        if (await saver.flush()) await action();
+      } finally {
+        changingProject.current = false;
+        setSwitching(false);
+      }
+    },
+    [busy, isImporting, saver, isRenamingProject, commitRenameProject],
+  );
+
+  const selectProject = useCallback(
+    (id: string) => {
+      currentDoc.current = null;
+      wasExportingRef.current = false;
+      exportStartedAtRef.current = null;
+      setLiveExportElapsedSec(0);
+      setDoc(null);
+      setRecovery(undefined);
+      setSaveState('idle');
+      setActiveProjectId(id);
+      setParams({ project: id }, { replace: true });
+      setExportSuccessPath(undefined);
+      setError(undefined);
+    },
+    [setParams],
   );
 
   const handleCreateProject = useCallback(async () => {
@@ -398,15 +513,11 @@ export function StudioEditor() {
         },
       });
       setProjects((prev) => [created.summary, ...prev]);
-      loadedProjectIdRef.current = null;
-      setActiveProjectId(created.id);
-      setParams({ project: created.id }, { replace: true });
-      setExportSuccessPath(undefined);
-      setError(undefined);
+      selectProject(created.id);
     } catch (err) {
       setError(String(err));
     }
-  }, [client, projects.length, setParams, t]);
+  }, [client, projects.length, selectProject, t]);
 
   const handleDeleteCurrentProject = useCallback(async () => {
     if (!activeProjectId || isExporting) return;
@@ -416,12 +527,11 @@ export function StudioEditor() {
         payload: activeProjectId,
       });
       if (!res.ok) return;
+      clearUnsavedEdits(activeProjectId);
       const remaining = projects.filter((p) => p.id !== activeProjectId);
       if (remaining.length > 0) {
         setProjects(remaining);
-        loadedProjectIdRef.current = null;
-        setActiveProjectId(remaining[0].id);
-        setParams({ project: remaining[0].id }, { replace: true });
+        selectProject(remaining[0].id);
       } else {
         const defaultName = t`Untitled project 1`;
         const blank = createBlankDocument('', defaultName);
@@ -430,45 +540,109 @@ export function StudioEditor() {
           payload: { name: defaultName, document: blank as unknown as Record<string, unknown> },
         });
         setProjects([created.summary]);
-        loadedProjectIdRef.current = null;
-        setActiveProjectId(created.id);
-        setParams({ project: created.id }, { replace: true });
+        selectProject(created.id);
       }
-      setExportSuccessPath(undefined);
-      setError(undefined);
     } catch (err) {
       setError(String(err));
     }
-  }, [activeProjectId, isExporting, client, projects, setParams, t]);
+  }, [activeProjectId, isExporting, client, projects, selectProject, t]);
 
-  const commitRenameProject = useCallback(() => {
-    const trimmed = renameDraft.trim();
-    setIsRenamingProject(false);
-    if (!trimmed || !doc) return;
-    commitDoc((current) => ({ ...current, name: trimmed }), false);
-  }, [renameDraft, doc, commitDoc]);
+  const recoverProject = async () => {
+    if (!activeProjectId || !recovery) return;
+    if (recovery.kind === 'unsaved') {
+      const saved = prepareDocument(recovery.saved, activeProjectId, jobs);
+      openDocument(saved);
+      // The saved version stays one undo away.
+      setPast([saved]);
+      applyEdit(prepareDocument(recovery.edits, activeProjectId, jobs));
+      setRecovery(undefined);
+      return;
+    }
+    const reply = await client.send({
+      name: RendererClientMessageName.StudioRestoreTimeline,
+      payload: { jobId: activeProjectId, document: recovery.edits as unknown as Record<string, unknown> | undefined },
+    });
+    if (!reply.ok) {
+      setError(<Trans>The project could not be restored.</Trans>);
+      return;
+    }
+    setProjects((prev) => prev.map((p) => (p.id === activeProjectId ? { ...p, damaged: false } : p)));
+    setError(undefined);
+    setRecovery(undefined);
+  };
+
+  const discardUnsavedEdits = () => {
+    if (!activeProjectId || recovery?.kind !== 'unsaved') return;
+    clearUnsavedEdits(activeProjectId);
+    openDocument(prepareDocument(recovery.saved, activeProjectId, jobs));
+    setRecovery(undefined);
+  };
+
+  const openAnotherProject = async () => {
+    const other = projects.find((p) => p.id !== activeProjectId && !p.damaged);
+    if (other) selectProject(other.id);
+    else await handleCreateProject();
+  };
+
+  const runRecovery = async (action: () => Promise<void>) => {
+    setBusy(true);
+    try {
+      await action();
+    } catch (err) {
+      setError(String(err));
+    } finally {
+      setBusy(false);
+    }
+  };
+
+  const restoreEdit = useCallback(
+    (snapshot: EditorDocument) => {
+      applyEdit(snapshot);
+      // The selection may refer to content removed by this history step.
+      setSelection((selected) => {
+        switch (selected.kind) {
+          case 'clip':
+            if (snapshot.clips.some((clip) => clip.id === selected.id)) return selected;
+            break;
+          case 'overlay':
+            if (snapshot.overlays.some((overlay) => overlay.id === selected.id)) return selected;
+            break;
+          case 'transition':
+            if (
+              snapshot.transitions.some(
+                (tr) => tr.fromClipId === selected.fromClipId && tr.toClipId === selected.toClipId,
+              )
+            )
+              return selected;
+            break;
+          case 'bgm':
+            if (normalizeDocAudioClips(snapshot).some((clip) => !selected.id || clip.id === selected.id))
+              return selected;
+            break;
+          case 'none':
+            return selected;
+        }
+        return { kind: 'none' };
+      });
+    },
+    [applyEdit],
+  );
 
   const undo = useCallback(() => {
-    setPast((prev) => {
-      const previous = prev.at(-1);
-      if (!previous || !doc) return prev;
-      setFuture((f) => [doc, ...f.slice(0, 39)]);
-      setDoc(previous);
-      scheduleAutosave(previous);
-      return prev.slice(0, -1);
-    });
-  }, [doc, scheduleAutosave]);
+    const previous = past.at(-1);
+    if (!previous || !doc || changingProject.current || previous.jobId !== doc.jobId) return;
+    setFuture((f) => [doc, ...f.slice(0, 39)]);
+    restoreEdit(previous);
+    setPast(past.slice(0, -1));
+  }, [doc, past, restoreEdit]);
 
   const redo = useCallback(() => {
-    setFuture((prev) => {
-      const next = prev[0];
-      if (!next || !doc) return prev;
-      setPast((p) => [...p.slice(-39), doc]);
-      setDoc(next);
-      scheduleAutosave(next);
-      return prev.slice(1);
-    });
-  }, [doc, scheduleAutosave]);
+    const next = future[0];
+    if (!next || !doc || changingProject.current || next.jobId !== doc.jobId) return;
+    setPast((p) => [...p.slice(-39), doc]);
+    restoreEdit(next);
+    setFuture(future.slice(1));
+  }, [doc, future, restoreEdit]);
 
   const onUpdateClip = useCallback(
     (id: string, patch: Partial<EditorClip>) => {
@@ -491,11 +665,11 @@ export function StudioEditor() {
   );
 
   const onTrimClip = useCallback(
-    (id: string, trimIn: number, trimOut: number) => {
+    (id: string, trimIn: number, trimOut: number, recordHistory: boolean) => {
       commitDoc((current) => {
         const clips = repackClips(current.clips.map((c) => (c.id === id ? { ...c, trimIn, trimOut } : c)));
         return { ...current, clips };
-      }, false);
+      }, recordHistory);
     },
     [commitDoc],
   );
@@ -571,24 +745,18 @@ export function StudioEditor() {
   );
 
   const onSplitAtTime = useCallback(
-    (targetSec: number, preferredTrack?: 'video' | 'audio') => {
+    (targetSec: number, preferredTrack?: 'video' | 'audio', audioId?: string) => {
       if (!doc) return;
-      const safeSec = Math.round(targetSec * 100) / 100;
-      const selectedAudioId = selection.kind === 'bgm' ? selection.id : undefined;
+      const safeSec = Math.round(targetSec * 1000) / 1000;
+      const selectedAudioId = audioId ?? (selection.kind === 'bgm' ? selection.id : undefined);
 
-      const shouldTryAudioFirst =
+      const splitAudio =
         preferredTrack === 'audio' ||
-        (preferredTrack !== 'video' &&
-          selection.kind === 'bgm' &&
-          canSplitAudioClipAtTime(doc, safeSec, selectedAudioId)) ||
-        (preferredTrack !== 'video' && !canSplitClipAtTime(doc, safeSec) && canSplitAudioClipAtTime(doc, safeSec));
+        (!preferredTrack &&
+          (selection.kind === 'bgm' || (!canSplitClipAtTime(doc, safeSec) && canSplitAudioClipAtTime(doc, safeSec))));
 
-      if (shouldTryAudioFirst) {
-        const { doc: next, newAudioClipId } = splitAudioClipAtTime(
-          doc,
-          safeSec,
-          preferredTrack === 'audio' ? undefined : selectedAudioId,
-        );
+      if (splitAudio) {
+        const { doc: next, newAudioClipId } = splitAudioClipAtTime(doc, safeSec, selectedAudioId);
         if (newAudioClipId) {
           setIsPlaying(false);
           setError(undefined);
@@ -601,7 +769,7 @@ export function StudioEditor() {
         }
       }
 
-      if (preferredTrack !== 'audio') {
+      if (!splitAudio) {
         const { doc: next, newClipId } = splitClipAtPlayhead(doc, safeSec);
         if (newClipId) {
           setIsPlaying(false);
@@ -625,7 +793,7 @@ export function StudioEditor() {
   const onFreezeAtTime = useCallback(
     (targetSec: number) => {
       if (!doc || doc.clips.length === 0) return;
-      const safeSec = Math.round(targetSec * 100) / 100;
+      const safeSec = Math.round(targetSec * 1000) / 1000;
       const { doc: next, frozenClipId } = freezeFrameAtTime(doc, safeSec, 2);
       if (frozenClipId) {
         setIsPlaying(false);
@@ -644,7 +812,7 @@ export function StudioEditor() {
     (presetId: LiteCutTextPresetId) => {
       const meta = TEXT_PRESETS.find((p) => p.id === presetId) ?? TEXT_PRESETS[0];
       const newId = nextEditorId('txt');
-      const liveSec = Math.round(clock.get() * 100) / 100;
+      const liveSec = Math.round(clock.get() * 1000) / 1000;
       commitDoc((current) => ({
         ...current,
         overlays: [
@@ -682,13 +850,13 @@ export function StudioEditor() {
   );
 
   const onMoveOverlay = useCallback(
-    (id: string, timelineStart: number, duration: number) => {
+    (id: string, timelineStart: number, duration: number, recordHistory: boolean) => {
       commitDoc(
         (current) => ({
           ...current,
           overlays: current.overlays.map((o) => (o.id === id ? { ...o, timelineStart, duration } : o)),
         }),
-        false,
+        recordHistory,
       );
     },
     [commitDoc],
@@ -791,7 +959,7 @@ export function StudioEditor() {
   const onFitAudioClipToVideoEnd = useCallback(
     (id: string) => {
       commitDoc((current) => {
-        const videoEnd = getDocumentTotalDuration(current);
+        const videoEnd = getVideoDuration(current);
         if (videoEnd <= 0.2) return current;
         const list = normalizeDocAudioClips(current);
         return {
@@ -803,7 +971,7 @@ export function StudioEditor() {
               clip.sourceDuration,
               Math.max(clip.trimIn + 0.2, clip.trimIn + (videoEnd - clip.timelineStart)),
             );
-            return { ...clip, trimOut: Math.round(maxTrimOut * 100) / 100 };
+            return { ...clip, trimOut: Math.round(maxTrimOut * 1000) / 1000 };
           }),
         };
       });
@@ -941,14 +1109,12 @@ export function StudioEditor() {
   const onImportLocalFiles = useCallback(
     async (filePaths: string[], insertIndex?: number) => {
       /* oxlint-disable lingui/no-unlocalized-strings */
-      const videoExts = new Set(['.mp4', '.mov', '.mkv', '.avi', '.webm', '.m4v']);
-      const audioExts = new Set(['.mp3', '.wav', '.m4a', '.aac', '.flac', '.ogg']);
       /* oxlint-enable lingui/no-unlocalized-strings */
       const supported = filePaths.filter((p) => {
         const dot = p.lastIndexOf('.');
         if (dot === -1) return false;
-        const ext = p.slice(dot).toLowerCase();
-        return videoExts.has(ext) || audioExts.has(ext);
+        const ext = p.slice(dot + 1).toLowerCase();
+        return videoExtensions.includes(ext) || audioExtensions.includes(ext);
       });
       if (supported.length === 0) {
         setError(<Trans>Unsupported file type. Drop MP4/MOV/MKV videos or MP3/WAV audio files.</Trans>);
@@ -962,13 +1128,13 @@ export function StudioEditor() {
         const probedAudios: EditorAudioClip[] = [];
         for (const filePath of supported) {
           const dot = filePath.lastIndexOf('.');
-          const ext = filePath.slice(dot).toLowerCase();
+          const ext = filePath.slice(dot + 1).toLowerCase();
           const info = await client.send({
             name: RendererClientMessageName.StudioProbeMedia,
             payload: filePath,
           });
           if (!info.ok || !info.path || !info.durationSec) continue;
-          if (audioExts.has(ext) || info.kind === 'audio') {
+          if (audioExtensions.includes(ext) || info.kind === 'audio') {
             probedAudios.push({
               id: nextEditorId('aud'),
               path: info.path,
@@ -1076,22 +1242,22 @@ export function StudioEditor() {
     [client, commitDoc],
   );
 
-  const onImportLocalVideo = useCallback(async () => {
+  const onImportLocalMedia = useCallback(async () => {
     const result = await window.csdm.showOpenDialog({
       properties: ['openFile', 'multiSelections'],
       /* oxlint-disable lingui/no-unlocalized-strings */
-      filters: [{ name: 'Videos', extensions: ['mp4', 'mov', 'mkv', 'avi', 'webm', 'm4v'] }],
+      filters: [{ name: t`Media`, extensions: [...videoExtensions, ...audioExtensions] }],
       /* oxlint-enable lingui/no-unlocalized-strings */
     });
     if (result.canceled || result.filePaths.length === 0) return;
     await onImportLocalFiles(result.filePaths);
-  }, [onImportLocalFiles]);
+  }, [onImportLocalFiles, t]);
 
   const onImportLocalBgm = useCallback(async () => {
     const result = await window.csdm.showOpenDialog({
       properties: ['openFile'],
       /* oxlint-disable lingui/no-unlocalized-strings */
-      filters: [{ name: 'Audio', extensions: ['mp3', 'wav', 'm4a', 'aac', 'flac', 'ogg'] }],
+      filters: [{ name: 'Audio', extensions: audioExtensions }],
       /* oxlint-enable lingui/no-unlocalized-strings */
     });
     const filePath = result.filePaths[0];
@@ -1112,69 +1278,128 @@ export function StudioEditor() {
     }
   }, [selection, doc, onDeleteClip, onDeleteOverlay, onDeleteAudioClip]);
 
-  const onExportMontage = useCallback(async () => {
-    if (!activeProjectId || !doc || doc.clips.length === 0 || busy || isExporting) return;
+  const cancelExport = async () => {
+    if (!activeProjectId || !isExporting || busy) return;
     setBusy(true);
-    setError(undefined);
-    setExportSuccessPath(undefined);
-    setExportSuccessElapsedSec(undefined);
-    setLiveExportElapsedSec(0);
-    setIsPlaying(false);
     try {
-      const cleanBaseName = sanitizeOutputBaseName(doc.output.filename, doc.name || 'democraft_montage');
-      const syncedDoc: EditorDocument = {
-        ...doc,
-        name: cleanBaseName,
-        output: {
-          ...doc.output,
-          filename: cleanBaseName,
-          format: doc.output.format ?? 'mp4',
-        },
-      };
-      setDoc(syncedDoc);
-      setProjects((prev) => prev.map((p) => (p.id === activeProjectId ? { ...p, name: cleanBaseName } : p)));
-      await client.send({
-        name: RendererClientMessageName.StudioSaveTimeline,
-        payload: { jobId: activeProjectId, document: syncedDoc as unknown as Record<string, unknown> },
-      });
-      const projectBody = buildLiteCutProjectBody(syncedDoc);
-      exportStartedAtRef.current = Date.now();
-      const reply = await client.send({
+      const result = await client.send({
         name: RendererClientMessageName.StudioControl,
-        payload: {
-          id: activeProjectId,
-          action: 'litecut-render',
-          options: { projectBody },
-        },
+        payload: { id: activeProjectId, action: 'cancel' },
       });
-      if (!reply.accepted) {
-        exportStartedAtRef.current = null;
-        setError(
-          reply.reason === 'busy' ? (
-            <Trans>Another recording or export task is currently running.</Trans>
-          ) : (
-            <Trans>Unable to start export right now.</Trans>
-          ),
-        );
-        return;
-      }
+      if (!result.accepted) setError(<Trans>The recording service could not perform this action.</Trans>);
       await refreshProjects();
     } catch (err) {
-      exportStartedAtRef.current = null;
       setError(String(err));
     } finally {
       setBusy(false);
     }
-  }, [activeProjectId, doc, busy, isExporting, client, refreshProjects]);
+  };
+
+  const onExportMontage = useCallback(
+    async (output: EditorOutputConfig) => {
+      if (
+        !activeProjectId ||
+        !doc ||
+        doc.clips.length === 0 ||
+        busy ||
+        isExporting ||
+        changingProject.current ||
+        isImporting
+      )
+        return;
+      setBusy(true);
+      setError(undefined);
+      setExportSuccessPath(undefined);
+      setExportSuccessElapsedSec(undefined);
+      setLiveExportElapsedSec(0);
+      setIsPlaying(false);
+      try {
+        const cleanBaseName = output.filename;
+        const syncedDoc: EditorDocument = {
+          ...doc,
+          name: cleanBaseName,
+          output: {
+            ...output,
+            format: output.format ?? 'mp4',
+          },
+        };
+        applyEdit(syncedDoc);
+        if (!(await saver.flush())) return;
+        const projectBody = buildLiteCutProjectBody(syncedDoc);
+        exportStartedAtRef.current = Date.now();
+        const reply = await client.send({
+          name: RendererClientMessageName.StudioControl,
+          payload: {
+            id: activeProjectId,
+            action: 'litecut-render',
+            options: { projectBody },
+          },
+        });
+        if (!reply.accepted) {
+          exportStartedAtRef.current = null;
+          setError(
+            reply.reason === 'busy' ? (
+              <Trans>Another recording or export task is currently running.</Trans>
+            ) : (
+              <Trans>Unable to start export right now.</Trans>
+            ),
+          );
+          return;
+        }
+        await refreshProjects();
+      } catch (err) {
+        exportStartedAtRef.current = null;
+        setError(String(err));
+      } finally {
+        setBusy(false);
+      }
+    },
+    [activeProjectId, doc, busy, isExporting, client, refreshProjects, applyEdit, saver, isImporting],
+  );
+
+  const stepPreview = useCallback(
+    (direction: -1 | 1, bySecond = false) => {
+      if (!doc || standalonePreview) return;
+      const end = getTimelineDisplayDuration(doc);
+      const now = clock.get();
+      setIsPlaying(false);
+      handleSeek(
+        bySecond ? Math.max(0, Math.min(end, now + direction)) : stepTimelineFrame(now, direction, doc.output.fps, end),
+      );
+    },
+    [doc, standalonePreview, clock, handleSeek],
+  );
 
   // Keyboard shortcuts
   useEffect(() => {
     const onKeyDown = (event: KeyboardEvent) => {
-      if (document.getElementById(SETTINGS_ELEMENT_ID)) return;
+      if (
+        event.defaultPrevented ||
+        actionsOpen ||
+        document.getElementById(SETTINGS_ELEMENT_ID) ||
+        deleteDialog.current?.open ||
+        busy ||
+        switching
+      )
+        return;
+      if (showExportModal) {
+        if (event.key === 'Escape') setShowExportModal(false);
+        return;
+      }
       const target = event.target as HTMLElement | null;
       const isTyping =
         target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.tagName === 'SELECT');
-      if (isTyping) return;
+      if (isTyping || target?.isContentEditable || target?.closest('[role="slider"]')) return;
+
+      if (standalonePreview) {
+        if (event.code === 'Space') {
+          event.preventDefault();
+          if (!event.repeat) playButtonRef.current?.click();
+        } else if (event.key === 'Escape') {
+          setStandalonePreview(null);
+        }
+        return;
+      }
 
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'z') {
         event.preventDefault();
@@ -1189,7 +1414,7 @@ export function StudioEditor() {
       }
       if (event.code === 'Space') {
         event.preventDefault();
-        handleTogglePlay();
+        if (!event.repeat) handleTogglePlay();
         return;
       }
       if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'b') {
@@ -1213,18 +1438,54 @@ export function StudioEditor() {
       }
       if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
         event.preventDefault();
-        const step = event.shiftKey ? 1 : 0.1;
-        const delta = event.key === 'ArrowLeft' ? -step : step;
-        const total = doc ? getTimelineDisplayDuration(doc) : 0;
-        const next = Math.round(Math.max(0, Math.min(total, clock.get() + delta)) * 100) / 100;
-        handleSeek(next);
+        stepPreview(event.key === 'ArrowLeft' ? -1 : 1, event.shiftKey);
       }
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [undo, redo, onSplitAtTime, onDeleteSelected, handleTogglePlay, handleSeek, clock, doc]);
+  }, [
+    undo,
+    redo,
+    onSplitAtTime,
+    onDeleteSelected,
+    handleTogglePlay,
+    standalonePreview,
+    stepPreview,
+    clock,
+    showExportModal,
+    actionsOpen,
+    busy,
+    switching,
+  ]);
 
-  if (!doc || !activeProjectId) {
+  if (recovery && activeProjectId) {
+    return (
+      <EditorRecovery
+        key={activeProjectId}
+        name={activeProject?.name ?? ''}
+        recovery={recovery}
+        isBusy={busy}
+        error={error}
+        onRecover={() => void runRecovery(recoverProject)}
+        onDiscardEdits={discardUnsavedEdits}
+        onOpenAnother={() => void runRecovery(openAnotherProject)}
+        onDelete={() => void runRecovery(handleDeleteCurrentProject)}
+        onBack={() => void navigate(RoutePath.Studio)}
+      />
+    );
+  }
+
+  if (!doc || !activeProjectId || doc.jobId !== activeProjectId) {
+    if (error) {
+      return (
+        <div role="alert" className="flex h-full items-center justify-center gap-12 text-caption text-red-400">
+          {error}
+          <Button onClick={() => void navigate(RoutePath.Studio)}>
+            <Trans>Back</Trans>
+          </Button>
+        </div>
+      );
+    }
     return (
       <div className="flex h-full items-center justify-center bg-gray-50 text-caption text-gray-500">
         <Trans>Loading edit workstation...</Trans>
@@ -1232,24 +1493,20 @@ export function StudioEditor() {
     );
   }
 
-  const totalClipsDuration = doc.clips.reduce((acc, c) => acc + getClipTimelineDuration(c), 0);
-  const blendMode: FrameBlendMode = doc.output.frameBlendMode ?? 'off';
-  const blendStrength: FrameBlendStrength = doc.output.frameBlendStrength ?? 'medium';
-  const framemeldReady = Boolean(studioConfig?.framemeldAvailable);
-  const framemeldSharpenReady = Boolean(studioConfig?.framemeldSharpenAvailable);
-  const exportBlockedByFrameMeld = (blendMode === 'framemeld' || blendMode === 'ffmpeg_blend') && !framemeldReady;
+  const canvasSettings = (showCanvasPanel || doc.clips.length === 0) && selection.kind === 'none';
+  const timelineDuration = getTimelineDisplayDuration(doc);
 
   return (
-    <div className="isolate flex size-full flex-col overflow-hidden bg-gray-50">
-      {/* Top workstation header: Back | Project selector | + New project | Rename / Delete | Export */}
-      <header className="flex h-[42px] shrink-0 items-center justify-between gap-12 border-b border-b-gray-300/70 bg-gray-75 px-16">
-        <div className="flex min-w-0 items-center gap-8">
+    <div inert={switching || busy} className="isolate flex size-full flex-col overflow-auto bg-gray-50">
+      <header className="flex h-48 shrink-0 items-center justify-between gap-12 overflow-x-auto border-b border-gray-300 bg-gray-75 px-12 whitespace-nowrap max-md:gap-4 max-md:px-4">
+        <div className="flex min-w-0 items-center gap-8 max-md:gap-2">
           <button
             type="button"
-            onClick={() => void navigate(RoutePath.Studio)}
+            disabled={busy || isImporting}
+            onClick={() => void afterSave(() => navigate(RoutePath.Studio))}
             className="flex h-28 shrink-0 cursor-pointer items-center gap-4 rounded-4 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
-            <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
+            <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
               <path
                 d="M12.5 5.5L8 10L12.5 14.5"
                 stroke="currentColor"
@@ -1258,7 +1515,9 @@ export function StudioEditor() {
                 strokeLinejoin="round"
               />
             </svg>
-            <Trans>Back</Trans>
+            <span className="max-md:sr-only">
+              <Trans>Back</Trans>
+            </span>
           </button>
 
           <div className="h-16 w-px shrink-0 bg-gray-300/80" />
@@ -1266,7 +1525,8 @@ export function StudioEditor() {
           {isRenamingProject ? (
             <input
               type="text"
-              autoFocus={true}
+              ref={renameInput}
+              aria-label={t`Rename project`}
               value={renameDraft}
               onChange={(e) => setRenameDraft(e.target.value)}
               onBlur={commitRenameProject}
@@ -1274,24 +1534,21 @@ export function StudioEditor() {
                 if (e.key === 'Enter') commitRenameProject();
                 if (e.key === 'Escape') setIsRenamingProject(false);
               }}
-              className="h-28 w-[220px] rounded-4 bg-gray-100 px-8 text-[11px] text-gray-900 ring-1 ring-blue-500 focus:outline-hidden"
+              className="h-28 w-[220px] min-w-48 rounded-4 bg-gray-100 px-8 text-caption text-gray-900 ring-1 ring-blue-500 focus:outline-hidden"
             />
           ) : (
             <select
               value={activeProjectId}
+              disabled={busy || isImporting}
               onChange={(e) => {
                 const nextId = e.target.value;
-                loadedProjectIdRef.current = null;
-                setActiveProjectId(nextId);
-                setParams({ project: nextId }, { replace: true });
-                setExportSuccessPath(undefined);
-                setError(undefined);
+                void afterSave(() => selectProject(nextId));
               }}
-              className="h-28 max-w-[240px] appearance-none rounded-4 bg-gray-100 px-8 pr-24 text-[11px] font-medium text-gray-900 ring-1 ring-gray-300/70"
+              className="h-32 max-w-[240px] min-w-48 cursor-pointer rounded-6 bg-gray-100 px-8 text-caption font-medium text-gray-900 ring-1 ring-gray-300 hover:ring-gray-400"
             >
               {projects.map((p) => (
                 <option key={p.id} value={p.id}>
-                  {p.name}
+                  {p.damaged ? `${p.name} (${t`Damaged`})` : p.name}
                 </option>
               ))}
             </select>
@@ -1300,116 +1557,216 @@ export function StudioEditor() {
           <EditorTooltip label={<Trans>New blank project</Trans>} placement="bottom">
             <button
               type="button"
-              onClick={() => void handleCreateProject()}
-              className="flex h-28 shrink-0 cursor-pointer items-center gap-4 rounded-4 bg-gray-200/70 px-8 text-[11px] text-gray-800 transition-colors hover:bg-gray-200 hover:text-gray-900"
+              disabled={busy || isImporting}
+              onClick={() => void afterSave(handleCreateProject)}
+              className="flex h-32 shrink-0 cursor-pointer items-center gap-4 rounded-6 bg-gray-100 px-10 text-caption text-gray-800 transition-colors hover:bg-gray-200 hover:text-gray-900"
             >
-              <svg viewBox="0 0 16 16" className="size-12" fill="none" aria-hidden="true">
+              <svg viewBox="0 0 16 16" className="size-12 fill-none" aria-hidden="true">
                 <path d="M8 3.5V12.5M3.5 8H12.5" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
               </svg>
-              <Trans>New project</Trans>
+              <span className="max-md:sr-only">
+                <Trans>New project</Trans>
+              </span>
             </button>
           </EditorTooltip>
 
-          <EditorTooltip label={<Trans>Rename project</Trans>} placement="bottom">
-            <button
-              type="button"
-              onClick={() => {
-                setRenameDraft(doc.name || activeProject?.name || '');
-                setIsRenamingProject(true);
-              }}
-              className="flex size-28 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+          <Popover open={actionsOpen} onOpenChange={setActionsOpen} placement="bottom-start">
+            <PopoverTrigger asChild={true}>
+              <button
+                type="button"
+                aria-label={t`More actions`}
+                title={t`More actions`}
+                disabled={busy || isImporting}
+                onClick={() => setActionsOpen(!actionsOpen)}
+                onKeyDown={(event) => {
+                  if (event.code === 'Space') event.stopPropagation();
+                }}
+                className="flex size-32 shrink-0 cursor-pointer items-center justify-center rounded-6 text-gray-800 hover:bg-gray-200 aria-expanded:bg-gray-200"
+              >
+                <svg viewBox="0 0 20 20" className="size-20 fill-current" aria-hidden="true">
+                  <circle cx="4" cy="10" r="1.5" />
+                  <circle cx="10" cy="10" r="1.5" />
+                  <circle cx="16" cy="10" r="1.5" />
+                </svg>
+              </button>
+            </PopoverTrigger>
+            <PopoverContent
+              aria-label={t`More actions`}
+              className="z-50 flex flex-col gap-2 rounded-8 border border-gray-300 bg-gray-75 p-4 shadow-lg"
             >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
-                <path
-                  d="M13.5 4.5L15.5 6.5L7 15H5V13L13.5 4.5Z"
+              <button
+                type="button"
+                className="flex min-h-32 cursor-pointer items-center gap-8 rounded-6 px-12 py-4 text-left text-caption text-gray-800 hover:bg-gray-200 disabled:cursor-default disabled:opacity-40"
+                onClick={() => {
+                  setActionsOpen(false);
+                  setRenameDraft(doc.name || activeProject?.name || '');
+                  setIsRenamingProject(true);
+                }}
+              >
+                <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
+                  <path d="m13 3 4 4-10 10H3v-4z" stroke="currentColor" strokeWidth="1.5" strokeLinejoin="round" />
+                </svg>
+                <Trans>Rename project</Trans>
+              </button>
+              <button
+                type="button"
+                title={t`Clear timeline`}
+                disabled={
+                  doc.clips.length === 0 && doc.overlays.length === 0 && normalizeDocAudioClips(doc).length === 0
+                }
+                onClick={() => {
+                  setActionsOpen(false);
+                  commitDoc((current) => ({
+                    ...current,
+                    clips: [],
+                    transitions: [],
+                    overlays: [],
+                    bgm: null,
+                    audioClips: [],
+                  }));
+                  setSelection({ kind: 'none' });
+                  handleSeek(0);
+                }}
+                className="flex min-h-32 cursor-pointer items-center gap-8 rounded-6 px-12 py-4 text-left text-caption text-gray-800 hover:bg-gray-200 disabled:cursor-default disabled:opacity-40"
+              >
+                <svg
+                  viewBox="0 0 20 20"
+                  className="size-16 fill-none"
                   stroke="currentColor"
-                  strokeWidth="1.4"
+                  strokeWidth="1.5"
                   strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          </EditorTooltip>
-
-          <EditorTooltip label={<Trans>Delete project</Trans>} placement="bottom">
-            <button
-              type="button"
-              disabled={isExporting}
-              onClick={() => void handleDeleteCurrentProject()}
-              className="flex size-28 shrink-0 cursor-pointer items-center justify-center rounded-4 text-gray-600 transition-colors hover:bg-red-600/15 hover:text-red-400 disabled:opacity-35"
-            >
-              <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
-                <path
-                  d="M5.5 6.5H14.5M8 6.5V5H12V6.5M6.5 6.5L7.2 15H12.8L13.5 6.5"
-                  stroke="currentColor"
-                  strokeWidth="1.4"
                   strokeLinecap="round"
-                  strokeLinejoin="round"
-                />
-              </svg>
-            </button>
-          </EditorTooltip>
+                  aria-hidden="true"
+                >
+                  <path d="M3 5h14M3 10h8M3 15h8M14 11l4 4m-4 0 4-4" />
+                </svg>
+                <span>
+                  <Trans>Clear timeline</Trans>
+                </span>
+              </button>
 
-          <span className="hidden pl-4 text-[11px] text-gray-500 tabular-nums lg:inline">
-            {doc.clips.length} <Trans>clips</Trans> · {totalClipsDuration.toFixed(1)}s
+              <div className="my-2 h-px bg-gray-300" />
+              <button
+                type="button"
+                disabled={isExporting || busy || isImporting}
+                onClick={() => {
+                  setActionsOpen(false);
+                  setIsPlaying(false);
+                  deleteDialog.current?.showModal();
+                }}
+                className="flex min-h-32 cursor-pointer items-center gap-8 rounded-6 px-12 py-4 text-left text-caption text-red-700 hover:bg-red-600/10 disabled:opacity-40 dark:text-red-400"
+              >
+                <svg viewBox="0 0 20 20" className="size-16 fill-none" aria-hidden="true">
+                  <path
+                    d="M3 5h14M8 5V3h4v2M5 7l1 10h8l1-10"
+                    stroke="currentColor"
+                    strokeWidth="1.5"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                <Trans>Delete project</Trans>
+              </button>
+            </PopoverContent>
+          </Popover>
+
+          <span className="hidden border-l border-gray-300 pl-12 text-caption text-gray-700 tabular-nums lg:inline">
+            {doc.clips.length} <Trans>clips</Trans> · {formatTimecode(timelineDuration)}
           </span>
           {saveState === 'saving' && (
-            <span className="text-[11px] text-gray-500">
+            <span className="text-caption text-gray-700">
               <Trans>Saving...</Trans>
             </span>
           )}
+          {saveState === 'failed' && (
+            <span role="alert" className="flex items-center gap-4 text-caption text-red-400">
+              <Trans>Unsaved</Trans>
+              <button type="button" className="cursor-pointer underline" onClick={() => void saver.flush()}>
+                <Trans context="Button">Retry</Trans>
+              </button>
+            </span>
+          )}
           {saveState === 'saved' && (
-            <span className="text-[11px] text-gray-500">
+            <span className="text-caption text-gray-700">
               <Trans>Saved</Trans>
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-8">
+        <div className="flex shrink-0 items-center gap-8 max-md:gap-2">
           <button
             type="button"
-            disabled={doc.clips.length === 0 && doc.overlays.length === 0 && normalizeDocAudioClips(doc).length === 0}
-            onClick={() => {
-              commitDoc((current) => ({
-                ...current,
-                clips: [],
-                transitions: [],
-                overlays: [],
-                bgm: null,
-                audioClips: [],
-              }));
-              setSelection({ kind: 'none' });
-              handleSeek(0);
-            }}
-            className="h-30 cursor-pointer rounded-full px-12 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900 disabled:opacity-35"
-          >
-            <Trans>Clear timeline</Trans>
-          </button>
-
-          <button
-            type="button"
+            title={t`Output folder`}
             onClick={() => openSettings(SettingsCategory.Video)}
-            className="h-30 cursor-pointer rounded-full px-12 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
+            className="flex h-32 cursor-pointer items-center gap-8 rounded-6 px-8 text-caption text-gray-700 transition-colors hover:bg-gray-200/70 hover:text-gray-900"
           >
-            <Trans>Output folder</Trans>
+            <svg
+              viewBox="0 0 20 20"
+              className="size-16 fill-none"
+              stroke="currentColor"
+              strokeWidth="1.5"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              aria-hidden="true"
+            >
+              <path d="M2 5h6l2 2h8v9H2z" />
+            </svg>
+            <span className="max-md:sr-only">
+              <Trans>Output folder</Trans>
+            </span>
           </button>
 
-          <Button
-            variant={ButtonVariant.Primary}
-            isDisabled={busy || isExporting || doc.clips.length === 0}
+          <button
+            type="button"
+            className="dark:hover:bg-blue-300 flex h-32 cursor-pointer items-center gap-8 rounded-8 bg-blue-700 px-16 text-caption font-semibold text-white transition-colors hover:bg-blue-600 disabled:cursor-default disabled:opacity-40 max-md:px-8 dark:bg-blue-400 dark:text-black"
+            disabled={busy || isImporting || isExporting || doc.clips.length === 0}
             onClick={() => {
               setIsPlaying(false);
-              const stripped = stripVideoExtension(doc.output.filename);
-              if (stripped !== doc.output.filename) {
-                onUpdateOutput({ filename: stripped });
-              }
               void refreshConfig();
               setShowExportModal(true);
             }}
           >
+            <svg
+              viewBox="0 0 20 20"
+              className="size-16 fill-none"
+              stroke="currentColor"
+              strokeWidth="1.7"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M10 12V2m-4 4 4-4 4 4M3 11v5a1 1 0 0 0 1 1h12a1 1 0 0 0 1-1v-5" />
+            </svg>
             {isExporting ? <Trans>Exporting {exportProgress}%...</Trans> : <Trans>Export video</Trans>}
-          </Button>
+          </button>
         </div>
       </header>
+
+      <dialog
+        ref={deleteDialog}
+        aria-label={t`Delete project`}
+        className="m-auto rounded-12 bg-gray-75 p-20 text-gray-900 shadow-lg ring-1 ring-gray-300 backdrop:bg-black/60"
+      >
+        <h3 className="text-body-strong">
+          <Trans>Delete project</Trans>
+        </h3>
+        <p className="my-16 max-w-300 text-caption wrap-anywhere text-gray-800">{doc.name || activeProject?.name}</p>
+        <div className="flex justify-end gap-8">
+          <Button onClick={() => deleteDialog.current?.close()}>
+            <Trans context="Button">Cancel</Trans>
+          </Button>
+          <Button
+            variant={ButtonVariant.Danger}
+            isDisabled={isExporting || isImporting}
+            onClick={() => {
+              deleteDialog.current?.close();
+              void afterSave(handleDeleteCurrentProject);
+            }}
+          >
+            <Trans>Confirm delete</Trans>
+          </Button>
+        </div>
+      </dialog>
 
       {/* Progress / notification strip */}
       {isExporting && (
@@ -1434,6 +1791,14 @@ export function StudioEditor() {
           <span className="shrink-0 text-[11px] text-blue-400 tabular-nums">
             <Trans>Elapsed {elapsedLabel}</Trans>
           </span>
+          <button
+            type="button"
+            disabled={busy || activeProject?.phase === 'cancelling'}
+            onClick={() => void cancelExport()}
+            className="shrink-0 cursor-pointer rounded-4 px-8 py-2 text-caption text-gray-800 hover:bg-gray-200 disabled:opacity-60"
+          >
+            {activeProject?.phase === 'cancelling' ? <Trans>Cancelling</Trans> : <Trans context="Button">Cancel</Trans>}
+          </button>
         </div>
       )}
 
@@ -1465,12 +1830,14 @@ export function StudioEditor() {
           <div className="flex items-center gap-8">
             <button
               type="button"
-              onClick={() =>
+              onClick={() => {
+                setIsPlaying(false);
+                setPlayheadSec(clock.get());
                 setStandalonePreview({
                   path: exportSuccessPath,
                   name: exportSuccessPath.split(/[/\\]/).pop() || 'export.mp4',
-                })
-              }
+                });
+              }}
               className="cursor-pointer rounded-4 bg-green-600 px-8 py-2 text-caption text-white hover:bg-green-700"
             >
               <Trans>Play exported</Trans>
@@ -1491,26 +1858,40 @@ export function StudioEditor() {
       )}
 
       {/* Upper workspace (Media | Canvas | optional Inspector) */}
-      <div className="flex min-h-0 flex-1 overflow-hidden">
-        <EditorMediaPanel
-          jobs={jobs}
-          doc={doc}
-          selection={selection}
-          isImporting={isImporting}
-          onAddRecordedClip={onAddRecordedClip}
-          onAddExternalVideo={onAddExternalVideo}
-          onImportLocalVideo={() => void onImportLocalVideo()}
-          onImportLocalBgm={() => void onImportLocalBgm()}
-          onDropLocalFiles={(paths) => void onImportLocalFiles(paths)}
-          onDeleteAudioClip={onDeleteAudioClip}
-          onSelectAudioClip={(id) => setSelection({ kind: 'bgm', id })}
-          onAddTextPreset={onAddTextPreset}
-          onGenerateKillCaptions={onGenerateKillCaptions}
-          onApplyTransition={onApplyTransitionFromPanel}
-          onApplyFilter={onApplyFilterFromPanel}
-        />
-
+      <div className="relative m-8 flex min-h-editor-stage flex-1 gap-8 overflow-hidden max-md:m-4">
+        <div
+          className={clsx(
+            !mediaOpen && 'hidden',
+            layout === 'overlay' && 'absolute top-40 bottom-0 left-0 z-20 shadow-lg',
+          )}
+        >
+          <EditorMediaPanel
+            key={activeProjectId}
+            jobs={jobs}
+            doc={doc}
+            selection={selection}
+            isImporting={isImporting}
+            onAddRecordedClip={onAddRecordedClip}
+            onAddExternalVideo={onAddExternalVideo}
+            onImportLocalMedia={() => void onImportLocalMedia()}
+            onImportLocalBgm={() => void onImportLocalBgm()}
+            onDropLocalFiles={(paths) => void onImportLocalFiles(paths)}
+            onDeleteAudioClip={onDeleteAudioClip}
+            onSelectAudioClip={(id) => setSelection({ kind: 'bgm', id })}
+            onAddTextPreset={onAddTextPreset}
+            onGenerateKillCaptions={onGenerateKillCaptions}
+            onApplyTransition={onApplyTransitionFromPanel}
+            onApplyFilter={onApplyFilterFromPanel}
+          />
+        </div>
         <EditorCanvas
+          mediaOpen={mediaOpen}
+          inspectorOpen={inspectorOpen}
+          onTogglePanel={togglePanel}
+          isImporting={isImporting}
+          onImportLocalMedia={onImportLocalMedia}
+          onDropLocalFiles={onImportLocalFiles}
+          onDropPanelMedia={onDropPanelMedia}
           doc={doc}
           clock={clock}
           playheadSec={playheadSec}
@@ -1518,9 +1899,12 @@ export function StudioEditor() {
           isPlaying={isPlaying}
           selection={selection}
           standalonePreview={standalonePreview}
-          isCanvasPanelOpen={showCanvasPanel && selection.kind === 'none'}
+          isCanvasPanelOpen={canvasSettings && inspectorOpen}
           onToggleCanvasPanel={() => {
-            if (showCanvasPanel && selection.kind === 'none') {
+            if (!inspectorOpen) togglePanel('inspector');
+            if (canvasSettings && inspectorOpen && doc.clips.length === 0) {
+              togglePanel('inspector');
+            } else if (canvasSettings && inspectorOpen) {
               setShowCanvasPanel(false);
             } else {
               setSelection({ kind: 'none' });
@@ -1528,8 +1912,13 @@ export function StudioEditor() {
             }
           }}
           onExitStandalonePreview={() => setStandalonePreview(null)}
-          onSeek={handleSeek}
+          onStepFrame={stepPreview}
+          onSeek={(sec) => {
+            setIsPlaying(false);
+            handleSeek(sec);
+          }}
           onSyncPlayhead={handleSyncPlayhead}
+          playButtonRef={playButtonRef}
           onTogglePlay={handleTogglePlay}
           onStopPlayback={handleStopPlayback}
           onSelect={(next) => {
@@ -1542,31 +1931,39 @@ export function StudioEditor() {
           onChangeMasterVolume={(vol) => onUpdateOutput({ masterVolume: vol })}
         />
 
-        <EditorInspector
-          doc={doc}
-          selection={selection}
-          showCanvasPanel={showCanvasPanel}
-          onClose={() => {
-            setSelection({ kind: 'none' });
-            setShowCanvasPanel(false);
-          }}
-          onUpdateClip={onUpdateClip}
-          onUpdateAllClips={onUpdateAllClips}
-          onDeleteClip={onDeleteClip}
-          onUpdateOverlay={onUpdateOverlay}
-          onDeleteOverlay={onDeleteOverlay}
-          onUpdateTransition={onUpdateTransition}
-          onApplyTransitionAll={onApplyTransitionAll}
-          onUpdateAudioClip={onUpdateAudioClip}
-          onDeleteAudioClip={onDeleteAudioClip}
-          onFitAudioClipToVideoEnd={onFitAudioClipToVideoEnd}
-          onUpdateOutput={onUpdateOutput}
-          onChangeCanvas={onChangeCanvas}
-        />
+        <div
+          className={clsx(
+            !inspectorOpen && 'hidden',
+            layout === 'overlay' && 'absolute top-40 right-0 bottom-0 z-20 shadow-lg',
+          )}
+        >
+          <EditorInspector
+            doc={doc}
+            selection={selection}
+            showCanvasPanel={canvasSettings}
+            onClose={() => {
+              setSelection({ kind: 'none' });
+              setShowCanvasPanel(false);
+            }}
+            onUpdateClip={onUpdateClip}
+            onUpdateAllClips={onUpdateAllClips}
+            onDeleteClip={onDeleteClip}
+            onUpdateOverlay={onUpdateOverlay}
+            onDeleteOverlay={onDeleteOverlay}
+            onUpdateTransition={onUpdateTransition}
+            onApplyTransitionAll={onApplyTransitionAll}
+            onUpdateAudioClip={onUpdateAudioClip}
+            onDeleteAudioClip={onDeleteAudioClip}
+            onFitAudioClipToVideoEnd={onFitAudioClipToVideoEnd}
+            onUpdateOutput={onUpdateOutput}
+            onChangeCanvas={onChangeCanvas}
+          />
+        </div>
       </div>
 
       {/* Bottom full-width multi-track timeline */}
       <EditorTimeline
+        key={activeProjectId}
         doc={doc}
         clock={clock}
         playheadSec={playheadSec}
@@ -1599,389 +1996,21 @@ export function StudioEditor() {
         onUpdateAudioClip={onUpdateAudioClip}
       />
 
-      {/* CapCut-style export confirmation modal with FrameMeld / Frame Blending */}
       {showExportModal && (
-        <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-16"
-          onClick={() => setShowExportModal(false)}
-        >
-          <div
-            className="flex w-full max-w-[480px] flex-col gap-16 rounded-12 bg-gray-75 p-20 shadow-lg ring-1 ring-gray-300"
-            onClick={(e) => e.stopPropagation()}
-          >
-            <div className="flex items-center justify-between border-b border-b-gray-300/70 pb-12">
-              <div className="flex flex-col gap-2">
-                <h3 className="text-subtitle text-gray-900">
-                  <Trans>Export video</Trans>
-                </h3>
-                {/* oxlint-disable lingui/no-unlocalized-strings */}
-                <p className="text-[11px] text-gray-500 tabular-nums">
-                  {doc.output.width}×{doc.output.height} ({doc.output.canvasId}) ·{' '}
-                  {blendMode !== 'off' ? 60 : doc.output.fps} FPS · {totalClipsDuration.toFixed(1)}s
-                </p>
-                {/* oxlint-enable lingui/no-unlocalized-strings */}
-              </div>
-              <button
-                type="button"
-                onClick={() => setShowExportModal(false)}
-                className="flex size-28 cursor-pointer items-center justify-center rounded-4 text-gray-600 hover:bg-gray-200/70 hover:text-gray-900"
-              >
-                <svg viewBox="0 0 20 20" className="size-16" fill="none" aria-hidden="true">
-                  <path
-                    d="M5.5 5.5L14.5 14.5M14.5 5.5L5.5 14.5"
-                    stroke="currentColor"
-                    strokeWidth="1.6"
-                    strokeLinecap="round"
-                  />
-                </svg>
-              </button>
-            </div>
-
-            <div className="flex flex-col gap-12">
-              <div className="flex flex-col gap-4">
-                <div className="flex items-center justify-between">
-                  <label className="text-[11px] text-gray-600">
-                    <Trans>Project & output name</Trans>
-                  </label>
-                  <span className="text-[10px] text-gray-500">
-                    <Trans>Syncs project name on export</Trans>
-                  </span>
-                </div>
-                <div className="flex items-center gap-8">
-                  <input
-                    type="text"
-                    value={stripVideoExtension(doc.output.filename)}
-                    onChange={(e) => onUpdateOutput({ filename: stripVideoExtension(e.target.value) })}
-                    placeholder={doc.name || ''}
-                    className="h-32 min-w-0 flex-1 rounded-8 bg-gray-100 px-10 text-caption text-gray-900 ring-1 ring-gray-300/70 focus:ring-gray-600 focus:outline-hidden"
-                  />
-                  <select
-                    aria-label={t`Output format`}
-                    value={doc.output.format ?? 'mp4'}
-                    onChange={(e) => onUpdateOutput({ format: e.target.value as LiteCutOutputFormat })}
-                    className="h-32 w-[96px] shrink-0 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption font-medium text-gray-900 ring-1 ring-gray-300/70"
-                  >
-                    {/* oxlint-disable lingui/no-unlocalized-strings */}
-                    <option value="mp4">.mp4</option>
-                    <option value="mov">.mov</option>
-                    <option value="mkv">.mkv</option>
-                    {/* oxlint-enable lingui/no-unlocalized-strings */}
-                  </select>
-                </div>
-                <p className="text-[10px] text-gray-500">
-                  <Trans>MP4 is recommended for sharing; MOV and MKV are losslessly remuxed in under a second.</Trans>
-                </p>
-              </div>
-
-              <div className="grid grid-cols-2 gap-12">
-                <div className="flex flex-col gap-4">
-                  <label className="text-[11px] text-gray-600">
-                    <Trans>Frame rate</Trans>
-                  </label>
-                  <select
-                    disabled={blendMode !== 'off'}
-                    value={blendMode !== 'off' ? 60 : doc.output.fps}
-                    onChange={(e) => onUpdateOutput({ fps: Number(e.target.value) })}
-                    className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 tabular-nums ring-1 ring-gray-300/70 disabled:opacity-60"
-                  >
-                    {/* oxlint-disable lingui/no-unlocalized-strings */}
-                    <option value={30}>30 FPS</option>
-                    <option value={60}>60 FPS</option>
-                    {/* oxlint-enable lingui/no-unlocalized-strings */}
-                  </select>
-                </div>
-
-                <div className="flex flex-col gap-4">
-                  <label className="text-[11px] text-gray-600">
-                    <Trans>Quality</Trans>
-                  </label>
-                  <select
-                    value={doc.output.encoderTier}
-                    onChange={(e) => onUpdateOutput({ encoderTier: e.target.value as 'quality' | 'fast' })}
-                    className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 ring-1 ring-gray-300/70"
-                  >
-                    <option value="quality">
-                      <Trans>High quality</Trans>
-                    </option>
-                    <option value="fast">
-                      <Trans>Fast export</Trans>
-                    </option>
-                  </select>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-4">
-                <label className="text-[11px] text-gray-600">
-                  <Trans>Encoder</Trans>
-                </label>
-                <select
-                  value={doc.output.encoder}
-                  onChange={(e) => onUpdateOutput({ encoder: e.target.value as LiteCutEncoder })}
-                  className="h-32 appearance-none rounded-8 bg-gray-100 px-10 pr-24 text-caption text-gray-900 ring-1 ring-gray-300/70"
-                >
-                  <option value="auto">
-                    <Trans>Auto (GPU hardware first)</Trans>
-                  </option>
-                  {/* oxlint-disable lingui/no-unlocalized-strings */}
-                  <option value="h264_nvenc">NVIDIA NVENC</option>
-                  <option value="h264_amf">AMD AMF</option>
-                  <option value="h264_qsv">Intel QSV</option>
-                  <option value="libx264">CPU (libx264)</option>
-                  {/* oxlint-enable lingui/no-unlocalized-strings */}
-                </select>
-              </div>
-
-              {/* Frame Blending / Motion Blur (FrameMeld + FFmpeg fallback) */}
-              <div className="flex flex-col gap-8 rounded-8 bg-gray-100/80 p-12 ring-1 ring-gray-300/60">
-                <div className="flex items-center justify-between gap-8">
-                  <span className="text-caption font-medium text-gray-900">
-                    <Trans>Frame blending & motion blur</Trans>
-                  </span>
-                  {framemeldReady && (
-                    <span className="rounded-full bg-green-400/15 px-8 py-2 text-[10px] text-green-700">
-                      <Trans>FrameMeld ready</Trans>
-                    </span>
-                  )}
-                </div>
-
-                <div className="grid grid-cols-3 gap-4 rounded-8 bg-gray-75 p-4">
-                  {(
-                    [
-                      { id: 'off', label: <Trans>Off</Trans> },
-                      { id: 'ffmpeg_blend', label: <Trans>Fast optical flow</Trans> },
-                      { id: 'framemeld', label: <Trans>FrameMeld AI</Trans> },
-                    ] as { id: FrameBlendMode; label: React.ReactNode }[]
-                  ).map((item) => (
-                    <button
-                      key={item.id}
-                      type="button"
-                      onClick={() => {
-                        if (item.id !== 'off' && blendMode === 'off' && framemeldSharpenReady) {
-                          onUpdateOutput({
-                            frameBlendMode: item.id,
-                            sharpenEnabled: true,
-                            sharpenAmount: doc.output.sharpenAmount ?? 0.18,
-                          });
-                        } else {
-                          onUpdateOutput({ frameBlendMode: item.id });
-                        }
-                      }}
-                      className={clsx(
-                        'cursor-pointer rounded-4 py-4 text-[11px] transition-colors',
-                        blendMode === item.id
-                          ? 'bg-gray-900 font-medium text-gray-50'
-                          : 'text-gray-600 hover:text-gray-900',
-                      )}
-                    >
-                      {item.label}
-                    </button>
-                  ))}
-                </div>
-
-                {blendMode === 'ffmpeg_blend' && (
-                  <div className="flex flex-col gap-8 pt-4">
-                    {framemeldReady ? (
-                      <>
-                        <div className="flex items-center justify-between gap-8">
-                          <span className="text-[11px] text-gray-600">
-                            <Trans>Blur strength</Trans>
-                          </span>
-                          <div className="flex items-center gap-4">
-                            {(
-                              [
-                                { id: 'light', label: <Trans>Light</Trans> },
-                                { id: 'medium', label: <Trans>Standard</Trans> },
-                                { id: 'strong', label: <Trans>Cinematic</Trans> },
-                              ] as { id: FrameBlendStrength; label: React.ReactNode }[]
-                            ).map((opt) => (
-                              <button
-                                key={opt.id}
-                                type="button"
-                                onClick={() => onUpdateOutput({ frameBlendStrength: opt.id })}
-                                className={clsx(
-                                  'cursor-pointer rounded-4 px-8 py-2 text-[11px] transition-colors',
-                                  blendStrength === opt.id
-                                    ? 'bg-gray-200 font-medium text-gray-900'
-                                    : 'text-gray-600 hover:text-gray-800',
-                                )}
-                              >
-                                {opt.label}
-                              </button>
-                            ))}
-                          </div>
-                        </div>
-                        <p className="text-[11px] leading-relaxed text-gray-600">
-                          <Trans>
-                            Uses FrameMeld SVP GPU optical flow (60→240 FPS) for smooth, ghost-free motion blur. Much
-                            faster than AI mode (about 15–30s per minute of 1080p video).
-                          </Trans>
-                        </p>
-                        {framemeldSharpenReady && (
-                          <div className="flex flex-col gap-8 border-t border-t-gray-300/60 pt-8">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] text-gray-700">
-                                <Trans>Final sharpening</Trans>
-                              </span>
-                              <Switch
-                                isChecked={Boolean(doc.output.sharpenEnabled)}
-                                onChange={(checked) => onUpdateOutput({ sharpenEnabled: checked })}
-                              />
-                            </div>
-                            {doc.output.sharpenEnabled && (
-                              <div className="flex flex-col gap-4">
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span className="text-gray-600">
-                                    <Trans>Sharpen amount</Trans>
-                                  </span>
-                                  <span className="text-gray-900 tabular-nums">
-                                    {(doc.output.sharpenAmount ?? 0.18).toFixed(2)}
-                                  </span>
-                                </div>
-                                <ProSlider
-                                  min={0.1}
-                                  max={0.3}
-                                  step={0.01}
-                                  value={doc.output.sharpenAmount ?? 0.18}
-                                  defaultValue={0.18}
-                                  onChange={(v) => onUpdateOutput({ sharpenAmount: v })}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="flex flex-col gap-8 rounded-8 bg-orange-400/10 p-10 ring-1 ring-orange-400/30">
-                        <p className="text-[11px] leading-relaxed text-orange-400">
-                          <Trans>
-                            Fast optical-flow motion blur requires FrameMeld FFmpeg. Install it with one click in Video
-                            Settings (or switch to Off for crisp original export).
-                          </Trans>
-                        </p>
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowExportModal(false);
-                              openSettings(SettingsCategory.Video);
-                            }}
-                            className="cursor-pointer rounded-4 bg-gray-200 px-10 py-4 text-[11px] font-medium text-gray-900 hover:bg-gray-300"
-                          >
-                            <Trans>Open Video Settings</Trans>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-
-                {blendMode === 'framemeld' && (
-                  <div className="flex flex-col gap-8 pt-4">
-                    {framemeldReady ? (
-                      <>
-                        <p className="text-[11px] leading-relaxed text-gray-600">
-                          <Trans>
-                            Uses FrameMeld RIFE AI frame interpolation + motion blur and delivers smooth 60 FPS video.
-                          </Trans>
-                        </p>
-                        <div className="rounded-8 bg-orange-400/10 px-10 py-8 ring-1 ring-orange-400/30">
-                          <p className="text-[11px] leading-relaxed text-orange-400">
-                            <Trans>
-                              Note: AI frame blending runs GPU neural interpolation per frame and usually takes 3–8× the
-                              video duration (about 4–8 min for a 1-min 1080p clip). Use Fast optical flow or Off for
-                              faster exports.
-                            </Trans>
-                          </p>
-                        </div>
-                        {framemeldSharpenReady && (
-                          <div className="flex flex-col gap-8 border-t border-t-gray-300/60 pt-8">
-                            <div className="flex items-center justify-between">
-                              <span className="text-[11px] text-gray-700">
-                                <Trans>Final sharpening</Trans>
-                              </span>
-                              <Switch
-                                isChecked={Boolean(doc.output.sharpenEnabled)}
-                                onChange={(checked) => onUpdateOutput({ sharpenEnabled: checked })}
-                              />
-                            </div>
-                            {doc.output.sharpenEnabled && (
-                              <div className="flex flex-col gap-4">
-                                <div className="flex items-center justify-between text-[11px]">
-                                  <span className="text-gray-600">
-                                    <Trans>Sharpen amount</Trans>
-                                  </span>
-                                  <span className="text-gray-900 tabular-nums">
-                                    {(doc.output.sharpenAmount ?? 0.18).toFixed(2)}
-                                  </span>
-                                </div>
-                                <ProSlider
-                                  min={0.1}
-                                  max={0.3}
-                                  step={0.01}
-                                  value={doc.output.sharpenAmount ?? 0.18}
-                                  defaultValue={0.18}
-                                  onChange={(v) => onUpdateOutput({ sharpenAmount: v })}
-                                />
-                              </div>
-                            )}
-                          </div>
-                        )}
-                      </>
-                    ) : (
-                      <div className="flex flex-col gap-8 rounded-8 bg-orange-400/10 p-10 ring-1 ring-orange-400/30">
-                        <p className="text-[11px] leading-relaxed text-orange-400">
-                          <Trans>
-                            Current FFmpeg does not include FrameMeld. Install FrameMeld in Video Settings (or switch to
-                            Off for crisp original export).
-                          </Trans>
-                        </p>
-                        <div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowExportModal(false);
-                              openSettings(SettingsCategory.Video);
-                            }}
-                            className="cursor-pointer rounded-4 bg-gray-200 px-10 py-4 text-[11px] font-medium text-gray-900 hover:bg-gray-300"
-                          >
-                            <Trans>Open Video Settings</Trans>
-                          </button>
-                        </div>
-                      </div>
-                    )}
-                  </div>
-                )}
-              </div>
-
-              <button
-                type="button"
-                onClick={() => {
-                  setShowExportModal(false);
-                  openSettings(SettingsCategory.Video);
-                }}
-                className="cursor-pointer rounded-8 bg-gray-100 px-12 py-8 text-left text-caption text-gray-700 ring-1 ring-gray-300/60 hover:bg-gray-200 hover:text-gray-900"
-              >
-                <Trans>Change export folder in Settings</Trans>
-              </button>
-            </div>
-
-            <div className="flex items-center justify-end gap-8 border-t border-t-gray-300/70 pt-12">
-              <Button onClick={() => setShowExportModal(false)}>
-                <Trans>Cancel</Trans>
-              </Button>
-              <Button
-                variant={ButtonVariant.Primary}
-                isDisabled={busy || isExporting || doc.clips.length === 0 || exportBlockedByFrameMeld}
-                onClick={() => {
-                  setShowExportModal(false);
-                  void onExportMontage();
-                }}
-              >
-                <Trans>Start export</Trans>
-              </Button>
-            </div>
-          </div>
-        </div>
+        <EditorExportDialog
+          doc={doc}
+          config={studioConfig}
+          disabled={busy || isExporting || isImporting || doc.clips.length === 0}
+          onClose={() => setShowExportModal(false)}
+          onSettings={() => {
+            setShowExportModal(false);
+            openSettings(SettingsCategory.Video);
+          }}
+          onExport={(output) => {
+            setShowExportModal(false);
+            void onExportMontage(output);
+          }}
+        />
       )}
     </div>
   );

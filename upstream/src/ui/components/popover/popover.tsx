@@ -169,8 +169,11 @@ export function PopoverContent({
     return null;
   }
 
+  // Only what is inside the fullscreen element is visible in fullscreen.
+  const fullscreenElement = document.fullscreenElement as HTMLElement | null;
+
   return (
-    <FloatingPortal>
+    <FloatingPortal root={fullscreenElement ?? undefined}>
       <FloatingFocusManager context={floatingContext} modal={context.modal}>
         <div
           ref={ref}

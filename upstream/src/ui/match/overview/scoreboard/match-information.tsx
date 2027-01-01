@@ -1,4 +1,8 @@
 import React, { useMemo, useState } from 'react';
+import { Link } from 'react-router';
+import { RoutePath } from 'csdm/ui/routes-paths';
+import { Game } from 'csdm/common/types/counter-strike';
+import type { MatchPlayer } from 'csdm/common/types/match-player';
 import clsx from 'clsx';
 import { Trans, useLingui } from '@lingui/react/macro';
 import { useSecondsToFormattedMinutes } from 'csdm/ui/hooks/use-seconds-to-formatted-minutes';
@@ -22,9 +26,10 @@ import { WatchAtTickDialog } from '../action-bar/watch-match-at-tick-button';
 
 type Props = {
   match: Match;
+  selectedPlayer: MatchPlayer | undefined;
 };
 
-export function MatchInformation({ match }: Props) {
+export function MatchInformation({ match, selectedPlayer }: Props) {
   const { t } = useLingui();
   const secondsToFormattedMinutes = useSecondsToFormattedMinutes();
   const formatDate = useFormatDate();
@@ -49,6 +54,8 @@ export function MatchInformation({ match }: Props) {
   const headshotRate = match.kills.length > 0 ? Math.round((headshotKills / match.kills.length) * 100) : 0;
   const canWatch = isCounterStrikeStartable(match.game);
 
+  const canPlan =
+    window.csdm.isWindows && match.game === Game.CS2 && selectedPlayer && /^\d{17}$/.test(selectedPlayer.steamId);
   const onEditTagsClick = () => {
     showDialog(<ChecksumsTagsDialog checksums={[match.checksum]} defaultTagIds={match.tagIds} />);
   };
@@ -87,14 +94,13 @@ export function MatchInformation({ match }: Props) {
   };
 
   return (
-    <section className="flex flex-col gap-12 rounded-18 border border-gray-300/40 bg-gray-75 px-20 py-16">
-      <div className="flex flex-wrap items-center justify-between gap-12">
+    <section className="flex flex-col gap-12 rounded-16 border border-gray-300/60 bg-gray-75 p-16">
+      <div className="grid grid-cols-1 items-center gap-12 md:grid-cols-2 xl:grid-cols-[1fr_1.2fr_1fr]">
         <div className="flex min-w-0 items-center gap-12">
           <img
             src={getMapThumbnailSrc(match.mapName, match.game)}
-            alt={match.mapName}
-            className="h-48 shrink-0 rounded-12 object-cover"
-            style={{ width: 80 }}
+            alt=""
+            className="aspect-video h-48 shrink-0 rounded-12 object-cover"
           />
           <div className="flex min-w-0 flex-col gap-4">
             <div className="flex flex-wrap items-center gap-8">
@@ -105,14 +111,15 @@ export function MatchInformation({ match }: Props) {
               <Tags tagIds={match.tagIds} onEditClick={onEditTagsClick} />
             </div>
             <div className="flex flex-wrap items-center gap-8 text-caption text-gray-600 tabular-nums">
-              <span>{formatDate(match.date, { timeZone: 'UTC' })}</span>
+              <span>{formatDate(match.date)}</span>
               <span>·</span>
               <span>{secondsToFormattedMinutes(match.duration)}</span>
               <span>·</span>
               <button
                 type="button"
                 onClick={() => setShowTechDetails((value) => !value)}
-                className="cursor-pointer text-blue-400 hover:underline"
+                aria-expanded={showTechDetails}
+                className="cursor-pointer text-blue-700 hover:underline focus-visible:outline-blue-500 dark:text-blue-400"
               >
                 {showTechDetails ? <Trans>Hide demo info</Trans> : <Trans>Demo info</Trans>}
               </button>
@@ -120,8 +127,8 @@ export function MatchInformation({ match }: Props) {
           </div>
         </div>
 
-        <div className="flex items-center justify-center gap-12 rounded-16 bg-gray-100 px-16 py-8">
-          <span className="truncate text-body-strong text-gray-900" style={{ maxWidth: 130 }} title={match.teamA.name}>
+        <div className="grid grid-cols-[1fr_auto_1fr] items-center gap-12 rounded-12 bg-gray-100 px-12 py-8">
+          <span className="truncate text-right text-body-strong text-gray-900" title={match.teamA.name}>
             {match.teamA.name}
           </span>
           <div className="flex items-baseline gap-8 tabular-nums">
@@ -133,60 +140,40 @@ export function MatchInformation({ match }: Props) {
               {match.teamB.score}
             </span>
           </div>
-          <span className="truncate text-body-strong text-gray-900" style={{ maxWidth: 130 }} title={match.teamB.name}>
+          <span className="truncate text-body-strong text-gray-900" title={match.teamB.name}>
             {match.teamB.name}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-10">
-          {mvpPlayer && (
-            <div className="hidden items-center gap-10 rounded-12 bg-gray-100 px-12 py-4 xl:flex">
-              <div className="flex flex-col">
-                <span className="text-caption text-gray-600">
-                  <Trans>Top rated</Trans>
-                </span>
-                <span
-                  className="truncate text-body-strong text-gray-900"
-                  style={{ maxWidth: 112 }}
-                  title={mvpPlayer.name}
-                >
-                  {mvpPlayer.name}
-                </span>
-              </div>
-              <span className="text-subtitle text-blue-400 tabular-nums">{mvpPlayer.hltvRating2.toFixed(2)}</span>
+        <div className="flex flex-wrap items-center justify-between gap-8 md:col-span-2 xl:col-span-1 xl:justify-end">
+          {canPlan && (
+            <div className="flex min-w-0 flex-1 flex-col xl:items-end">
+              <span className="text-caption text-gray-700">
+                <Trans>Player viewpoint</Trans>
+              </span>
+              <span className="max-w-full truncate text-body-strong text-gray-900" title={selectedPlayer.name}>
+                {selectedPlayer.name}
+              </span>
             </div>
           )}
-
-          <div className="hidden items-center gap-10 rounded-12 bg-gray-100 px-12 py-4 text-caption tabular-nums 2xl:flex">
-            <div className="flex flex-col items-center">
-              <span className="text-gray-600">
-                <Trans>Rounds</Trans>
-              </span>
-              <span className="text-body-strong text-gray-900">{totalRounds}</span>
-            </div>
-            <div className="h-20 w-px bg-gray-300/60" />
-            <div className="flex flex-col items-center">
-              <span className="text-gray-600">
-                <Trans>HS%</Trans>
-              </span>
-              <span className="text-body-strong text-gray-900">{headshotRate}%</span>
-            </div>
-            <div className="h-20 w-px bg-gray-300/60" />
-            <div className="flex flex-col items-center">
-              <span className="text-gray-600">
-                <Trans>Tickrate</Trans>
-              </span>
-              <span className="text-body-strong text-gray-900">{tickrate}</span>
-            </div>
-          </div>
-
-          <div className="flex items-center gap-8">
+          <div className="flex flex-wrap items-center gap-8">
+            {canPlan && (
+              <Link
+                to={{
+                  pathname: RoutePath.StudioSelect,
+                  search: new URLSearchParams({ match: match.checksum, player: selectedPlayer.steamId }).toString(),
+                }}
+                className="flex h-32 items-center rounded-full bg-blue-700 px-16 text-caption font-semibold text-white hover:opacity-90 focus-visible:outline-blue-500 dark:bg-blue-400 dark:text-black"
+              >
+                <Trans>Clip selector</Trans>
+              </Link>
+            )}
             {canWatch && (
               <button
                 type="button"
                 disabled={isCheckingCs}
                 onClick={() => void onWatchClick()}
-                className="flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-900 px-16 text-caption font-semibold text-gray-50 transition-all duration-85 hover:opacity-90 active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
+                className="flex h-32 cursor-pointer items-center gap-8 rounded-full bg-gray-100 px-16 text-caption font-semibold text-gray-900 transition-colors duration-85 hover:bg-gray-200 focus-visible:outline-blue-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 <svg viewBox="0 0 16 16" className="size-12" fill="currentColor" aria-hidden="true">
                   <path d="M4 2.8L13.2 8L4 13.2V2.8Z" />
@@ -224,6 +211,27 @@ export function MatchInformation({ match }: Props) {
             </div>
           </div>
         </div>
+      </div>
+
+      <div className="flex flex-wrap items-center gap-x-20 gap-y-4 border-t border-gray-300/50 pt-10 text-caption text-gray-700 tabular-nums">
+        {mvpPlayer && (
+          <span className="flex min-w-0 items-center gap-8">
+            <Trans>Top rated</Trans>
+            <span className="truncate font-semibold text-gray-900" title={mvpPlayer.name}>
+              {mvpPlayer.name}
+            </span>
+            <span className="font-semibold text-blue-700 dark:text-blue-400">{mvpPlayer.hltvRating2.toFixed(2)}</span>
+          </span>
+        )}
+        <span>
+          <Trans>Rounds</Trans> <b className="text-gray-900">{totalRounds}</b>
+        </span>
+        <span>
+          <Trans>HS%</Trans> <b className="text-gray-900">{headshotRate}%</b>
+        </span>
+        <span>
+          <Trans>Tickrate</Trans> <b className="text-gray-900">{tickrate}</b>
+        </span>
       </div>
 
       {showTechDetails && (

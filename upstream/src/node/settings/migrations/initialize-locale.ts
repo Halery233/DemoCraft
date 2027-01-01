@@ -4,6 +4,8 @@ import type { Migration } from '../migration';
 const initializeLocale: Migration = {
   schemaVersion: 1,
   run: (settings: Settings) => {
+    // Loading the Electron npm package in a standalone Node CLI can trigger a runtime download.
+    if (process.type !== 'browser') return Promise.resolve(settings);
     try {
       // oxlint-disable-next-line typescript/no-require-imports
       const electron = require('electron');

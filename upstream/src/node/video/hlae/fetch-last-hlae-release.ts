@@ -1,7 +1,7 @@
 export async function fetchLastHlaeRelease() {
   const response = await fetch('https://api.github.com/repos/advancedfx/advancedfx/releases/latest', {
     headers: {
-      'User-Agent': 'CS:DM',
+      'User-Agent': 'DemoCraft',
     },
   });
   if (!response.ok) {

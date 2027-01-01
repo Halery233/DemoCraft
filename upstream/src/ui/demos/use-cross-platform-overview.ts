@@ -90,14 +90,12 @@ export function useCrossPlatformOverview(
   localDemos: Demo[],
   platformFilter: PlatformFilter,
 ) {
-  const identity = useActivePlayerIdentity();
+  const { steamId: activeSteamId, profile } = useActivePlayerIdentity();
   const valve = useValveState();
   const faceit = useFaceitState();
   const fiveEPlay = use5EPlayState();
 
-  return useMemo(() => {
-    const activeSteamId = identity.steamId;
-    const profile = identity.profile;
+  const { allItems, platformCounts } = useMemo(() => {
     const faceitAccount = faceit.accounts.find((a) => a.isCurrent) ?? faceit.accounts[0];
     const fiveEAccount = fiveEPlay.accounts.find((a) => a.isCurrent) ?? fiveEPlay.accounts[0];
 
@@ -408,6 +406,20 @@ export function useCrossPlatformOverview(
       '5EPlay': allItems.filter((i) => i.platform === '5EPlay').length,
     };
 
+    return { allItems, platformCounts };
+  }, [
+    activeSteamId,
+    analyzedMatches,
+    faceit.accounts,
+    faceit.matches,
+    fiveEPlay.accounts,
+    fiveEPlay.matches,
+    localDemos,
+    profile,
+    valve.matches,
+  ]);
+
+  return useMemo(() => {
     const items = platformFilter === 'all' ? allItems : allItems.filter((item) => item.platform === platformFilter);
     const cloudOnlyItems = items.filter((i) => i.origin === 'cloud');
     const analyzedItems = items.filter((i) => i.origin === 'analyzed');
@@ -574,7 +586,7 @@ export function useCrossPlatformOverview(
       .slice(0, 6);
 
     return {
-      identity,
+      activeSteamId,
       allItems,
       items,
       recent12,
@@ -598,15 +610,5 @@ export function useCrossPlatformOverview(
       totalHours,
       mapStats,
     };
-  }, [
-    analyzedMatches,
-    faceit.accounts,
-    faceit.matches,
-    fiveEPlay.accounts,
-    fiveEPlay.matches,
-    identity,
-    localDemos,
-    platformFilter,
-    valve.matches,
-  ]);
+  }, [activeSteamId, allItems, platformCounts, platformFilter, profile]);
 }

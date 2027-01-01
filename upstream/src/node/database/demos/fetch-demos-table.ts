@@ -70,9 +70,8 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
         });
       },
     });
-    const demosInDatabase = await fetchDemosByFilePaths(filePaths);
-    const tags = await fetchChecksumTags();
-    const comments = await fetchComments();
+    const cached = await fetchDemosByFilePaths(filePaths);
+    const demosInDatabase = new Map(cached.map((demo) => [demo.filePath, demo]));
 
     onProgress({ step: LoadDemosStep.LoadingDemos, current: 0, total: filePaths.length });
 
@@ -83,26 +82,13 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
       onProgress({ step: LoadDemosStep.LoadingDemos, current: i + 1, total: filePaths.length });
 
       try {
-        const demoInDatabase = demosInDatabase.find((demo) => demo.filePath === filePath);
+        const demoInDatabase = demosInDatabase.get(filePath);
         if (demoInDatabase !== undefined) {
           demos.push(demoInDatabase);
           continue;
         }
 
         const demo = await getDemoFromFilePath(filePath);
-        demo.tagIds = tags
-          .filter((row) => {
-            return row.checksum === demo.checksum;
-          })
-          .map((row) => String(row.tag_id));
-
-        const demoComment = comments.find((row) => {
-          return row.checksum === demo.checksum;
-        });
-        if (demoComment !== undefined) {
-          demo.comment = demoComment.comment;
-        }
-
         demosToInsert.push(demo);
         demos.push(demo);
       } catch (error) {
@@ -112,6 +98,12 @@ export async function fetchDemosTable(filter: DemosTableFilter, { onProgress }: 
     }
 
     if (demosToInsert.length > 0) {
+      const checksums = demosToInsert.map((demo) => demo.checksum);
+      const [tags, comments] = await Promise.all([fetchChecksumTags(checksums), fetchComments(checksums)]);
+      for (const demo of demosToInsert) {
+        demo.tagIds = tags.get(demo.checksum) ?? [];
+        demo.comment = comments.get(demo.checksum) ?? demo.comment;
+      }
       await insertDemos(demosToInsert);
     }
 

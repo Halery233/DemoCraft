@@ -45,7 +45,7 @@ export function BombPlantedIndicator({ tick, leftX, planterName, site }: Props) 
             width: siteBlockWidth,
           }}
         >
-          <p className="text-body-strong text-gray-50">{site}</p>
+          <p className="text-body-strong text-white">{site}</p>
         </div>
         <Indicator leftX={center} color="#c9252d" />
       </div>

@@ -11,9 +11,15 @@ export function TeamPerformance() {
   return (
     <Content>
       <div className="flex flex-col gap-16">
-        <TeamSideStats />
-        <TeamsRoundOutcomesByEconomyTypeChart economyStats={[economyStats]} showTeamName={false} />
-        <TeamBombsStats />
+        <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
+          <TeamSideStats />
+        </div>
+        <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
+          <TeamsRoundOutcomesByEconomyTypeChart economyStats={[economyStats]} showTeamName={false} />
+        </div>
+        <div className="rounded-16 border border-gray-300/35 bg-gray-75 p-20">
+          <TeamBombsStats />
+        </div>
       </div>
     </Content>
   );

@@ -38,7 +38,7 @@ function Bar({ max, value, colorClassName, tooltip }: BarProps) {
         style={{ height }}
       >
         <span
-          className={clsx('text-white', {
+          className={clsx(value === 0 ? 'text-gray-900' : 'text-white', {
             '-rotate-90': value.toString().length > 3,
           })}
         >
@@ -94,7 +94,7 @@ function TeamChart({ teamName, economyStats, sides, showTeamName = true }: TeamC
 
   return (
     <div className="flex h-auto flex-col">
-      <div className="flex gap-x-16">
+      <div className="flex flex-wrap gap-x-16">
         {showTeamName && <p className="text-body-strong">{teamName}</p>}
         <div className="flex gap-x-8">
           <LegendItem className="bg-blue-700" label={<Trans>Total</Trans>} />
@@ -103,7 +103,7 @@ function TeamChart({ teamName, economyStats, sides, showTeamName = true }: TeamC
         </div>
       </div>
 
-      <div className="flex gap-x-16">
+      <div className="flex flex-wrap gap-x-16">
         {types.map((type) => {
           const total = isAllSides
             ? economyStats[`${type}Count`]

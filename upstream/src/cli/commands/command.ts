@@ -103,7 +103,7 @@ export abstract class Command {
     } catch (error) {
       if (error instanceof DatabaseSchemaVersionMismatch) {
         throw new CommandError(
-          `Failed to connect to the database\n${error.message}\nThe database is managed by a CS Demo Manager daemon running a different version than this CLI, close the running CS Demo Manager instances so the daemon can be replaced and retry.`,
+          `Failed to connect to the database\n${error.message}\nThe database is managed by a DemoCraft daemon running a different version than this CLI, close the running DemoCraft instances so the daemon can be replaced and retry.`,
         );
       }
       throw new CommandError('Failed to connect to the database', { cause: error });
@@ -137,7 +137,7 @@ export abstract class Command {
     try {
       return await createDaemonConnection();
     } catch (error) {
-      throw new CommandError('Failed to connect to the CS Demo Manager daemon', { cause: error });
+      throw new CommandError('Failed to connect to the DemoCraft daemon', { cause: error });
     }
   }
 }

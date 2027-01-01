@@ -141,6 +141,8 @@ export type EditorDocument = {
   jobId: string;
   name?: string;
   updatedAt?: string;
+  // When the last edit was made. Tells unsaved edits from the ones the project file already has.
+  editedAt?: number;
   clips: EditorClip[];
   transitions: EditorTransition[];
   overlays: EditorTextOverlay[];
@@ -356,23 +358,27 @@ export function normalizeDocAudioClips(doc: Pick<EditorDocument, 'audioClips' | 
   ];
 }
 
-export function getDocumentTotalDuration(doc: EditorDocument): number {
+export function getVideoDuration(doc: EditorDocument): number {
   let maxEnd = 0;
   for (const clip of doc.clips) {
     maxEnd = Math.max(maxEnd, clip.timelineStart + getClipTimelineDuration(clip));
-  }
-  for (const ov of doc.overlays) {
-    maxEnd = Math.max(maxEnd, ov.timelineStart + ov.duration);
   }
   return Math.round(maxEnd * 1000) / 1000;
 }
 
 export function getTimelineDisplayDuration(doc: EditorDocument): number {
-  let maxEnd = getDocumentTotalDuration(doc);
+  let maxEnd = getVideoDuration(doc);
+  for (const ov of doc.overlays) {
+    maxEnd = Math.max(maxEnd, ov.timelineStart + ov.duration);
+  }
   for (const audio of normalizeDocAudioClips(doc)) {
     maxEnd = Math.max(maxEnd, audio.timelineStart + getAudioClipDuration(audio));
   }
   return Math.round(maxEnd * 1000) / 1000;
+}
+
+export function exportFrameRate(output: EditorOutputConfig) {
+  return output.frameBlendMode && output.frameBlendMode !== 'off' ? 60 : output.fps;
 }
 
 export function stripVideoExtension(filename: string): string {
@@ -384,6 +390,17 @@ export function sanitizeOutputBaseName(filename: string, fallback = 'democraft_m
     .replace(/[\\/:*?"<>|]+/g, '_')
     .trim();
   return cleaned || fallback;
+}
+
+export function renameEditorProject(doc: EditorDocument, name: string): EditorDocument {
+  if (!name || name === doc.name) return doc;
+  const filename = stripVideoExtension(doc.output.filename);
+  const inherited = !filename || filename === sanitizeOutputBaseName(doc.name ?? '');
+  return {
+    ...doc,
+    name,
+    output: inherited ? { ...doc.output, filename: sanitizeOutputBaseName(name) } : doc.output,
+  };
 }
 
 export function createBlankDocument(projectId: string, name: string): EditorDocument {
@@ -694,16 +711,27 @@ export function reorderClipsInDoc(doc: EditorDocument, fromIndex: number, toInde
   };
 }
 
+// Half-open ranges assign a marker at a split to exactly one side, including in reverse.
+export function timelineKills(clip: EditorClip) {
+  const speed = Math.max(0.25, Math.min(4, clip.speed || 1));
+  return clip.killMarkers
+    .filter(({ videoSec }) =>
+      clip.reverse
+        ? videoSec > clip.trimIn && videoSec <= clip.trimOut
+        : videoSec >= clip.trimIn && videoSec < clip.trimOut,
+    )
+    .map((marker) => {
+      const offset = (clip.reverse ? clip.trimOut - marker.videoSec : marker.videoSec - clip.trimIn) / speed;
+      return { marker, offset, time: Math.round((clip.timelineStart + offset) * 1000) / 1000 };
+    })
+    .sort((a, b) => a.time - b.time);
+}
+
 export function generateKillOverlaysForDoc(doc: EditorDocument): EditorDocument {
   const existingNonKill = doc.overlays.filter((item) => !item.isKillLabel);
   const killPoints: { timeSec: number; label: string }[] = [];
   for (const clip of doc.clips) {
-    const validMarkers = clip.killMarkers
-      .filter((m) => m.videoSec >= clip.trimIn && m.videoSec <= clip.trimOut)
-      .sort((a, b) => a.videoSec - b.videoSec);
-    validMarkers.forEach((marker, idx) => {
-      const offsetInClip = (marker.videoSec - clip.trimIn) / Math.max(0.25, clip.speed);
-      const timelineSec = Math.round((clip.timelineStart + offsetInClip) * 1000) / 1000;
+    timelineKills(clip).forEach(({ time: timelineSec }, idx) => {
       const count = idx + 1;
       /* oxlint-disable lingui/no-unlocalized-strings */
       const label = count >= 5 ? 'ACE!!' : `${String(count).padStart(2, '0')} ${count === 1 ? 'KILL' : 'KILLS'}`;
@@ -757,6 +785,10 @@ export function computeClipCssFilter(
     parts.push(`saturate(${Math.max(0, 1 + clip.saturation / 100).toFixed(2)})`);
   }
   return parts.length > 0 ? parts.join(' ') : 'none';
+}
+
+export function clampEditorVolume(value: number) {
+  return Number.isFinite(value) ? Math.max(0, Math.min(2, value)) : 1;
 }
 
 export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unknown> {
@@ -842,12 +874,11 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
 
   const markers: { id: string; time_sec: number; label: string; color: string }[] = [];
   for (const clip of packedClips) {
-    clip.killMarkers.forEach((m, idx) => {
-      if (m.videoSec >= clip.trimIn && m.videoSec <= clip.trimOut && markers.length < 500) {
-        const t = clip.timelineStart + (m.videoSec - clip.trimIn) / Math.max(0.25, clip.speed);
+    timelineKills(clip).forEach(({ marker: m, time }, idx) => {
+      if (markers.length < 500) {
         markers.push({
           id: `mk-${clip.id}-${idx}`,
-          time_sec: Math.round(t * 1000) / 1000,
+          time_sec: time,
           /* oxlint-disable lingui/no-unlocalized-strings */
           label: m.weapon ? `KILL · ${m.weapon}` : `KILL #${idx + 1}`,
           /* oxlint-enable lingui/no-unlocalized-strings */
@@ -874,7 +905,7 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
       speed: 1,
       preserve_pitch: true,
       reverse: false,
-      volume: clip.muted ? 0 : Math.max(0, Math.min(2, clip.volume)),
+      volume: clip.muted ? 0 : clampEditorVolume(clip.volume),
       muted: clip.muted,
       fade_in_sec: Math.max(0, Math.min(10, clip.fadeInSec)),
       fade_out_sec: Math.max(0, Math.min(10, clip.fadeOutSec)),
@@ -898,7 +929,7 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
       preserve_pitch: true,
       reverse: clip.reverse,
       freeze_frame_sec: 0,
-      volume: Math.max(0, Math.min(2, clip.volume)),
+      volume: clampEditorVolume(clip.volume),
       muted: false,
       fade_in_sec: Math.max(0, Math.min(5, clip.fadeInSec)),
       fade_out_sec: Math.max(0, Math.min(5, clip.fadeOutSec)),
@@ -952,7 +983,7 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
     output: {
       width: doc.output.width,
       height: doc.output.height,
-      fps: doc.output.fps,
+      fps: exportFrameRate(doc.output),
       encoder: doc.output.encoder,
       encoder_tier: doc.output.encoderTier,
       canvas_fit: doc.output.canvasFit,
@@ -972,7 +1003,7 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
     transitions,
     markers,
     audio: {
-      master_volume: Math.max(0, Math.min(2, doc.output.masterVolume)),
+      master_volume: clampEditorVolume(doc.output.masterVolume),
       bgm: null,
     },
   };
@@ -996,13 +1027,15 @@ export function buildLiteCutProjectBody(doc: EditorDocument): Record<string, unk
 
 export function formatTimecode(seconds: number): string {
   if (!Number.isFinite(seconds) || seconds < 0) return '00:00.0';
-  const mins = Math.floor(seconds / 60);
-  const secs = Math.floor(seconds % 60);
-  const tenths = Math.floor((seconds - Math.floor(seconds)) * 10);
+  const totalTenths = Math.round(seconds * 10);
+  const mins = Math.floor(totalTenths / 600);
+  const secs = Math.floor(totalTenths / 10) % 60;
+  const tenths = totalTenths % 10;
   return `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}.${tenths}`;
 }
 
 export function toLocalFileUrl(filePath: string): string {
   const normalized = filePath.replace(/\\/g, '/');
-  return encodeURI(normalized.startsWith('/') ? `file://${normalized}` : `file:///${normalized}`);
+  const url = normalized.startsWith('/') ? `file://${normalized}` : `file:///${normalized}`;
+  return encodeURI(url).replaceAll('#', '%23').replaceAll('?', '%3F');
 }

@@ -3,22 +3,16 @@ import { downloadDemoQueue } from 'csdm/server/download-queue';
 import { DownloadSource } from 'csdm/common/download/download-types';
 import { fetchCurrentFaceitAccount } from 'csdm/node/database/faceit-account/fetch-current-faceit-account';
 import { fetchLastFaceitMatches } from 'csdm/node/faceit/fetch-last-faceit-matches';
-import { fetchDownloadHistories } from 'csdm/node/database/download-history/fetch-download-histories';
 
-export async function downloadLastFaceitMatches() {
+export async function downloadLastFaceitMatches(downloadedMatchIds: ReadonlySet<string>) {
   const currentAccount = await fetchCurrentFaceitAccount();
   if (!currentAccount) {
     return [];
   }
 
-  const [matches, downloadHistories] = await Promise.all([
-    fetchLastFaceitMatches(currentAccount.id),
-    fetchDownloadHistories(),
-  ]);
-
-  const downloadedMatchIds = downloadHistories.map((history) => history.match_id);
+  const matches = await fetchLastFaceitMatches(currentAccount.id);
   const matchesToDownload = matches.filter((match) => {
-    return match.downloadStatus === DownloadStatus.NotDownloaded && !downloadedMatchIds.includes(match.id);
+    return match.downloadStatus === DownloadStatus.NotDownloaded && !downloadedMatchIds.has(match.id);
   });
   const downloads = matchesToDownload.map((match) => {
     return {

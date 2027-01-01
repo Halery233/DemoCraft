@@ -102,7 +102,7 @@ async function installCs2VulkanLayer(csgoFolderPath: string, version: string) {
       library_path: layerLibraryPath,
       api_version: '1.3.0',
       implementation_version: '1',
-      description: 'CS Demo Manager in-game overlay',
+      description: 'DemoCraft in-game overlay',
       // Activates the layer only when the app sets this variable, see getCs2VulkanLayerEnv.
       enable_environment: {
         [VULKAN_LAYER_ENABLE_ENV_NAME]: '1',

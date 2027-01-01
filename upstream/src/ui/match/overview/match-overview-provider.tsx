@@ -5,6 +5,7 @@ import type { FaceitPlayerRating } from 'csdm/server/handlers/renderer-process/f
 import { RendererClientMessageName } from 'csdm/server/messages/renderer-client-message-name';
 import { useWebSocketClient } from 'csdm/ui/hooks/use-web-socket-client';
 import { TableName } from 'csdm/node/settings/table/table-name';
+import { useActivePlayerIdentity } from 'csdm/ui/hooks/use-active-player-identity';
 import { useCurrentMatch } from '../use-current-match';
 import { useScoreboardColumns } from './scoreboard/use-scoreboard-columns';
 import { useNavigateToMatchPlayer } from 'csdm/ui/hooks/navigation/use-navigate-to-match-player';
@@ -34,12 +35,16 @@ type Props = {
 
 export function MatchOverviewProvider({ children }: Props) {
   const match = useCurrentMatch();
+  const { steamId: activeSteamId } = useActivePlayerIdentity();
   const playersTeamA = match.players.filter((player) => player.teamName === match.teamA.name);
   const playersTeamB = match.players.filter((player) => player.teamName === match.teamB.name);
   const defaultPlayer = useMemo(() => {
     if (match.players.length === 0) return undefined;
-    return match.players.toSorted((a, b) => b.hltvRating2 - a.hltvRating2 || b.killCount - a.killCount)[0];
-  }, [match.players]);
+    return (
+      match.players.find((player) => player.steamId === activeSteamId) ??
+      match.players.toSorted((a, b) => b.hltvRating2 - a.hltvRating2 || b.killCount - a.killCount)[0]
+    );
+  }, [match.players, activeSteamId]);
   const [selectedSteamId, setSelectedSteamId] = useState<string | undefined>(defaultPlayer?.steamId);
   const selectedPlayer = match.players.find((player) => player.steamId === selectedSteamId) ?? defaultPlayer;
 
@@ -114,9 +119,10 @@ export function MatchOverviewProvider({ children }: Props) {
     }
   };
 
-  const tableTeamA = useTable({
+  const tableTeamA: TableInstance<MatchPlayer> = useTable({
     columns,
     data: playersTeamA,
+    selectedRowIds: defaultPlayer?.teamName === match.teamA.name ? [defaultPlayer.steamId] : [],
     rowSelection: 'single',
     persistStateKey: TableName.MatchScoreboard,
     getRowId,
@@ -127,15 +133,17 @@ export function MatchOverviewProvider({ children }: Props) {
     onSelectionChanged: (table) => {
       const selected = table.getSelectedRows()[0];
       if (selected) {
+        tableTeamB.deselectAll();
         setSelectedSteamId(selected.steamId);
       }
     },
     sortedColumn: { id: 'damage-health', direction: 'desc' },
   });
 
-  const tableTeamB = useTable({
+  const tableTeamB: TableInstance<MatchPlayer> = useTable({
     columns,
     data: playersTeamB,
+    selectedRowIds: defaultPlayer?.teamName === match.teamB.name ? [defaultPlayer.steamId] : [],
     rowSelection: 'single',
     persistStateKey: TableName.MatchScoreboard,
     getRowId,
@@ -146,6 +154,7 @@ export function MatchOverviewProvider({ children }: Props) {
     onSelectionChanged: (table) => {
       const selected = table.getSelectedRows()[0];
       if (selected) {
+        tableTeamA.deselectAll();
         setSelectedSteamId(selected.steamId);
       }
     },

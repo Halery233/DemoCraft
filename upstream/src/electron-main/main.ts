@@ -33,6 +33,7 @@ process.on('unhandledRejection', logger.error);
 let tray: Tray | undefined;
 
 // To show the correct app name/icon in notifications on Windows.
+app.setName('DemoCraft');
 app.setAppUserModelId('com.democraft.app');
 
 const settings = getSettingsSync();

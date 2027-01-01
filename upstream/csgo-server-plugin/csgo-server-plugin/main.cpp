@@ -499,7 +499,7 @@ void CServerPlugin::Unload()
 
 const char *CServerPlugin::GetPluginDescription()
 {
-    return "CS Demo Manager plugin";
+    return "DemoCraft plugin";
 }
 
 void LogPlayers() {

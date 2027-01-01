@@ -24,7 +24,7 @@ static void LogRoundClockState() {
     LogPlaybackRoundClockState();
 }
 
-CON_COMMAND(csdm_info, "Prints CS:DM plugin info") {
+CON_COMMAND(csdm_info, "Prints DemoCraft plugin info") {
     Log("Tick: %d", currentTick.load());
     Log("Is playing demo: %d", isPlayingDemo);
 

@@ -216,7 +216,7 @@ export function Viewer2D() {
           />
         </div>
         <Timer />
-        <div className="absolute top-8 left-8 flex w-[352px] flex-col gap-y-8 overflow-auto">
+        <div className="absolute top-8 left-8 flex max-h-[calc(100%-16px)] w-[352px] flex-col gap-y-8 overflow-auto max-md:w-[272px]">
           <TeamPanel teamNumber={round.teamASide} teamName={match.teamA.name} teamScore={round.teamAScore} />
           <TeamPanel teamNumber={round.teamBSide} teamName={match.teamB.name} teamScore={round.teamBScore} />
         </div>

@@ -1,4 +1,5 @@
 import React from 'react';
+import { Game } from 'csdm/common/types/counter-strike';
 import { Trans } from '@lingui/react/macro';
 import { ExecutableLocation } from './executable-location';
 import { usePlaybackSettings } from './use-playback-settings';
@@ -29,6 +30,7 @@ export function CsgoLocation() {
 
   return (
     <ExecutableLocation
+      game={Game.CSGO}
       title={<Trans>CS:GO location</Trans>}
       description={buildDescription()}
       executablePath={csgoExecutablePath}

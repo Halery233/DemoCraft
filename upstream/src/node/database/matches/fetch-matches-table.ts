@@ -68,6 +68,8 @@ export async function fetchMatchesTable(filters: MatchTableFilters): Promise<Mat
       'comments.comment',
       'player_ban_count as banned_player_count',
     ])
+    // Only the player profile filters this join down to a single player's stats.
+    .$if(Boolean(filters.steamId), (qb) => qb.select(db.fn.max<number>('players.rank').as('playerRank')))
     .groupBy([
       'matches.checksum',
       'demos.name',
@@ -107,19 +109,14 @@ export async function fetchMatchesTable(filters: MatchTableFilters): Promise<Mat
   }
 
   const rows: MatchTableRow[] = await query.execute();
-  const collateralKillCountPerMatch = await fetchCollateralKillCountPerMatch();
-  const checksumTags = await fetchChecksumTags();
-  const playersPerMatch = await fetchPlayersPerMatch(rows.map((row) => row.checksum));
-  const matches: MatchTable[] = [];
-  for (const row of rows) {
-    const tagIds: string[] = checksumTags
-      .filter((checksumTag) => {
-        return checksumTag.checksum === row.checksum;
-      })
-      .map((checksumTag) => String(checksumTag.tag_id));
-    const match = matchTableRowToMatchTable(row, tagIds, collateralKillCountPerMatch, playersPerMatch);
-    matches.push(match);
-  }
-
-  return matches;
+  if (rows.length === 0) return [];
+  const checksums = rows.map((row) => row.checksum);
+  const [collateralKillCountPerMatch, tags, playersPerMatch] = await Promise.all([
+    fetchCollateralKillCountPerMatch(checksums),
+    fetchChecksumTags(checksums),
+    fetchPlayersPerMatch(checksums),
+  ]);
+  return rows.map((row) =>
+    matchTableRowToMatchTable(row, tags.get(row.checksum) ?? [], collateralKillCountPerMatch, playersPerMatch),
+  );
 }

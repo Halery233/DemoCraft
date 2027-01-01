@@ -68,11 +68,11 @@ export function TeamFilterDropdown() {
 
   return (
     <DropdownFilter hasActiveFilter={hasActiveFilter}>
-      <div className="flex">
+      <div className="flex max-lg:flex-col">
         <div className="flex flex-col p-8">
           <PeriodFilter startDate={startDate} endDate={endDate} onRangeChange={onPeriodChange} />
         </div>
-        <div className="w-[424px] border-l border-l-gray-300">
+        <div className="w-[424px] border-l border-gray-300 max-lg:border-t max-lg:border-l-0">
           <div className="p-8">
             <SourcesFilter
               selectedSources={demoSources}

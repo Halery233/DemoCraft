@@ -182,7 +182,10 @@ def update_job(payload):
     if preset not in PRESETS:
         preset='clean'
     prev_settings=json.loads((folder/'settings.json').read_bytes()) if (folder/'settings.json').is_file() else {}
-    visual=build_visual(dict(preset=preset,visualOverrides=payload.get('visualOverrides')))
+    overrides=payload.get('visualOverrides')
+    if remove_id and overrides is None:
+        overrides=prev_settings
+    visual=build_visual(dict(preset=preset,visualOverrides=overrides))
     queue=QueueRecordingRequest(requests=requests)
     visual.apply(queue)
     save(folder/'settings.json',visual.model_dump())

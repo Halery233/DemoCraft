@@ -7,13 +7,13 @@ export const TITLE_BAR_NAV_SLOT_ID = 'democraft-title-bar-nav-slot';
 
 function AppBrand() {
   return (
-    <div className="flex shrink-0 items-center gap-10 pl-20 select-none">
+    <div className="flex shrink-0 items-center gap-10 pl-20 select-none max-xl:pl-8 max-md:hidden">
       <span className="flex size-32 shrink-0 items-center justify-center rounded-full bg-gray-900 text-gray-50 shadow-xs">
         <svg viewBox="0 0 24 24" className="size-16 shrink-0" fill="none" aria-hidden="true">
           <path d="M8.5 6.5L17.5 12L8.5 17.5V6.5Z" fill="currentColor" />
         </svg>
       </span>
-      <span className="text-[15px] font-semibold tracking-tight text-gray-900">
+      <span className="text-[15px] font-semibold tracking-tight text-gray-900 max-xl:sr-only">
         <Trans>DemoCraft</Trans>
       </span>
     </div>
@@ -42,7 +42,7 @@ export function TitleBar() {
       <AppBrand />
       <div
         id={TITLE_BAR_NAV_SLOT_ID}
-        className="flex h-full min-w-0 flex-1 items-center justify-between gap-12 px-20"
+        className="flex h-full min-w-0 flex-1 items-center justify-between gap-12 px-20 max-xl:gap-8 max-xl:px-8 max-md:gap-4 max-md:px-4"
       />
       <div className="flex h-full shrink-0 items-center">
         <UpdateAvailableButton />

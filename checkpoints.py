@@ -27,7 +27,12 @@ def valid(r):
 def reconcile(queue,folder,receipts):
     ids=[j.request_id for j in queue.requests]
     if len(set(ids))!=len(ids): raise ValueError('Duplicate request ID')
+    # Clips the user removed from the media library must not come back from older receipts.
+    removed_file=folder/'removed-clips.json'
+    removed=set(json.loads(removed_file.read_bytes())) if removed_file.is_file() else set()
+    ids=[i for i in ids if i not in removed]
     found={}
+    failures={}
     files=[folder/'results.json',*sorted(folder.glob('attempt-*.json')),*sorted(receipts.glob('*.json'))]
     for path in files:
         if path.name.endswith('.before.json') or not path.is_file(): continue
@@ -36,11 +41,17 @@ def reconcile(queue,folder,receipts):
         for r in obj if isinstance(obj,list) else [obj]:
             if not isinstance(r,dict):continue
             key=r.get('request_id')
-            if key in ids and key not in found and valid(r): found[key]=r
+            if key not in ids: continue
+            if valid(r):
+                found.setdefault(key,r)
+            elif r.get('error') and r['error']!='aborted':
+                at=path.stat().st_mtime_ns
+                if at>=failures.get(key,(0,))[0]: failures[key]=(at,str(r['error']).strip())
     done=[found[i] for i in ids if i in found]
-    todo=[j for j in queue.requests if j.request_id not in found]
+    todo=[j for j in queue.requests if j.request_id in ids and j.request_id not in found]
     save(folder/'results.json',done)
-    save(folder/'progress.json',dict(total=len(ids),completed=len(done),remaining=[j.request_id for j in todo]))
+    save(folder/'progress.json',dict(total=len(ids),completed=len(done),remaining=[j.request_id for j in todo],
+        failures={j.request_id:failures[j.request_id][1] for j in todo if j.request_id in failures}))
     return done,todo
 
 def execute(queue,folder,receipts,recorder):

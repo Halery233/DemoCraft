@@ -168,7 +168,7 @@ void DrawCamerasMenu(const PlaybackPanelState& state, PlaybackPanelActions& acti
                               : (state.cameraCount > playbackMaxCameras ? playbackMaxCameras : state.cameraCount);
         if (cameraCount == 0) {
             ImGui::TextDisabled("No cameras for this map");
-            ImGui::TextDisabled("Add some from the CS:DM settings");
+            ImGui::TextDisabled("Add some from the DemoCraft settings");
         }
 
         // The current camera is lit like the toggle buttons.

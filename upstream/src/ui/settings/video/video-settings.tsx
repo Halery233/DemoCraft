@@ -65,6 +65,7 @@ export function VideoSettings() {
   const saveSeqRef = useRef(0);
   const latestConfigRef = useRef<StudioConfig | undefined>(undefined);
   const latestPasswordRef = useRef('');
+  const pendingSave = useRef<(() => void) | undefined>(undefined);
 
   useEffect(() => {
     latestConfigRef.current = config;
@@ -117,7 +118,6 @@ export function VideoSettings() {
     })();
     return () => {
       active = false;
-      if (saveTimerRef.current) clearTimeout(saveTimerRef.current);
     };
   }, [client]);
 
@@ -185,6 +185,7 @@ export function VideoSettings() {
 
   const persistNow = useCallback(
     async (nextConfig: StudioConfig, nextPassword?: string) => {
+      pendingSave.current = undefined;
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
         saveTimerRef.current = undefined;
@@ -226,7 +227,7 @@ export function VideoSettings() {
               }
             : updated,
         );
-        if (passwordToSave) {
+        if (passwordToSave && passwordToSave === latestPasswordRef.current) {
           setObsPassword('');
         }
         setEnv(check);
@@ -241,15 +242,26 @@ export function VideoSettings() {
     [client],
   );
 
+  useEffect(() => {
+    const flush = () => pendingSave.current?.();
+    window.addEventListener('pagehide', flush);
+    return () => {
+      window.removeEventListener('pagehide', flush);
+      flush();
+    };
+  }, []);
+
   const scheduleAutoSave = useCallback(
     (nextConfig: StudioConfig, nextPassword?: string) => {
+      saveSeqRef.current++;
       setSaveState('saving');
       if (saveTimerRef.current) {
         clearTimeout(saveTimerRef.current);
       }
-      saveTimerRef.current = setTimeout(() => {
+      pendingSave.current = () => {
         void persistNow(nextConfig, nextPassword);
-      }, 450);
+      };
+      saveTimerRef.current = setTimeout(pendingSave.current, 450);
     },
     [persistNow],
   );
@@ -257,6 +269,7 @@ export function VideoSettings() {
   const updateField = (patch: Partial<StudioConfig>, immediate = false) => {
     if (!config) return;
     const next = { ...config, ...patch };
+    latestConfigRef.current = next;
     setConfig(next);
     if (immediate) {
       void persistNow(next);
@@ -348,14 +361,12 @@ export function VideoSettings() {
     (env?.ffmpegReady ? 1 : 0) +
     (env?.toolsReady && env?.mapfxReady ? 1 : 0);
   const framemeldVersion = config?.framemeldVersion;
+  const customCs2 = Boolean(config?.cs2Path.trim());
+  const pathPending = saveState === 'saving' && config?.cs2Path.trim() !== env?.cs2Override;
   const installRoute = installState.route;
 
   if (!config) {
-    return (
-      <p className="text-caption text-gray-600">
-        <Trans>Loading recording configuration…</Trans>
-      </p>
-    );
+    return <p className="text-caption text-gray-600">{error ?? <Trans>Loading recording configuration…</Trans>}</p>;
   }
 
   return (
@@ -400,22 +411,36 @@ export function VideoSettings() {
           <h4 className="text-body-strong text-gray-900">
             <Trans>1. Counter-Strike 2 executable</Trans>
           </h4>
-          <StepStatus ready={Boolean(env?.cs2Ready)} />
+          <div className="flex items-center gap-8 text-caption text-gray-700">
+            {customCs2 ? <Trans>Custom</Trans> : <Trans>Playback</Trans>}
+            {pathPending ? (
+              <Trans>Checking…</Trans>
+            ) : (
+              <StepStatus ready={Boolean(env?.cs2Ready && config.cs2Path.trim() === env.cs2Override)} />
+            )}
+          </div>
         </div>
         <div className="flex flex-col gap-8">
-          <label className="flex flex-col gap-4">
-            <span className="text-caption text-gray-600">
+          <div className="flex flex-col gap-4">
+            <label htmlFor="studio-cs2-path" className="text-caption text-gray-600">
               <Trans>CS2 executable path (cs2.exe)</Trans>
-            </span>
+            </label>
             <div className="flex gap-8">
               <input
+                id="studio-cs2-path"
                 type="text"
                 value={config.cs2Path}
                 onChange={(e) => updateField({ cs2Path: e.target.value })}
                 onBlur={flushOnBlur}
-                placeholder={t`Path to cs2.exe`}
-                className="min-w-0 flex-1 rounded-8 bg-gray-75 px-10 py-8 text-caption text-gray-900 outline-hidden"
+                placeholder={pathPending ? t`Checking…` : (!env?.cs2Override && env?.cs2Path) || t`Path to cs2.exe`}
+                title={config.cs2Path || env?.cs2Path}
+                className="min-w-0 flex-1 rounded-8 bg-gray-75 px-10 py-8 text-caption text-gray-900 outline-hidden placeholder:text-gray-800 focus:ring-1 focus:ring-blue-500"
               />
+              {customCs2 && (
+                <Button onClick={() => updateField({ cs2Path: '' }, true)}>
+                  <Trans context="Button">Reset</Trans> → <Trans>Playback</Trans>
+                </Button>
+              )}
               <Button
                 onClick={() =>
                   void browseFile(t`Select cs2.exe`, (filePath) => updateField({ cs2Path: filePath }, true))
@@ -424,7 +449,12 @@ export function VideoSettings() {
                 <Trans>Browse</Trans>
               </Button>
             </div>
-          </label>
+            {!pathPending && env && !env.cs2Ready && (
+              <span className="text-caption text-orange-700">
+                <Trans>File not found</Trans>
+              </span>
+            )}
+          </div>
 
           <label className="flex flex-col gap-4">
             <span className="text-caption text-gray-600">
@@ -528,9 +558,8 @@ export function VideoSettings() {
                 onChange={(e) => {
                   const nextPwd = e.target.value;
                   setObsPassword(nextPwd);
-                  if (nextPwd) {
-                    scheduleAutoSave(config, nextPwd);
-                  }
+                  latestPasswordRef.current = nextPwd;
+                  scheduleAutoSave(config, nextPwd);
                 }}
                 onBlur={flushOnBlur}
                 placeholder={config.hasObsPassword ? t`Saved (leave blank to keep)` : t`Enter OBS password`}

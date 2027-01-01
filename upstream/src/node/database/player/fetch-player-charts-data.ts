@@ -13,7 +13,7 @@ export async function fetchPlayerChartsData(steamId: string, filters: MatchFilte
     ])
     .innerJoin('matches', 'matches.checksum', 'players.match_checksum')
     .innerJoin('demos', 'demos.checksum', 'matches.checksum')
-    .select(sql<string>`to_char(demos.date, 'YYYY-MM-DD"T"HH24:MI:SS.MS"Z"')`.as('matchDate'))
+    .select('demos.date')
     .leftJoin('clutches', function (qb) {
       return qb
         .onRef('clutches.match_checksum', '=', 'players.match_checksum')
@@ -30,7 +30,7 @@ export async function fetchPlayerChartsData(steamId: string, filters: MatchFilte
 
   query = applyMatchFilters(query, filters);
 
-  const data: PlayerChartsData[] = await query.execute();
+  const data = await query.execute();
 
-  return data;
+  return data.map(({ date, ...stats }) => ({ ...stats, matchDate: date.toISOString() }));
 }
