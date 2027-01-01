@@ -1,5 +1,31 @@
-import { describe, expect, it } from 'vite-plus/test';
-import { extractLoopbackHosts, parseWindowsProxyOverride, parseWindowsProxyServer } from './get-system-proxy-env';
+import { describe, expect, it, vi } from 'vite-plus/test';
+import {
+  extractLoopbackHosts,
+  getSystemProxyEnv,
+  parseWindowsProxyOverride,
+  parseWindowsProxyServer,
+} from './get-system-proxy-env';
+
+vi.mock('csdm/node/os/is-windows', () => ({ isWindows: true }));
+vi.mock('registry-js', () => {
+  // registry-js leaves holes for the value types it does not support, such as REG_BINARY and REG_QWORD.
+  const values: unknown[] = [];
+  values[1] = { name: 'ProxyEnable', type: 'REG_DWORD', data: 1 };
+  values[3] = { name: 'ProxyServer', type: 'REG_SZ', data: '127.0.0.1:7890' };
+  values[4] = { name: 'ProxyOverride', type: 'REG_SZ', data: '*.local;<local>' };
+  return { HKEY: { HKEY_CURRENT_USER: 'HKEY_CURRENT_USER' }, enumerateValues: () => values };
+});
+
+describe('getSystemProxyEnv', () => {
+  it('reads the proxy when the registry key has values of unsupported types', async () => {
+    const env = await getSystemProxyEnv({ SystemRoot: 'missing' } as unknown as NodeJS.ProcessEnv);
+    expect(env).toEqual({
+      HTTP_PROXY: 'http://127.0.0.1:7890',
+      HTTPS_PROXY: 'http://127.0.0.1:7890',
+      NO_PROXY: 'localhost,127.0.0.1,::1,.local',
+    });
+  });
+});
 
 describe('get-system-proxy-env helpers', () => {
   it('parses single host:port proxy server values', () => {

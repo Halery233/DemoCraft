@@ -88,10 +88,11 @@ export async function getSystemProxyEnv(currentEnv: NodeJS.ProcessEnv = process.
 
   try {
     const { HKEY, enumerateValues } = await import('registry-js');
+    // registry-js leaves holes in the array for value types it doesn't support (e.g. REG_BINARY, REG_QWORD).
     const values = enumerateValues(
       HKEY.HKEY_CURRENT_USER,
       'Software\\Microsoft\\Windows\\CurrentVersion\\Internet Settings',
-    );
+    ).filter(Boolean);
     const proxyEnable = values.find((entry) => entry.name === 'ProxyEnable')?.data;
     const proxyServer = values.find((entry) => entry.name === 'ProxyServer')?.data;
     const proxyOverride = values.find((entry) => entry.name === 'ProxyOverride')?.data;
